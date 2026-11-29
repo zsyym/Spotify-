@@ -1,11 +1,18 @@
 #import "SCPlaybackManager.h"
 #import "SCLibraryStore.h"
+#import "SCNeteaseMusicService.h"
 
 NSNotificationName const SCPlaybackDidChangeNotification = @"SCPlaybackDidChangeNotification";
 
 NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidChange";
 
 @interface SCPlaybackManager ()
+@property (nonatomic, strong) id<SCResourceProviding> resourceProvider;
+@property (nonatomic, strong) NSURLSessionTask *resourceTask;
+@property (nonatomic) NSUInteger resourceGeneration;
+@property (nonatomic) SCAudioQuality requestedQuality;
+@property (nonatomic, strong, readwrite) SCPlaybackResource *currentResource;
+@property (nonatomic, strong, readwrite) NSError *resourceError;
 @property (nonatomic, copy) NSArray<SCTrack *> *queue;
 @property (nonatomic, copy) NSString *source;
 @property (nonatomic, assign) NSUInteger index;
@@ -32,7 +39,13 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 }
 
 - (instancetype)init {
+    return [self
+        initWithResourceProvider:[[SCPlaybackResourceProvider alloc] initWithService:[SCNeteaseMusicService new]]];
+}
+
+- (instancetype)initWithResourceProvider:(id<SCResourceProviding>)provider {
     if ((self = [super init])) {
+        _resourceProvider = provider;
         _queue = @[];
         _source = @"";
         _index = NSNotFound;
@@ -73,9 +86,61 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
     self.index = index;
     self.lastTick = NSProcessInfo.processInfo.systemUptime;
     self.progress = 0;
+    [self resolveCurrentResourceWithQuality:SCAudioQualityStandard];
     self.playing = YES;
     [self publish];
     [self recordCurrentTrack];
+}
+
+- (void)resolveCurrentResourceWithQuality:(SCAudioQuality)quality {
+    NSUInteger generation = ++self.resourceGeneration;
+    [self.resourceTask cancel];
+    self.resourceTask = nil;
+    self.currentResource = nil;
+    self.resourceError = nil;
+    self.requestedQuality = quality;
+    if (self.index >= self.queue.count)
+        return;
+    NSString *trackID = self.queue[self.index].identifier;
+    if (!trackID.length || [trackID hasPrefix:@"local-"])
+        return;
+    __weak typeof(self) weakSelf = self;
+    self.resourceTask = [self.resourceProvider
+        resourceForTrack:trackID
+                 quality:quality
+              completion:^(SCPlaybackResource *resource, NSError *error) {
+                  dispatch_async(dispatch_get_main_queue(), ^{
+                      __strong typeof(weakSelf) self = weakSelf;
+                      if (!self || generation != self.resourceGeneration || quality != self.requestedQuality ||
+                          self.index >= self.queue.count || ![self.queue[self.index].identifier isEqual:trackID]) {
+#if DEBUG
+                          NSLog(@"[Resource] discarded superseded result");
+#endif
+                          return;
+                      }
+                      self.resourceTask = nil;
+                      if ([error.domain isEqual:NSURLErrorDomain] && error.code == NSURLErrorCancelled)
+                          return;
+                      if (resource && (![trackID isEqual:resource.trackID] || quality != resource.requestedQuality))
+                          return;
+                      self.currentResource = resource;
+                      self.resourceError = error;
+#if DEBUG
+                      NSLog(@"[Resource] id=%@ requested=%ld actual=%ld access=%ld error=%@/%ld",
+                            trackID,
+                            (long)quality,
+                            (long)resource.actualQuality,
+                            (long)resource.access,
+                            error.domain,
+                            (long)error.code);
+#endif
+                      [self publish];
+                  });
+              }];
+}
+
+- (void)dealloc {
+    [_resourceTask cancel];
 }
 
 - (void)togglePlayback {
@@ -97,6 +162,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
     if (next < 0 || next >= count)
         return;
     self.index = next;
+    [self resolveCurrentResourceWithQuality:SCAudioQualityStandard];
     self.lastTick = NSProcessInfo.processInfo.systemUptime;
     self.progress = 0;
     [self publish];

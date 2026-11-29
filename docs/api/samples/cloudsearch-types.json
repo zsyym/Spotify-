@@ -1,0 +1,102 @@
+{
+  "周杰伦-1": {
+    "code": 200,
+    "result": {
+      "songs": [
+        {
+          "id": 509781655,
+          "name": "想你就写信 (Live)",
+          "dt": 238698,
+          "ar": [
+            {
+              "name": "周杰伦",
+              "id": 6452
+            },
+            {
+              "name": "李硕",
+              "id": 12010120
+            },
+            {
+              "name": "张鑫",
+              "id": 12319226
+            }
+          ],
+          "al": {
+            "name": "中国新歌声第二季 第13期",
+            "id": 36412633,
+            "picUrl": "http://p4.music.126.net/yD9vbpuILH-tqNRIaP640g==/109951163038292176.jpg"
+          }
+        }
+      ],
+      "songCount": 275
+    }
+  },
+  "Blue-10": {
+    "code": 200,
+    "result": {
+      "albums": [
+        {
+          "id": 1553381,
+          "name": "One Love",
+          "picUrl": "https://p3.music.126.net/_CaoXrt9FC5K01Qsy_R_Jw==/656408441789809.jpg",
+          "artist": {
+            "name": "Blue",
+            "id": 88145,
+            "picUrl": "https://p3.music.126.net/rD-3Tjor8-pMP2YsypD4LA==/109951173945627660.jpg"
+          }
+        }
+      ],
+      "albumCount": 600
+    }
+  },
+  "Blue-1000": {
+    "code": 200,
+    "result": {
+      "playlists": [
+        {
+          "id": 102463641,
+          "name": "100blues大师-布鲁斯是他们的生命",
+          "coverImgUrl": "http://p1.music.126.net/UrL0t8eZ5DPzHOtsG5LAoQ==/3223768096371378.jpg"
+        }
+      ],
+      "playlistCount": 428
+    }
+  },
+  "zxzxnonexistent937163-1": {
+    "code": 200,
+    "result": {
+      "songs": [
+        {
+          "id": 2158767852,
+          "name": "Angel(1.1x)",
+          "dt": 106765,
+          "ar": [
+            {
+              "name": "zx7",
+              "id": 97416774
+            }
+          ],
+          "al": {
+            "name": "ANGEL",
+            "id": 196924445,
+            "picUrl": "http://p3.music.126.net/NOVlL5H3eEFaFmTG24eCvg==/109951169615781621.jpg"
+          }
+        }
+      ],
+      "songCount": 2
+    }
+  },
+  "Blue-100": {
+    "code": 200,
+    "result": {
+      "artists": [
+        {
+          "id": 88145,
+          "name": "Blue",
+          "picUrl": "https://p4.music.126.net/rD-3Tjor8-pMP2YsypD4LA==/109951173945627660.jpg"
+        }
+      ],
+      "artistCount": 513
+    }
+  }
+}

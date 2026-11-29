@@ -54,7 +54,7 @@
     _closeButton = SCPlayerButton(@"chevron.down", @"Close player", 20);
     _moreButton = SCPlayerButton(@"ellipsis", @"More options", 20);
     self.sourceCaption = SCMusicLabel(10, UIFontWeightSemibold);
-    self.sourceCaption.text = @"PLAYING FROM";
+    self.sourceCaption.text = @"PLAYBACK PREVIEW FROM";
     self.sourceCaption.textColor = SCMusicColor(SCColorSecondaryText);
     self.sourceCaption.textAlignment = NSTextAlignmentCenter;
     self.sourceLabel = SCMusicLabel(15, UIFontWeightSemibold);

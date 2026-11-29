@@ -246,6 +246,111 @@ static NSArray<SCTrack *> * _Nullable SCMapTracks(id rows) {
         } failure:failure];
 }
 
+- (nullable NSURLSessionTask *)
+    searchKeyword:(NSString *)keyword
+             type:(NSInteger)type
+           offset:(NSUInteger)offset
+            limit:(NSUInteger)limit
+       completion:(void (^)(NSArray<id<SCMusicItem>> *items, NSUInteger total, NSError *_Nullable error))completion {
+    NSDictionary *keys = @{@1 : @"song", @10 : @"album", @100 : @"artist", @1000 : @"playlist"};
+    NSString *key = keys[@(type)];
+    return [self getPath:@"cloudsearch"
+        parameters:@{@"keywords" : keyword, @"type" : @(type), @"limit" : @(limit), @"offset" : @(offset)}
+        success:^(NSDictionary *json) {
+            NSDictionary *result = json[@"result"];
+            if (![result isKindOfClass:NSDictionary.class] || !key) {
+                completion(@[], 0, SCInvalidResponseError(@"Invalid search result"));
+                return;
+            }
+            NSNumber *count = result[[key stringByAppendingString:@"Count"]];
+            NSArray *rows = result[[key stringByAppendingString:@"s"]];
+            if (!rows && ([count isEqual:@0] || result.count == 0))
+                rows = @[];
+            if (![rows isKindOfClass:NSArray.class] ||
+                (count &&
+                 (![count isKindOfClass:NSNumber.class] ||
+                  CFGetTypeID((__bridge CFTypeRef)count) == CFBooleanGetTypeID() || [count doubleValue] < 0))) {
+                completion(@[], 0, SCInvalidResponseError(@"Invalid search page"));
+                return;
+            }
+            NSMutableArray *items = [NSMutableArray array];
+            if (type == 1) {
+                NSArray *tracks = SCMapTracks(rows);
+                if (tracks)
+                    [items addObjectsFromArray:tracks];
+            } else
+                for (NSDictionary *row in rows) {
+                    if (![row isKindOfClass:NSDictionary.class])
+                        break;
+                    SCRecommendedPlaylistDTO *dto = [SCRecommendedPlaylistDTO yy_modelWithDictionary:row];
+                    if (!dto)
+                        break;
+                    if (type == 1000) {
+                        SCPlaylist *item = [dto playlist];
+                        item.artworkURL = SCArtworkURL(row[@"coverImgUrl"]);
+                        [items addObject:item];
+                    } else if (type == 10) {
+                        SCAlbum *item = [SCAlbum new];
+                        item.title = dto.title;
+                        item.identifier = dto.playlistID.stringValue;
+                        item.artworkName = @"SCCover00";
+                        item.artworkURL = dto.artworkURL;
+                        NSDictionary *artist = row[@"artist"];
+                        if ([artist isKindOfClass:NSDictionary.class] &&
+                            [artist[@"name"] isKindOfClass:NSString.class]) {
+                            SCArtist *credit = [SCArtist new];
+                            credit.name = artist[@"name"];
+                            if (SCValidID(artist[@"id"]))
+                                credit.identifier = [artist[@"id"] stringValue];
+                            item.artist = credit;
+                            item.subtitle = credit.name;
+                        }
+                        [items addObject:item];
+                    } else {
+                        SCArtist *item = [SCArtist new];
+                        item.name = dto.title;
+                        item.identifier = dto.playlistID.stringValue;
+                        item.artworkName = @"SCCover00";
+                        item.artworkURL = dto.artworkURL ?: SCArtworkURL(row[@"img1v1Url"]);
+                        [items addObject:item];
+                    }
+                }
+            if (items.count != rows.count) {
+                completion(@[], 0, SCInvalidResponseError(@"Invalid search item"));
+                return;
+            }
+            completion(items.copy, count ? count.unsignedIntegerValue : NSUIntegerMax, nil);
+        }
+        failure:^(NSError *error) {
+            completion(@[], 0, error);
+        }];
+}
+
+- (nullable NSURLSessionTask *)resourceForTrack:(NSString *)trackID quality:(SCAudioQuality)quality completion:(SCResourceCompletion)completion {
+    NSString *level=SCQualityParameter(quality);
+    if(!SCValidIdentifier(trackID) || !level){
+        NSError *error=[NSError errorWithDomain:SCResourceErrorDomain code:level?SCResourceInvalidResponse:SCResourceQualityUnavailable userInfo:@{NSLocalizedDescriptionKey:level?@"Invalid song ID.":@"Unsupported audio quality."}];
+        completion(nil,error);return nil;
+    }
+    return [SCNetworkClient GET:@"song/url/v1" parameters:@{@"id":trackID,@"level":level} success:^(NSHTTPURLResponse *response,id json){
+        NSDate *now=[NSDate date];
+        NSDate *deadline=nil;
+        NSString *control=[[response valueForHTTPHeaderField:@"Cache-Control"] lowercaseString];
+        if(control && ![control containsString:@"no-store"] && ![control containsString:@"no-cache"]){
+            for(NSString *part in [control componentsSeparatedByString:@","]){
+                NSString *directive=[part stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+                if([directive hasPrefix:@"max-age="]){
+                    NSTimeInterval seconds=[[directive substringFromIndex:8] integerValue]-[[response valueForHTTPHeaderField:@"Age"] integerValue];
+                    if(seconds>0)deadline=[now dateByAddingTimeInterval:MIN(seconds,60)];
+                }
+            }
+        }
+        NSError *error=nil;
+        SCPlaybackResource *resource=[SCPlaybackResource resourceFromResponse:json trackID:trackID quality:quality obtained:now reuseUntil:deadline error:&error];
+        completion(resource,error);
+    } failure:^(NSHTTPURLResponse *response,NSError *error){completion(nil,error);}];
+}
+
 #pragma mark - Private Methods
 
 - (nullable NSURLSessionTask *)getPath:(NSString *)path parameters:(NSDictionary *)parameters

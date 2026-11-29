@@ -2,6 +2,7 @@
 #import "SCHomeViewController.h"
 #import "SCRemoteHomeProvider.h"
 #import "SCSearchViewController.h"
+#import "SCSearchDataProvider.h"
 #import "SCLibraryViewController.h"
 #import "SCMusicStyle.h"
 
@@ -23,7 +24,7 @@
     self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
     NSArray<UIViewController *> *roots = @[
         [[SCHomeViewController alloc] initWithDataProvider:[SCRemoteHomeProvider new]],
-        [SCSearchViewController new],
+        [[SCSearchViewController alloc] initWithDataProvider:[SCRemoteSearchProvider new]],
         [SCLibraryViewController new]
     ];
     NSArray<NSString *> *titles = @[ @"Home", @"Search", @"Your Library" ];

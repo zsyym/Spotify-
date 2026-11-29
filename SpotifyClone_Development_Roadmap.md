@@ -115,5 +115,11 @@
 | Task 5 · 真实 Home Provider | 已实现。共享分区组装、推荐空结果与错误、取消及迟到回调通过离线验证，Spotify 模拟器构建通过。[技术复盘](docs/learning/04-HomeProvider.md) |
 | Task 6 · 真实首页接入与联网验收 | 已通过。模拟器正式首页返回六条推荐、六张封面，详情入口保留模型身份。[验收与学习文档](docs/learning/05-HomeRemoteIntegration.md) |
 | Task 7 · 歌单详情与歌曲列表 | 待确认，根据远端歌单 ID 请求真实详情与歌曲列表。 |
+| Task 7.5 · 网易云音乐 API 本地部署与多环境配置 | 已实施：独立 Enhanced 服务、本地/远程 xcconfig、Debug 局部 ATS、双环境编译、本地模拟器推荐与详情/列表验收；依赖审计及真机边界见[验收报告](docs/qa/Task-7.5-LocalAPI.md)和[技术学习](docs/learning/06-LocalAPI-MultiEnvironment.md)。 |
+| Task 8 · 真实音乐搜索 | 四类搜索、会话防抖与分页、历史、模拟器联网与可控竞态验收通过。[实战复盘](docs/learning/08-Real-Search-System.md) |
 
 后续按歌单详情、歌曲搜索与竞态、播放 URL、AVPlayer 与队列、歌词与系统播放集成、缓存、并发优化、收藏与最近播放的依赖顺序推进。
+
+本次 Task 7.5 属于真实音乐业务路线；上方历史 UI 阶段 7.5 歌词记录保留。Task 7 表中原有状态未用本次基础设施验收替代完整任务验收。
+
+Task 7.5 真机调试补充：已实现 SDK 条件地址、忽略的 Local.xcconfig、单 IP ATS 例外及 Debug 脱敏日志；Simulator Debug、iPhoneOS Debug/Release 未签名构建通过。2026-11-27 开发者确认已在实体 iPhone 成功运行，本轮另核实 Local.xcconfig 被忽略且未跟踪。本轮模拟器运行日志确认回环 API HTTP 200，详情 UI 未重复完成验收。见[真机技术复盘与面试题](docs/learning/07-iPhone-API-Environment.md)。Task 8 的设备验收与上一阶段真机结果分别记录。

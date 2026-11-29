@@ -1,8 +1,9 @@
 #import "SCMusicItemCell.h"
 
 #import "SCMusicStyle.h"
+#import "SCArtworkImageView.h"
 @interface SCMusicItemCell ()
-@property (nonatomic, strong) UIImageView *art;
+@property (nonatomic, strong) SCArtworkImageView *art;
 @property (nonatomic, strong) UILabel *name;
 @property (nonatomic, strong) UILabel *detailLabel;
 @property (nonatomic, strong) UIButton *more;
@@ -33,11 +34,17 @@
                                       : SCMusicArtworkRadius;
 }
 
+- (void)prepareForReuse {
+    [super prepareForReuse];
+    [self.art cancelArtworkLoad];
+}
+
 #pragma mark - Public Methods
 
 - (void)showItem:(id<SCMusicItem>)item detail:(NSString *)detail grid:(BOOL)grid {
     self.item = item;
-    self.art.image = [UIImage imageNamed:item.artworkName];
+    NSURL *url = [(NSObject *)item respondsToSelector:@selector(artworkURL)] ? item.artworkURL : nil;
+    [self.art showURL:url placeholderName:item.artworkName];
     self.name.text = item.title;
     self.detailLabel.text = detail;
     self.more.accessibilityLabel = [@"Options for " stringByAppendingString:item.title];
@@ -52,7 +59,7 @@
 #pragma mark - UI Setup
 
 - (void)setupUI {
-    self.art = [UIImageView new];
+    self.art = [SCArtworkImageView new];
     self.art.contentMode = UIViewContentModeScaleAspectFill;
     self.art.clipsToBounds = YES;
     self.name = SCMusicLabel(16, UIFontWeightSemibold);

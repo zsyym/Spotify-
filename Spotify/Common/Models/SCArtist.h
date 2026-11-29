@@ -8,6 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy) NSArray<NSString *> *relatedArtistIDs;
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, copy) NSString *artworkName;
+@property (nonatomic, copy, nullable) NSURL *artworkURL;
 
 @end
 

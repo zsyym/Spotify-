@@ -1,4 +1,5 @@
 #import "SCPlaybackSnapshot.h"
+#import "SCPlaybackResource.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -17,6 +18,10 @@ FOUNDATION_EXPORT NSNotificationName const SCPlaybackProgressDidChange;
            source:(NSString *)source
        identifier:(nullable NSString *)identifier;
 - (void)selectQueueIndex:(NSUInteger)index;
+@property (nonatomic, strong, readonly, nullable) SCPlaybackResource *currentResource;
+@property (nonatomic, strong, readonly, nullable) NSError *resourceError;
+- (instancetype)initWithResourceProvider:(id<SCResourceProviding>)provider;
+- (void)resolveCurrentResourceWithQuality:(SCAudioQuality)quality;
 - (void)togglePlayback;
 - (void)skipBy:(NSInteger)direction;
 - (void)seekTo:(NSTimeInterval)seconds;

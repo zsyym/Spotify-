@@ -6,6 +6,8 @@
 //
 
 #import <Foundation/Foundation.h>
+#import "SCMusicItem.h"
+#import "SCPlaybackResource.h"
 
 @class SCPlaylist, SCTrack;
 
@@ -33,7 +35,13 @@ typedef void (^SCMusicServiceFailureBlock)(NSError *error);
                                              failure:(SCMusicServiceFailureBlock)failure;
 @end
 
-@interface SCNeteaseMusicService : NSObject <SCRecommendedPlaylistProviding, SCPlaylistDetailProviding>
+@interface SCNeteaseMusicService : NSObject <SCRecommendedPlaylistProviding, SCPlaylistDetailProviding, SCResourceProviding>
+- (nullable NSURLSessionTask *)
+    searchKeyword:(NSString *)keyword
+             type:(NSInteger)type
+           offset:(NSUInteger)offset
+            limit:(NSUInteger)limit
+       completion:(void (^)(NSArray<id<SCMusicItem>> *items, NSUInteger total, NSError *_Nullable error))completion;
 @end
 
 NS_ASSUME_NONNULL_END

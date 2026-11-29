@@ -1,4 +1,5 @@
 #import "SCSearchDataProvider.h"
+#import "SCNeteaseMusicService.h"
 
 @implementation SCSearchDataProvider
 
@@ -81,4 +82,57 @@
     completion([[SCSearchResultModel alloc] initWithItems:items]);
 }
 
+- (NSURLSessionTask *)loadQuery:(NSString *)query
+                         filter:(NSString *)filter
+                         offset:(NSUInteger)offset
+                     completion:(void (^)(NSArray<id<SCMusicItem>> *, NSUInteger, NSError *))completion {
+    [self search:query
+          category:nil
+            filter:filter
+        completion:^(SCSearchResultModel *result) {
+            NSUInteger start = MIN(offset, result.items.count);
+            completion([result.items subarrayWithRange:NSMakeRange(start, MIN(20, result.items.count - start))],
+                       result.items.count,
+                       nil);
+        }];
+    return nil;
+}
+@end
+
+@implementation SCRemoteSearchProvider
+- (NSURLSessionTask *)loadQuery:(NSString *)query
+                         filter:(NSString *)filter
+                         offset:(NSUInteger)offset
+                     completion:(void (^)(NSArray<id<SCMusicItem>> *, NSUInteger, NSError *))completion {
+    NSDictionary *types = @{@"Songs" : @1, @"Albums" : @10, @"Artists" : @100, @"Playlists" : @1000};
+    return [[SCNeteaseMusicService new] searchKeyword:query
+                                                 type:[types[filter] integerValue]
+                                               offset:offset
+                                                limit:20
+                                           completion:completion];
+}
+@end
+
+@implementation SCSearchHistory
++ (NSArray *)entries {
+    return [NSUserDefaults.standardUserDefaults stringArrayForKey:@"SCSearchHistory"] ?: @[];
+}
++ (void)confirm:(NSString *)query {
+    if (!query.length)
+        return;
+    NSMutableArray *list = self.entries.mutableCopy;
+    [list removeObject:query];
+    [list insertObject:query atIndex:0];
+    if (list.count > 20)
+        [list removeObjectsInRange:NSMakeRange(20, list.count - 20)];
+    [NSUserDefaults.standardUserDefaults setObject:list forKey:@"SCSearchHistory"];
+}
++ (void)remove:(NSString *)query {
+    NSMutableArray *list = self.entries.mutableCopy;
+    [list removeObject:query];
+    [NSUserDefaults.standardUserDefaults setObject:list forKey:@"SCSearchHistory"];
+}
++ (void)clear {
+    [NSUserDefaults.standardUserDefaults removeObjectForKey:@"SCSearchHistory"];
+}
 @end

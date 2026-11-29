@@ -3,6 +3,7 @@
 #import "SCPlaylist.h"
 #import "SCRemoteHomeProvider.h"
 
+extern void SCRunResourceTests(void);
 extern void SCRunHomeProviderTests(void);
 
 static id fixture;
@@ -15,6 +16,10 @@ static NSError *transportError;
                         parameters:(nullable NSDictionary<NSString *, id> *)parameters
                            success:(SCNetworkSuccessBlock)success
                            failure:(SCNetworkFailureBlock)failure {
+    if ([path isEqual:@"cloudsearch"]) {
+        success(nil, fixture);
+        return nil;
+    }
     NSCAssert([path isEqual:@"personalized"] && [parameters[@"limit"] isEqual:@6], @"Endpoint contract changed");
     if (transportError) {
         failure(nil, transportError);
@@ -70,6 +75,41 @@ static void verifyProviderResponse(id response, BOOL valid) {
     }
     NSCAssert(finished, @"Missing provider completion");
     [provider cancelLoading];
+}
+
+static void verifySearchFixtures(void) {
+    NSData *data = [NSData dataWithContentsOfFile:@"docs/api/samples/cloudsearch-types.json"];
+    NSDictionary *samples = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
+    NSCAssert(samples.count >= 4, @"Expected all search types");
+    for (NSString *key in samples) {
+        NSInteger type = [key componentsSeparatedByString:@"-"].lastObject.integerValue;
+        fixture = samples[key];
+        __block BOOL done = NO;
+        [[SCNeteaseMusicService new]
+            searchKeyword:@"fixture"
+                     type:type
+                   offset:0
+                    limit:20
+               completion:^(NSArray *items, NSUInteger total, NSError *error) {
+                   NSCAssert(!error && items.count == 1 && total >= 1 && [[items.firstObject identifier] length],
+                             @"Invalid mapped fixture %@",
+                             key);
+                   done = YES;
+               }];
+        NSCAssert(done, @"Missing completion");
+    }
+    for (id rows in @[ @[], NSNull.null, @[ @{@"id" : NSNull.null} ] ]) {
+        fixture = @{@"code" : @200, @"result" : @{@"songs" : rows, @"songCount" : @0}};
+        [[SCNeteaseMusicService new]
+            searchKeyword:@"fixture"
+                     type:1
+                   offset:0
+                    limit:20
+               completion:^(NSArray *items, NSUInteger total, NSError *error) {
+                   NSCAssert(!items.count && (error == nil) == [rows isEqual:@[]], @"Empty and malformed must differ");
+               }];
+    }
+    puts("Search mapping checks passed.");
 }
 
 int main(int argc, const char *argv[]) {
@@ -150,6 +190,8 @@ int main(int argc, const char *argv[]) {
         }
         verifyProviderResponse(response, YES);
         verifyProviderResponse(@{@"code" : @200, @"result" : @[ NSNull.null ]}, NO);
+        verifySearchFixtures();
+        SCRunResourceTests();
         SCRunHomeProviderTests();
         transportError = [NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorCancelled userInfo:nil];
         fetch(nil, NO);
