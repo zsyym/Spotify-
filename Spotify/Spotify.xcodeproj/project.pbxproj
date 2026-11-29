@@ -103,6 +103,8 @@
 		C7DC371680CA4DC198C1CF6E /* SCLyricsTimeline.m in Sources */ = {isa = PBXBuildFile; fileRef = EC2D507F105C461083F97100 /* SCLyricsTimeline.m */; };
 		CC59D36426574754BD20D12E /* SCRemoteHomeProvider.m in Sources */ = {isa = PBXBuildFile; fileRef = 2016A7676BC74AB29633BE5C /* SCRemoteHomeProvider.m */; };
 		CC93A9D47F5015AB3EE378B0 /* SCPlayerProgressView.m in Sources */ = {isa = PBXBuildFile; fileRef = EFDA1920134ADAE929394811 /* SCPlayerProgressView.m */; };
+		D1A4B2012026112900000003 /* SCScrubberView.m in Sources */ = {isa = PBXBuildFile; fileRef = D1A4B2012026112900000002 /* SCScrubberView.m */; };
+		D1A4B2012026112900000006 /* SCLyricsLineCell.m in Sources */ = {isa = PBXBuildFile; fileRef = D1A4B2012026112900000005 /* SCLyricsLineCell.m */; };
 		CCA2CD57A3E7347F14F17862 /* SCPlaylistCardView.m in Sources */ = {isa = PBXBuildFile; fileRef = D6F022B0E7D2C99708CEC87C /* SCPlaylistCardView.m */; };
 		CFB1A666D1C337AACE2612BB /* SCLibraryView.m in Sources */ = {isa = PBXBuildFile; fileRef = CCE87CD2BB6266A32B61DB54 /* SCLibraryView.m */; };
 		D8964F80E56EF1C46DCD5C6E /* SCHomeSectionHeaderView.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D1BC337BB71C657F604CB01 /* SCHomeSectionHeaderView.m */; };
@@ -347,11 +349,16 @@
 		FDF6E97394D5A1A63EC3E835 /* SCArtistDetailView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCArtistDetailView.m; sourceTree = "<group>"; };
 		FF646192F87BF9CF25AB01F7 /* SCHomeView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCHomeView.h; sourceTree = "<group>"; };
 		FFC0FC70F03226F60CE45010 /* SCRegisterView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCRegisterView.m; sourceTree = "<group>"; };
+		D1A4B2012026112900000001 /* SCScrubberView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCScrubberView.h; sourceTree = "<group>"; };
+		D1A4B2012026112900000002 /* SCScrubberView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCScrubberView.m; sourceTree = "<group>"; };
+		D1A4B2012026112900000004 /* SCLyricsLineCell.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCLyricsLineCell.h; sourceTree = "<group>"; };
+		D1A4B2012026112900000005 /* SCLyricsLineCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCLyricsLineCell.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		D01038EF30B7109A00CE7582 /* Core */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Core; sourceTree = "<group>"; };
 		D01038F830B7285D00CE7582 /* Services */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Services; sourceTree = "<group>"; };
+		D01038FA30B7290000CE7582 /* DesignSystem */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = DesignSystem; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -537,6 +544,8 @@
 				98F50375CEFF4DA4A89DD2F6 /* SCPlaybackQueueView.m */,
 				E60D4C52F3F42E9549FBD493 /* SCPlayerView.h */,
 				9DA661F1F7758367300F5CA8 /* SCPlayerView.m */,
+				D1A4B2012026112900000001 /* SCScrubberView.h */,
+				D1A4B2012026112900000002 /* SCScrubberView.m */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -634,6 +643,8 @@
 			children = (
 				AB2EEA602F744187962042CC /* SCLyricsView.h */,
 				6763A60329294752AF2D0C6D /* SCLyricsView.m */,
+				D1A4B2012026112900000004 /* SCLyricsLineCell.h */,
+				D1A4B2012026112900000005 /* SCLyricsLineCell.m */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -873,6 +884,7 @@
 		C240EDB10E9628DED760D7BE /* Common */ = {
 			isa = PBXGroup;
 			children = (
+				D01038FA30B7290000CE7582 /* DesignSystem */,
 				D01038F830B7285D00CE7582 /* Services */,
 				D5E58C1A89919064FD7F05CF /* Models */,
 				228D424F3DBE2C2AFE566D45 /* ViewControllers */,
@@ -1097,6 +1109,7 @@
 			fileSystemSynchronizedGroups = (
 				D01038EF30B7109A00CE7582 /* Core */,
 				D01038F830B7285D00CE7582 /* Services */,
+				D01038FA30B7290000CE7582 /* DesignSystem */,
 			);
 			name = Spotify;
 			productName = Spotify;
@@ -1213,6 +1226,8 @@
 				8B61FF6EB7A41279DA4D9E20 /* SCUser.m in Sources */,
 				1C1A6D66C5EC9EA820076E08 /* SCMainTabBarController.m in Sources */,
 				E835887FB58F4519A8E2D231 /* SCLyricsView.m in Sources */,
+				D1A4B2012026112900000006 /* SCLyricsLineCell.m in Sources */,
+				D1A4B2012026112900000003 /* SCScrubberView.m in Sources */,
 				F7069D768A34442197EB60A6 /* SCLyricsViewController.m in Sources */,
 				C7DC371680CA4DC198C1CF6E /* SCLyricsTimeline.m in Sources */,
 				29FD4AE5DF184B2D92EFB0C9 /* SCLyricsProvider.m in Sources */,

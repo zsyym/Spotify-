@@ -1,10 +1,15 @@
 #import "SCArtistHeaderView.h"
+#import "SCArtworkImageView.h"
 #import "SCPlayerStyle.h"
+
 @interface SCArtistHeaderView ()
-@property (nonatomic, strong) UIImageView *hero;
+
+@property (nonatomic, strong) SCArtworkImageView *hero;
 @property (nonatomic, strong) UILabel *name;
 @property (nonatomic, strong) CAGradientLayer *shade;
+
 @end
+
 @implementation SCArtistHeaderView
 
 #pragma mark - Lifecycle
@@ -21,35 +26,57 @@
     [super layoutSubviews];
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    self.shade.frame = self.bounds;
+    self.shade.frame = self.hero.bounds;
     [CATransaction commit];
+}
+
+- (void)prepareForReuse {
+    [super prepareForReuse];
+    [self.hero cancelArtworkLoad];
 }
 
 #pragma mark - Public Methods
 
 - (void)showArtist:(SCArtist *)artist {
-    self.hero.image = [UIImage imageNamed:artist.artworkName];
+    NSString *cacheKey = artist.artworkURL.absoluteString ?: (artist.artworkName ?: artist.identifier);
+    __weak typeof(self) weakSelf = self;
+    [self.hero showURL:artist.artworkURL
+        placeholderName:artist.artworkName
+             completion:^(UIImage *image) {
+                 if (weakSelf.artworkLoaded) {
+                     weakSelf.artworkLoaded(image, cacheKey);
+                 }
+             }];
     self.name.text = artist.name;
 }
 
 #pragma mark - UI Setup
 
 - (void)setupUI {
-    self.hero = [UIImageView new];
+    self.hero = [SCArtworkImageView new];
     self.hero.contentMode = UIViewContentModeScaleAspectFill;
     self.hero.clipsToBounds = YES;
-    self.hero.layer.cornerRadius = 0;
 
     self.shade = [CAGradientLayer layer];
     self.shade.colors = @[
+        (id)[UIColor colorWithWhite:0.0 alpha:0.32].CGColor,
         (id)UIColor.clearColor.CGColor,
-        (id)[UIColor colorWithWhite:0 alpha:0.18].CGColor,
-        (id)SCMusicColor(SCColorBackground).CGColor
+        (id)[UIColor colorWithWhite:0.0 alpha:0.42].CGColor,
+        (id)SCColor.background.CGColor
     ];
-    self.shade.locations = @[ @0, @0.45, @1 ];
+    self.shade.locations = @[ @0.0, @0.26, @0.68, @1.0 ];
     [self.hero.layer addSublayer:self.shade];
-    self.name = SCMusicLabel(44, UIFontWeightHeavy);
-    self.name.numberOfLines = 2;
+
+    self.name = [SCTypography labelWithFont:[SCTypography scaledFontOfSize:38
+                                                                    weight:UIFontWeightHeavy
+                                                                 textStyle:UIFontTextStyleLargeTitle]
+                                      color:SCColor.textPrimary
+                                      lines:2];
+    self.name.layer.shadowColor = UIColor.blackColor.CGColor;
+    self.name.layer.shadowOpacity = 0.45;
+    self.name.layer.shadowRadius = 10;
+    self.name.layer.shadowOffset = CGSizeMake(0, 2);
+
     [self.contentView addSubview:self.hero];
     [self.contentView addSubview:self.name];
 }
@@ -61,9 +88,9 @@
         make.edges.equalTo(self.contentView);
     }];
     [self.name mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.leading.equalTo(self.contentView).offset(20);
-        make.trailing.equalTo(self.contentView).offset(-20);
-        make.bottom.equalTo(self.contentView).offset(-12);
+        make.leading.equalTo(self.contentView).offset(SCSpacingLG);
+        make.trailing.equalTo(self.contentView).offset(-SCSpacingLG);
+        make.bottom.equalTo(self.contentView).offset(-SCSpacingSM);
     }];
 }
 

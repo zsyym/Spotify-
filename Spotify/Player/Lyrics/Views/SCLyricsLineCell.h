@@ -1,0 +1,22 @@
+#import <UIKit/UIKit.h>
+#import "SCLyricsModel.h"
+
+NS_ASSUME_NONNULL_BEGIN
+
+typedef NS_ENUM(NSInteger, SCLyricLineState) {
+    SCLyricLineStatePast,
+    SCLyricLineStateCurrent,
+    SCLyricLineStateUpcoming,
+    SCLyricLineStatePlain
+};
+
+@interface SCLyricsLineCell : UITableViewCell
+
+- (void)configureWithLine:(SCLyricLine *)line
+          showTranslation:(BOOL)showTranslation
+                    state:(SCLyricLineState)state
+                 animated:(BOOL)animated;
+
+@end
+
+NS_ASSUME_NONNULL_END

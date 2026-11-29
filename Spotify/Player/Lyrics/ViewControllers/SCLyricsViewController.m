@@ -1,16 +1,21 @@
 #import "SCLyricsViewController.h"
-#import "SCLyricsView.h"
-#import "SCLyricsTimeline.h"
 #import "SCLyricsProvider.h"
+#import "SCLyricsTimeline.h"
+#import "SCLyricsView.h"
+#import "SCMusicStyle.h"
 #import "SCPlaybackManager.h"
 
 @interface SCLyricsViewController ()
+
 @property (nonatomic, strong) SCLyricsView *page;
 @property (nonatomic, strong) SCLyricsModel *lyrics;
 @property (nonatomic, copy) NSString *trackID;
 @property (nonatomic, assign) NSUInteger generation;
+
 @end
+
 @implementation SCLyricsViewController
+
 #pragma mark - Lifecycle
 
 - (void)loadView {
@@ -21,7 +26,7 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     SCPlaybackManager *manager = SCPlaybackManager.sharedManager;
-    [self.page.play addTarget:manager action:@selector(togglePlayback) forControlEvents:UIControlEventTouchUpInside];
+    [self.page.play addTarget:self action:@selector(togglePlayback) forControlEvents:UIControlEventTouchUpInside];
     [self.page.progress.slider addTarget:self action:@selector(seek:) forControlEvents:UIControlEventValueChanged];
     [self.page.back addTarget:self action:@selector(close) forControlEvents:UIControlEventTouchUpInside];
     [self.page.share addTarget:self action:@selector(share) forControlEvents:UIControlEventTouchUpInside];
@@ -43,20 +48,30 @@
     [NSNotificationCenter.defaultCenter removeObserver:self];
 }
 
-#pragma mark - Actions
-
-- (void)close {
-    [self dismissViewControllerAnimated:!UIAccessibilityIsReduceMotionEnabled() completion:nil];
+- (UIStatusBarStyle)preferredStatusBarStyle {
+    return UIStatusBarStyleLightContent;
 }
 
-- (void)seek:(UISlider *)slider {
+#pragma mark - Actions
+
+- (void)togglePlayback {
+    [SCAnimation impactMedium];
+    [SCPlaybackManager.sharedManager togglePlayback];
+}
+
+- (void)close {
+    [self dismissViewControllerAnimated:![SCAnimation reduceMotionEnabled] completion:nil];
+}
+
+- (void)seek:(SCScrubberView *)slider {
     [SCPlaybackManager.sharedManager seekTo:slider.value];
 }
 
 - (void)share {
     SCTrack *track = SCPlaybackManager.sharedManager.snapshot.track;
-    if (!track || self.presentedViewController)
+    if (!track || self.presentedViewController) {
         return;
+    }
     UIActivityViewController *share = [[UIActivityViewController alloc]
         initWithActivityItems:@[ [NSString stringWithFormat:@"%@ — %@", track.title, track.subtitle] ]
         applicationActivities:nil];
@@ -73,20 +88,23 @@
         self.lyrics = nil;
         NSUInteger token = ++self.generation;
         [self.page beginTrack:state.track];
-        if (!state.track)
+        if (!state.track) {
             return;
+        }
         __weak typeof(self) weakSelf = self;
         [SCLyricsProvider loadTrack:state.track
                          completion:^(SCLyricsModel *model) {
                              typeof(self) self = weakSelf;
-                             if (!self || self.generation != token)
+                             if (!self || self.generation != token) {
                                  return;
+                             }
                              self.lyrics = model;
                              [self.page display:model];
                              [self syncIndex];
                          }];
-    } else
+    } else {
         [self syncIndex];
+    }
 }
 
 - (void)advanced:(NSNotification *)notification {
@@ -97,8 +115,10 @@
 #pragma mark - Private Methods
 
 - (void)syncIndex {
-    if (self.lyrics.kind == SCLyricsTimed)
+    if (self.lyrics.kind == SCLyricsTimed) {
         [self.page highlight:[SCLyricsTimeline indexInLines:self.lyrics.lines
                                                      atTime:SCPlaybackManager.sharedManager.snapshot.progress]];
+    }
 }
+
 @end

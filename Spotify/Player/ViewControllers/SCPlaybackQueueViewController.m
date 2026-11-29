@@ -1,12 +1,14 @@
 #import "SCPlaybackQueueViewController.h"
-#import "SCPlaybackManager.h"
-#import "SCPlaybackQueueView.h"
-#import "SCPlaybackQueueCell.h"
 #import "SCMusicStyle.h"
+#import "SCPlaybackManager.h"
+#import "SCPlaybackQueueCell.h"
+#import "SCPlaybackQueueView.h"
 
 @interface SCPlaybackQueueViewController () <UITableViewDataSource, UITableViewDelegate>
+
 @property (nonatomic, strong) SCPlaybackQueueView *queueView;
 @property (nonatomic, strong) SCPlaybackSnapshot *state;
+
 @end
 
 @implementation SCPlaybackQueueViewController
@@ -32,28 +34,34 @@
                                                object:SCPlaybackManager.sharedManager];
 }
 
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
 #pragma mark - Actions
 
 - (void)close {
-    [self dismissViewControllerAnimated:!UIAccessibilityIsReduceMotionEnabled() completion:nil];
+    [self dismissViewControllerAnimated:![SCAnimation reduceMotionEnabled] completion:nil];
 }
 
 - (void)playbackChanged:(NSNotification *)notification {
     SCPlaybackSnapshot *next = SCPlaybackManager.sharedManager.snapshot;
     BOOL changed = next.queue != self.state.queue || next.index != self.state.index || next.mode != self.state.mode;
     self.state = next;
-    if (changed)
+    if (changed) {
         [self.queueView.tableView reloadData];
+    }
 }
 
 - (void)showTrackInfo:(SCTrack *)track {
-    if (self.presentedViewController)
+    if (self.presentedViewController) {
         return;
+    }
     UIAlertController *info = [UIAlertController alertControllerWithTitle:track.title
                                                                   message:track.artist.name ?: track.subtitle
                                                            preferredStyle:UIAlertControllerStyleAlert];
     [info addAction:[UIAlertAction actionWithTitle:@"Close" style:UIAlertActionStyleCancel handler:nil]];
-    [self presentViewController:info animated:!UIAccessibilityIsReduceMotionEnabled() completion:nil];
+    [self presentViewController:info animated:![SCAnimation reduceMotionEnabled] completion:nil];
 }
 
 #pragma mark - Delegate / DataSource
@@ -63,24 +71,32 @@
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    return section == 0 ? @"Now Playing" : @"Next Up";
+    return section == 0 ? @"NOW PLAYING" : @"NEXT UP";
 }
 
 - (void)tableView:(UITableView *)tableView willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
     UITableViewHeaderFooterView *header = (UITableViewHeaderFooterView *)view;
     UIBackgroundConfiguration *background = [UIBackgroundConfiguration clearConfiguration];
-    background.backgroundColor = SCMusicColor(SCColorSurface);
+    background.backgroundColor = SCColor.background;
     header.backgroundConfiguration = background;
-    header.textLabel.textColor = SCMusicColor(SCColorSecondaryText);
+    UIListContentConfiguration *content = [UIListContentConfiguration plainHeaderConfiguration];
+    content.text = section == 0 ? @"NOW PLAYING" : @"NEXT UP";
+    content.textProperties.font = [UIFont systemFontOfSize:11 weight:UIFontWeightSemibold];
+    content.textProperties.color = SCColor.textTertiary;
+    content.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(10, SCSpacingLG, 6, SCSpacingLG);
+    header.contentConfiguration = content;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    if (!self.state.track)
+    if (!self.state.track) {
         return 0;
-    if (section == 0)
+    }
+    if (section == 0) {
         return 1;
-    if (self.state.mode == SCPlaybackModeRepeatAll)
+    }
+    if (self.state.mode == SCPlaybackModeRepeatAll) {
         return self.state.queue.count - 1;
+    }
     return self.state.queue.count - self.state.index - 1;
 }
 
@@ -95,16 +111,19 @@
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path {
-    [tableView deselectRowAtIndexPath:path animated:!UIAccessibilityIsReduceMotionEnabled()];
-    if (path.section == 1)
+    [tableView deselectRowAtIndexPath:path animated:![SCAnimation reduceMotionEnabled]];
+    if (path.section == 1) {
+        [SCAnimation impactLight];
         [SCPlaybackManager.sharedManager selectQueueIndex:[self queueIndexForPath:path]];
+    }
 }
 
 #pragma mark - Private Methods
 
 - (NSUInteger)queueIndexForPath:(NSIndexPath *)path {
-    if (path.section == 0)
+    if (path.section == 0) {
         return self.state.index;
+    }
     return (self.state.index + 1 + path.row) % self.state.queue.count;
 }
 
