@@ -124,6 +124,9 @@ static id SCReject(NSError **out, SCResourceError code, NSString *message) {
     }
     return self;
 }
+- (void)invalidateTrack:(NSString *)trackID quality:(SCAudioQuality)quality {
+    [self.cache removeObjectForKey:[NSString stringWithFormat:@"%@/%ld", trackID, (long)quality]];
+}
 - (void)clearCache {
     NSAssert(NSThread.isMainThread, @"Main thread only");
     self.cache = [NSCache new];

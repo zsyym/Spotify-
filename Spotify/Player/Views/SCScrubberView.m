@@ -116,6 +116,9 @@
 }
 
 - (void)endTrackingWithTouch:(UITouch *)touch withEvent:(UIEvent *)event {
+    if (touch)
+        [self updateValueForTouch:touch];
+    [self sendActionsForControlEvents:UIControlEventValueChanged];
     [self finishScrubbing];
 }
 
@@ -157,7 +160,6 @@
     CGPoint point = [touch locationInView:self.trackContainer];
     CGFloat fraction = MAX(0.0, MIN(1.0, point.x / width));
     self.value = (float)(fraction * self.maximumValue);
-    [self sendActionsForControlEvents:UIControlEventValueChanged];
 }
 
 - (void)updateScrubbingAppearance:(BOOL)active {

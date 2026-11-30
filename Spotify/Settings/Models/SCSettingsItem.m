@@ -18,7 +18,7 @@
 
 + (NSString *)noteForPage:(NSString *)page {
     if ([page isEqual:@"Playback"] || [page isEqual:@"Audio Quality"])
-        return @"Preview controls • Audio playback is simulated.";
+        return @"Playback preferences for this session.";
     if ([page isEqual:@"Privacy"])
         return @"Session preview • These choices stay on this device for this run.";
     if ([page isEqual:@"Notifications"])

@@ -45,6 +45,8 @@ typedef void (^SCResourceCompletion)(SCPlaybackResource *_Nullable resource, NSE
 - (nullable NSURLSessionTask *)resourceForTrack:(NSString *)trackID
                                         quality:(SCAudioQuality)quality
                                      completion:(SCResourceCompletion)completion;
+@optional
+- (void)invalidateTrack:(NSString *)trackID quality:(SCAudioQuality)quality;
 @end
 
 @interface SCPlaybackResourceProvider : NSObject <SCResourceProviding>

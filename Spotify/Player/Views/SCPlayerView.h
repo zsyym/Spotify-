@@ -19,7 +19,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, readonly) SCPlayerControlsView *controlsView;
 
 - (void)render:(SCPlaybackSnapshot *)state;
-- (void)renderAudioResource:(nullable SCPlaybackResource *)resource;
+- (void)renderAudioQuality:(SCPlaybackSnapshot *)resource;
 - (void)renderLyricPreview:(nullable NSString *)text active:(BOOL)active;
 
 @end

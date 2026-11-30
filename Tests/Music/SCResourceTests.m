@@ -1,12 +1,46 @@
 #import "SCPlaybackManager.h"
 #import "SCNeteaseMusicService.h"
 
+@interface SCMockAudioEngine : NSObject <SCAudioEngine>
+@property (nonatomic) NSUInteger session;
+@property (nonatomic) BOOL playing;
+@property (nonatomic) double limit, start;
+@end
+
+@implementation SCMockAudioEngine
+@synthesize delegate = _delegate;
+- (void)prepareURL:(NSURL *)url
+        trialStart:(double)trialStart
+     durationLimit:(double)limit
+         startTime:(double)start
+           session:(NSUInteger)session {
+    self.session = session;
+    self.limit = limit;
+    self.start = start;
+}
+- (void)play {
+    self.playing = YES;
+}
+- (void)pause {
+    self.playing = NO;
+}
+- (void)seekTo:(double)seconds {
+}
+- (void)stop {
+    self.session = 0;
+    self.playing = NO;
+}
+@end
+
 @interface SCFixtureResourceService : NSObject <SCResourceProviding>
 @property (nonatomic, copy) SCResourceCompletion reply;
 @property (nonatomic) NSUInteger calls;
 @property (nonatomic, strong) NSURLSessionTask *task;
 @end
 @implementation SCFixtureResourceService
+- (void)invalidateTrack:(NSString *)trackID quality:(SCAudioQuality)quality {
+}
+
 - (NSURLSessionTask *)resourceForTrack:(NSString *)trackID
                                quality:(SCAudioQuality)quality
                             completion:(SCResourceCompletion)completion {
@@ -100,7 +134,8 @@ void SCRunResourceTests(void) {
     [provider clearCache];
     [provider resourceForTrack:identifier quality:SCAudioQualityHigher completion:receive];
     NSCAssert(fake.calls == 4, @"Clear");
-    SCPlaybackManager *manager = [[SCPlaybackManager alloc] initWithResourceProvider:fake];
+    SCMockAudioEngine *engine = [SCMockAudioEngine new];
+    SCPlaybackManager *manager = [[SCPlaybackManager alloc] initWithResourceProvider:fake engine:engine];
     NSMutableArray *queue = [NSMutableArray array];
     for (NSString *song in @[ @"1", @"2", @"3" ]) {
         SCTrack *track = [SCTrack new];
@@ -126,5 +161,61 @@ void SCRunResourceTests(void) {
     [manager togglePlayback];
     NSCAssert([manager.snapshot.track.identifier isEqual:@"3"] && manager.snapshot.queue.count == 3,
               @"Queue semantics");
+    [manager playQueue:queue atIndex:0 source:@"fixture"];
+    [manager togglePlayback];
+    fake.reply(map(@"1", SCAudioQualityStandard, @{}, 20, 0), nil);
+    drain();
+    NSCAssert(!engine.playing && !manager.snapshot.wantsPlayback, @"Pause before URL callback");
+    NSUInteger old = engine.session;
+    [manager togglePlayback];
+    [engine.delegate session:old changedState:SCAudioEngineBuffering error:nil];
+    NSCAssert(manager.snapshot.wantsPlayback && !manager.snapshot.playing && manager.snapshot.statusMessage,
+              @"Buffering");
+    [engine.delegate session:old changedState:SCAudioEnginePlaying error:nil];
+    [engine.delegate session:old updatedTime:12 duration:45];
+    NSCAssert(manager.snapshot.playing && manager.snapshot.progress == 12 && manager.snapshot.duration == 45,
+              @"Media clock");
+    [engine.delegate session:old changedState:SCAudioEngineEnded error:nil];
+    NSCAssert(manager.snapshot.index == 1, @"Natural end advances queue");
+    [engine.delegate session:old changedState:SCAudioEngineEnded error:nil];
+    [engine.delegate session:old updatedTime:44 duration:45];
+    NSCAssert(manager.snapshot.index == 1 && manager.snapshot.progress == 0, @"Old item events ignored");
+    NSError *timeout = [NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorTimedOut userInfo:nil];
+    fake.reply(nil, timeout);
+    drain();
+    NSCAssert(manager.resourceError == timeout && !manager.snapshot.wantsPlayback, @"Network failure");
+    [manager togglePlayback];
+    SCPlaybackResource *expired = [SCPlaybackResource resourceFromResponse:@{
+        @"code" : @200,
+        @"data" : @[ @{
+            @"id" : @2,
+            @"code" : @200,
+            @"url" : @"https://example.invalid/a",
+            @"expi" : @10,
+            @"freeTrialInfo" : @{@"start" : @0, @"end" : @30}
+        } ]
+    }
+                                                                   trackID:@"2"
+                                                                   quality:SCAudioQualityStandard
+                                                                  obtained:[NSDate dateWithTimeIntervalSinceNow:-20]
+                                                                reuseUntil:nil
+                                                                     error:nil];
+    fake.reply(expired, nil);
+    drain();
+    NSCAssert(engine.limit == 30, @"Trial cap passed to engine");
+    [engine.delegate session:engine.session updatedTime:5 duration:30];
+    NSUInteger calls = fake.calls;
+    [engine.delegate session:engine.session changedState:SCAudioEngineFailed error:timeout];
+    NSCAssert(fake.calls == calls + 1, @"Refresh expired resource");
+    SCResourceCompletion refresh = fake.reply;
+    refresh(expired, nil);
+    drain();
+    NSCAssert(engine.start == 5, @"Restore position");
+    [engine.delegate session:engine.session changedState:SCAudioEngineFailed error:timeout];
+    NSCAssert(fake.calls == calls + 1 && !manager.snapshot.wantsPlayback, @"Bounded refresh");
+    [manager selectQueueIndex:2];
+    refresh(expired, nil);
+    drain();
+    NSCAssert(!manager.currentResource && manager.snapshot.index == 2, @"Late refresh discarded");
     puts("Playback resource checks passed.");
 }

@@ -37,7 +37,7 @@
 #pragma mark - Public Methods
 
 - (void)render:(SCPlaybackSnapshot *)state {
-    SCTrack *track = state.track;
+    SCPlaybackTrack *track = state.track;
     BOOL trackChanged = ![self.currentTrackID isEqualToString:track.identifier];
     self.currentTrackID = track.identifier;
 
@@ -52,12 +52,12 @@
                }];
 
     self.titleLabel.text = track.title;
-    self.artistLabel.text = track.artist.name ?: track.subtitle;
+    self.artistLabel.text = state.statusMessage ?: track.artistName ?: track.subtitle;
     self.openButton.accessibilityLabel =
         [NSString stringWithFormat:@"Open player, %@, %@", self.titleLabel.text ?: @"", self.artistLabel.text ?: @""];
-    [SCIcon setSymbol:(state.playing ? @"pause.fill" : @"play.fill")
+    [SCIcon setSymbol:(state.wantsPlayback ? @"pause.fill" : @"play.fill")
                   onButton:self.playButton
-        accessibilityLabel:(state.playing ? @"Pause" : @"Play")animated:YES];
+        accessibilityLabel:(state.wantsPlayback ? @"Pause" : @"Play")animated:YES];
 
     BOOL canSkipNext = state.index + 1 < state.queue.count || state.mode == SCPlaybackModeRepeatAll;
     self.nextButton.enabled = canSkipNext;

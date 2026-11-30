@@ -4,7 +4,7 @@
 
 @interface SCPlaybackQueueCell ()
 
-@property (nonatomic, strong) SCTrack *track;
+@property (nonatomic, strong) SCPlaybackTrack *track;
 @property (nonatomic, strong) UIView *cardSurface;
 @property (nonatomic, strong) SCArtworkImageView *artwork;
 @property (nonatomic, strong) UIView *playingOverlay;
@@ -35,11 +35,11 @@
 
 #pragma mark - Public Methods
 
-- (void)configureWithTrack:(SCTrack *)track current:(BOOL)current {
+- (void)configureWithTrack:(SCPlaybackTrack *)track current:(BOOL)current {
     self.track = track;
     [self.artwork showURL:track.artworkURL placeholderName:track.artworkName];
     self.titleLabel.text = track.title;
-    self.artistLabel.text = track.artist.name ?: track.subtitle;
+    self.artistLabel.text = track.artistName ?: track.subtitle;
     self.titleLabel.textColor = current ? SCColor.primaryGreen : SCColor.textPrimary;
     self.playingOverlay.hidden = !current;
     self.cardSurface.backgroundColor = current ? SCColor.surface : UIColor.clearColor;

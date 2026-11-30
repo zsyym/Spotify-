@@ -32,9 +32,9 @@
 #pragma mark - Public Methods
 
 - (void)render:(SCPlaybackSnapshot *)state {
-    [SCIcon setSymbol:(state.playing ? @"pause.fill" : @"play.fill")
+    [SCIcon setSymbol:(state.wantsPlayback ? @"pause.fill" : @"play.fill")
                   onButton:self.playButton
-        accessibilityLabel:(state.playing ? @"Pause" : @"Play")animated:YES];
+        accessibilityLabel:(state.wantsPlayback ? @"Pause" : @"Play")animated:YES];
 
     BOOL shuffleActive = state.mode == SCPlaybackModeShuffle;
     BOOL repeatActive = state.mode == SCPlaybackModeRepeatOne || state.mode == SCPlaybackModeRepeatAll;

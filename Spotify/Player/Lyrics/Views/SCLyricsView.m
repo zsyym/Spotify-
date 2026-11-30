@@ -54,9 +54,9 @@
 
 #pragma mark - Public Methods
 
-- (void)beginTrack:(SCTrack *)track {
+- (void)beginTrack:(SCPlaybackTrack *)track {
     self.song.text = track.title;
-    self.artist.text = track.artist.name ?: track.subtitle;
+    self.artist.text = track.artistName ?: track.subtitle;
     NSString *cacheKey = track.artworkURL.absoluteString ?: (track.artworkName ?: track.identifier);
     __weak typeof(self) weakSelf = self;
     [self.miniArtwork showURL:track.artworkURL
@@ -111,9 +111,9 @@
 }
 
 - (void)renderPlayback:(SCPlaybackSnapshot *)state {
-    [SCIcon setSymbol:(state.playing ? @"pause.fill" : @"play.fill")
+    [SCIcon setSymbol:(state.wantsPlayback ? @"pause.fill" : @"play.fill")
                   onButton:self.play
-        accessibilityLabel:(state.playing ? @"Pause" : @"Play")animated:YES];
+        accessibilityLabel:(state.wantsPlayback ? @"Pause" : @"Play")animated:YES];
     [self.progress render:state];
 }
 

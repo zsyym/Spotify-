@@ -53,12 +53,12 @@
     }
 }
 
-- (void)showTrackInfo:(SCTrack *)track {
+- (void)showTrackInfo:(SCPlaybackTrack *)track {
     if (self.presentedViewController) {
         return;
     }
     UIAlertController *info = [UIAlertController alertControllerWithTitle:track.title
-                                                                  message:track.artist.name ?: track.subtitle
+                                                                  message:track.artistName ?: track.subtitle
                                                            preferredStyle:UIAlertControllerStyleAlert];
     [info addAction:[UIAlertAction actionWithTitle:@"Close" style:UIAlertActionStyleCancel handler:nil]];
     [self presentViewController:info animated:![SCAnimation reduceMotionEnabled] completion:nil];
@@ -104,7 +104,7 @@
     SCPlaybackQueueCell *cell = [tableView dequeueReusableCellWithIdentifier:@"track" forIndexPath:path];
     [cell configureWithTrack:self.state.queue[[self queueIndexForPath:path]] current:path.section == 0];
     __weak typeof(self) weakSelf = self;
-    cell.moreAction = ^(SCTrack *track) {
+    cell.moreAction = ^(SCPlaybackTrack *track) {
         [weakSelf showTrackInfo:track];
     };
     return cell;

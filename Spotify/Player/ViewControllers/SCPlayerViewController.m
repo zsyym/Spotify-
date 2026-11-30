@@ -168,8 +168,8 @@
     if (self.presentedViewController) {
         return;
     }
-    SCTrack *track = SCPlaybackManager.sharedManager.snapshot.track;
-    NSString *text = [NSString stringWithFormat:@"%@ — %@", track.title, track.artist.name ?: track.subtitle];
+    SCPlaybackTrack *track = SCPlaybackManager.sharedManager.snapshot.track;
+    NSString *text = [NSString stringWithFormat:@"%@ — %@", track.title, track.artistName ?: track.subtitle];
     UIActivityViewController *share = [[UIActivityViewController alloc] initWithActivityItems:@[ text ]
                                                                         applicationActivities:nil];
     share.popoverPresentationController.sourceView = self.playerView.shareButton;
@@ -183,7 +183,7 @@
 
 - (void)showQualityOptions {
     SCPlaybackManager *manager = SCPlaybackManager.sharedManager;
-    if (self.presentedViewController || !manager.currentResource) {
+    if (self.presentedViewController || !manager.snapshot.hasResource) {
         return;
     }
     [SCAnimation impactLight];
@@ -277,11 +277,11 @@
     SCPlaybackManager *manager = SCPlaybackManager.sharedManager;
     SCPlaybackSnapshot *snapshot = manager.snapshot;
     [self.playerView render:snapshot];
-    [self.playerView renderAudioResource:manager.currentResource];
+    [self.playerView renderAudioQuality:snapshot];
     [self loadLyricsIfNeededForTrack:snapshot.track snapshot:snapshot];
 }
 
-- (void)loadLyricsIfNeededForTrack:(SCTrack *)track snapshot:(SCPlaybackSnapshot *)snapshot {
+- (void)loadLyricsIfNeededForTrack:(SCPlaybackTrack *)track snapshot:(SCPlaybackSnapshot *)snapshot {
     if ([self.lyricsTrackID isEqualToString:track.identifier]) {
         [self syncInlineLyricForSnapshot:snapshot];
         return;

@@ -123,3 +123,9 @@
 本次 Task 7.5 属于真实音乐业务路线；上方历史 UI 阶段 7.5 歌词记录保留。Task 7 表中原有状态未用本次基础设施验收替代完整任务验收。
 
 Task 7.5 真机调试补充：已实现 SDK 条件地址、忽略的 Local.xcconfig、单 IP ATS 例外及 Debug 脱敏日志；Simulator Debug、iPhoneOS Debug/Release 未签名构建通过。2026-11-27 开发者确认已在实体 iPhone 成功运行，本轮另核实 Local.xcconfig 被忽略且未跟踪。本轮模拟器运行日志确认回环 API HTTP 200，详情 UI 未重复完成验收。见[真机技术复盘与面试题](docs/learning/07-iPhone-API-Environment.md)。Task 8 的设备验收与上一阶段真机结果分别记录。
+
+| 播放阶段 | 实现与验收 |
+|---|---|
+| Task 9 · 播放资源解析 | 已复核资源权限、音质、URL 复用期限、请求代数及 Task 9 的可控测试。 |
+| Task 10 · AVPlayer 前台音频引擎 | 已接入正式播放器，完成真实媒体时间、模拟器端到端和未签名真机构建验证；实体设备出声及弱网听感待验收。[实现、测试和 28 道面试题](docs/learning/10-AVPlayer-Audio-Engine.md) |
+| Task 11 · 全局播放状态机 | 待确认。基于现有 Manager 的事件与快照整理全局状态转移。 |

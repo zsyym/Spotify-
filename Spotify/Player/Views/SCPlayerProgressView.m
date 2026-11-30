@@ -35,8 +35,8 @@
     self.slider.accessibilityValue = self.elapsed.text;
 }
 
-- (void)renderAudioResource:(SCPlaybackResource *)resource {
-    if (!resource) {
+- (void)renderAudioQuality:(SCPlaybackSnapshot *)resource {
+    if (!resource.hasResource) {
         self.qualityButton.hidden = YES;
         return;
     }

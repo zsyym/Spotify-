@@ -250,7 +250,7 @@
     self.playButton.layer.cornerRadius = 27;
     [self.playButton addAction:[UIAction actionWithHandler:^(UIAction *sender) {
                          [SCAnimation impactMedium];
-                         [SCAnimation animatePopOnView:sender];
+                         [SCAnimation animatePopOnView:weakSelf.playButton];
                          if (weakSelf.actionHandler) {
                              weakSelf.actionHandler(SCPlaylistActionPlay);
                          }

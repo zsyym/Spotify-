@@ -3,7 +3,7 @@
 @implementation SCLyricsProvider
 #pragma mark - Public Methods
 
-+ (void)loadTrack:(SCTrack *)track completion:(void (^)(SCLyricsModel *))completion {
++ (void)loadTrack:(SCPlaybackTrack *)track completion:(void (^)(SCLyricsModel *))completion {
     NSString *key = track.identifier.copy, *title = track.title.copy, *artist = track.subtitle.copy;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         NSBundle *bundle = NSBundle.mainBundle;

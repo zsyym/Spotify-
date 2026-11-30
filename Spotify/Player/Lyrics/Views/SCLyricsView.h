@@ -6,7 +6,7 @@
 @property (nonatomic, strong, readonly) UIButton *share;
 @property (nonatomic, strong, readonly) SCPlayerProgressView *progress;
 @property (nonatomic, copy) void (^seekLine)(NSTimeInterval time);
-- (void)beginTrack:(SCTrack *)track;
+- (void)beginTrack:(SCPlaybackTrack *)track;
 - (void)display:(SCLyricsModel *)model;
 - (void)highlight:(NSInteger)index;
 - (void)renderPlayback:(SCPlaybackSnapshot *)state;

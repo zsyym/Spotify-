@@ -50,7 +50,7 @@
 #pragma mark - Public Methods
 
 - (void)render:(SCPlaybackSnapshot *)state {
-    SCTrack *track = state.track;
+    SCPlaybackTrack *track = state.track;
     BOOL trackChanged = ![self.currentTrackID isEqualToString:track.identifier];
     self.currentTrackID = track.identifier;
 
@@ -73,14 +73,14 @@
         [SCAnimation crossDissolveView:self.artistLabel
                               duration:0.22
                                updates:^{
-                                   self.artistLabel.text = track.artist.name ?: track.subtitle;
+                                   self.artistLabel.text = track.artistName ?: track.subtitle;
                                }];
     } else {
         self.titleLabel.text = track.title;
-        self.artistLabel.text = track.artist.name ?: track.subtitle;
+        self.artistLabel.text = track.artistName ?: track.subtitle;
     }
 
-    self.sourceLabel.text = state.source.length ? state.source : @"Now Playing";
+    self.sourceLabel.text = state.statusMessage ?: (state.source.length ? state.source : @"Now Playing");
     [SCIcon setSymbol:(state.favorite ? @"checkmark.circle.fill" : @"plus.circle")
                   onButton:self.favoriteButton
         accessibilityLabel:(state.favorite ? @"Remove favorite" : @"Save track")animated:YES];
@@ -94,8 +94,8 @@
     [self.controlsView render:state];
 }
 
-- (void)renderAudioResource:(SCPlaybackResource *)resource {
-    [self.progressView renderAudioResource:resource];
+- (void)renderAudioQuality:(SCPlaybackSnapshot *)resource {
+    [self.progressView renderAudioQuality:resource];
 }
 
 - (void)renderLyricPreview:(NSString *)text active:(BOOL)active {

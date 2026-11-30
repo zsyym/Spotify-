@@ -11,7 +11,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, readonly) UIButton *qualityButton;
 
 - (void)render:(SCPlaybackSnapshot *)state;
-- (void)renderAudioResource:(nullable SCPlaybackResource *)resource;
+- (void)renderAudioQuality:(SCPlaybackSnapshot *)resource;
 
 @end
 

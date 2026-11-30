@@ -11,6 +11,6 @@ xcrun --sdk macosx clang -fobjc-arc -fmodules -isysroot "$(xcrun --sdk macosx --
     "$yy"/{YYClassInfo,NSObject+YYModel}.m "$models"/{SCPlaylist,SCTrack,SCAlbum,SCArtist,SCLocalMusicCatalog}.m \
     "$library"/{SCLibraryStore,SCLibraryItemModel}.m Spotify/Common/Services/{SCNeteaseMusicService,SCPlaybackResource}.m \
     -ISpotify/Home/Data -ISpotify/Home/Models Spotify/Home/Data/{SCHomeDataProvider,SCRemoteHomeProvider}.m \
-    Spotify/Home/Models/SCHomeSectionModel.m -ISpotify/Player/Models -ISpotify/Player/Services Spotify/Player/Models/SCPlaybackSnapshot.m Spotify/Player/Services/SCPlaybackManager.m \
+    Spotify/Home/Models/SCHomeSectionModel.m -ISpotify/Player/Models -ISpotify/Player/Services Spotify/Player/Models/SCPlaybackSnapshot.m Spotify/Player/Services/{SCPlaybackManager,SCPlaybackStateMachine,SCAVPlayerAudioEngine}.m -framework AVFoundation -framework CoreMedia \
     Tests/Music/{SCRecommendedPlaylistTests,SCHomeProviderTests,SCResourceTests}.m -framework Foundation -framework CoreFoundation -o "$binary"
 "$binary" docs/api/samples/home.json

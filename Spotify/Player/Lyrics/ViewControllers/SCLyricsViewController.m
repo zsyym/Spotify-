@@ -68,7 +68,7 @@
 }
 
 - (void)share {
-    SCTrack *track = SCPlaybackManager.sharedManager.snapshot.track;
+    SCPlaybackTrack *track = SCPlaybackManager.sharedManager.snapshot.track;
     if (!track || self.presentedViewController) {
         return;
     }
