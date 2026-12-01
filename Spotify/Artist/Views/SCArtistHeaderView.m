@@ -54,6 +54,7 @@
 
 - (void)setupUI {
     self.hero = [SCArtworkImageView new];
+    self.hero.thumbnailSide = MAX(UIScreen.mainScreen.bounds.size.width, UIScreen.mainScreen.bounds.size.height);
     self.hero.contentMode = UIViewContentModeScaleAspectFill;
     self.hero.clipsToBounds = YES;
 

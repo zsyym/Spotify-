@@ -6,6 +6,9 @@ typedef void (^SCArtworkLoadedBlock)(UIImage *image);
 
 @interface SCArtworkImageView : UIImageView
 
+/// Decode budget in points for square covers (64 by default).
+@property (nonatomic, assign) CGFloat thumbnailSide;
+
 - (void)showURL:(nullable NSURL *)url placeholderName:(nullable NSString *)name;
 - (void)showURL:(nullable NSURL *)url
     placeholderName:(nullable NSString *)name

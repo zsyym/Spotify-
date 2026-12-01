@@ -101,7 +101,7 @@
         add(SCSettingInfo, @"Language", @"English", nil);
     } else if ([page isEqual:@"Storage"]) {
         add(SCSettingUsage, @"Storage usage", nil, nil);
-        add(SCSettingUnavailable, @"Clear cache", @"No music cache to clear.", nil);
+        add(SCSettingClearArtwork, @"Clear image cache", @"Remove cached artwork from this device.", nil);
     } else if ([page isEqual:@"About"]) {
         NSBundle *bundle = NSBundle.mainBundle;
         add(SCSettingInfo,
@@ -119,7 +119,7 @@
             nil);
         add(SCSettingLink, @"Open-source licenses", nil, @"doc.text");
     } else if ([page isEqual:@"Open-source licenses"]) {
-        for (NSString *name in @[ @"AFNetworking", @"LookinServer", @"Masonry", @"YYModel" ])
+        for (NSString *name in @[ @"AFNetworking", @"LookinServer", @"Masonry", @"SDWebImage", @"YYModel" ])
             add(SCSettingLink, name, @"License text", @"doc.plaintext");
     } else {
         NSURL *file = [NSBundle.mainBundle URLForResource:[page stringByAppendingString:@"-LICENSE"]

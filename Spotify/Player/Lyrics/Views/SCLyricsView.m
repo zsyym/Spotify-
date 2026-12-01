@@ -55,6 +55,7 @@
 #pragma mark - Public Methods
 
 - (void)beginTrack:(SCPlaybackTrack *)track {
+    [self updateAmbientGradientFromImage:nil cacheKey:nil];
     self.song.text = track.title;
     self.artist.text = track.artistName ?: track.subtitle;
     NSString *cacheKey = track.artworkURL.absoluteString ?: (track.artworkName ?: track.identifier);

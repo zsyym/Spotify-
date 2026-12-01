@@ -86,6 +86,7 @@
                                                         forAxis:UILayoutConstraintAxisHorizontal];
 
     self.art = [SCArtworkImageView new];
+    self.art.thumbnailSide = 280;
     self.art.contentMode = UIViewContentModeScaleAspectFill;
     self.art.clipsToBounds = YES;
     self.art.layer.cornerRadius = SCCornerRadiusLG;

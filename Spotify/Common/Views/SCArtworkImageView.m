@@ -1,27 +1,15 @@
 #import "SCArtworkImageView.h"
-#import <AFNetworking/AFHTTPSessionManager.h>
-#import <AFNetworking/AFImageDownloader.h>
+#import "SCArtworkCache.h"
 #import "SCTheme.h"
-
-static AFImageDownloader *SCPlaylistArtworkDownloader(void) {
-    static AFImageDownloader *downloader;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        downloader = [[AFImageDownloader alloc] init];
-        AFHTTPResponseSerializer *serializer = downloader.sessionManager.responseSerializer;
-        // The artwork CDN serves some JPEGs with this alias.
-        serializer.acceptableContentTypes = [serializer.acceptableContentTypes setByAddingObject:@"image/jpg"];
-    });
-    return downloader;
-}
+#import <SDWebImage/UIImageView+WebCache.h>
 
 @interface SCArtworkImageView ()
-
-@property (nonatomic, strong) AFImageDownloadReceipt *receipt;
-@property (nonatomic, strong) NSUUID *binding;
+@property (nonatomic, assign) NSUInteger generation;
 @property (nonatomic, copy) NSURL *representedURL;
 @property (nonatomic, copy) NSString *representedPlaceholder;
-
+@property (nonatomic, assign) CGFloat representedPixels;
+@property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, copy) SCArtworkLoadedBlock pendingCompletion;
 @end
 
 @implementation SCArtworkImageView
@@ -29,9 +17,7 @@ static AFImageDownloader *SCPlaylistArtworkDownloader(void) {
 #pragma mark - Lifecycle
 
 - (void)dealloc {
-    if (_receipt) {
-        [SCPlaylistArtworkDownloader() cancelTaskForImageDownloadReceipt:_receipt];
-    }
+    [self sd_cancelCurrentImageLoad];
 }
 
 #pragma mark - Public Methods
@@ -41,79 +27,78 @@ static AFImageDownloader *SCPlaylistArtworkDownloader(void) {
 }
 
 - (void)showURL:(NSURL *)url placeholderName:(NSString *)name completion:(SCArtworkLoadedBlock)completion {
-    if (url && self.binding && [url isEqual:self.representedURL]) {
-        if (!self.receipt && self.image && completion) {
+    CGFloat points = self.thumbnailSide > 0 ? self.thumbnailSide : 64;
+    CGFloat pixels = ceil(points * MAX(1, self.traitCollection.displayScale));
+    if (url && [url isEqual:self.representedURL] && self.representedPixels == pixels &&
+        (name == self.representedPlaceholder || [name isEqual:self.representedPlaceholder])) {
+        if (self.loaded && completion) {
             completion(self.image);
+        } else if (completion) {
+            self.pendingCompletion = completion;
         }
         return;
     }
-    if (!url && !self.representedURL && name.length && [name isEqualToString:self.representedPlaceholder] &&
-        self.image) {
-        if (completion) {
-            completion(self.image);
-        }
-        return;
-    }
-
+    [self cancelArtworkLoad];
     self.representedURL = url;
     self.representedPlaceholder = name;
-    [self cancelArtworkLoad];
-
-    UIImage *placeholder = name.length ? [UIImage imageNamed:name] : nil;
-    if (!placeholder) {
-        placeholder = [SCImagePlaceholder artworkPlaceholder];
-    }
+    self.representedPixels = pixels;
+    UIImage *placeholder = (name.length ? [UIImage imageNamed:name] : nil) ?: [SCImagePlaceholder artworkPlaceholder];
     self.image = placeholder;
     if (!url) {
-        if (completion && placeholder) {
+        if (completion)
             completion(placeholder);
-        }
         return;
     }
 
-    NSUUID *binding = [NSUUID UUID];
-    self.binding = binding;
+    NSUInteger generation = self.generation;
+    self.pendingCompletion = completion;
+    NSDictionary *context = @{
+        SDWebImageContextCustomManager : SCArtworkCache.manager,
+        SDWebImageContextImageThumbnailPixelSize : [NSValue valueWithCGSize:CGSizeMake(pixels, pixels)]
+    };
+#if DEBUG
+    [SCArtworkCache recordRequest];
+    CFTimeInterval start = CACurrentMediaTime();
+#endif
     __weak typeof(self) weakSelf = self;
-    self.receipt = [SCPlaylistArtworkDownloader() downloadImageForURLRequest:[NSURLRequest requestWithURL:url]
-        withReceiptID:binding
-        success:^(NSURLRequest *request, NSHTTPURLResponse *response, UIImage *image) {
-            __strong typeof(weakSelf) self = weakSelf;
-            if (!self || self.binding != binding) {
-                return;
-            }
-            BOOL fromNetwork = response != nil;
-            self.receipt = nil;
-            if (fromNetwork) {
-                [SCAnimation crossDissolveView:self
-                                      duration:0.22
-                                       updates:^{
-                                           self.image = image;
-                                       }];
-            } else {
-                self.image = image;
-            }
-            if (completion) {
-                completion(image);
-            }
-        }
-        failure:^(NSURLRequest *request, NSHTTPURLResponse *response, NSError *error) {
-            __strong typeof(weakSelf) self = weakSelf;
-            if (!self || self.binding != binding) {
-                return;
-            }
-            self.receipt = nil;
-            if (completion && self.image) {
-                completion(self.image);
-            }
-        }];
+    [self sd_setImageWithURL:url
+            placeholderImage:placeholder
+                     options:SDWebImageAvoidAutoSetImage | SDWebImageRetryFailed
+                     context:context
+                    progress:nil
+                   completed:^(UIImage *image, NSError *error, SDImageCacheType type, NSURL *imageURL) {
+#if DEBUG
+                       [SCArtworkCache recordResult:type error:error elapsed:CACurrentMediaTime() - start];
+#endif
+                       __strong typeof(weakSelf) self = weakSelf;
+                       if (!self || self.generation != generation)
+                           return;
+                       SCArtworkLoadedBlock callback = self.pendingCompletion;
+                       self.pendingCompletion = nil;
+                       if (!image || error) {
+                           self.representedURL = nil;
+                           return;
+                       }
+                       self.loaded = YES;
+                       if (type == SDImageCacheTypeNone) {
+                           [SCAnimation crossDissolveView:self
+                                                 duration:0.22
+                                                  updates:^{
+                                                      self.image = image;
+                                                  }];
+                       } else {
+                           self.image = image;
+                       }
+                       if (callback)
+                           callback(image);
+                   }];
 }
 
 - (void)cancelArtworkLoad {
-    self.binding = nil;
-    if (self.receipt) {
-        [SCPlaylistArtworkDownloader() cancelTaskForImageDownloadReceipt:self.receipt];
-    }
-    self.receipt = nil;
+    self.generation++;
+    self.loaded = NO;
+    self.pendingCompletion = nil;
+    self.representedURL = nil;
+    [self sd_cancelCurrentImageLoad];
 }
-
 @end

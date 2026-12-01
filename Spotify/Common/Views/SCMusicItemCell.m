@@ -69,6 +69,7 @@
          playing:(BOOL)playing {
     self.item = item;
     NSURL *url = [(NSObject *)item respondsToSelector:@selector(artworkURL)] ? item.artworkURL : nil;
+    self.art.thumbnailSide = grid ? 220 : 64;
     [self.art showURL:url placeholderName:item.artworkName];
     self.name.text = item.title;
     self.name.textColor = current ? SCColor.primaryGreen : SCColor.textPrimary;

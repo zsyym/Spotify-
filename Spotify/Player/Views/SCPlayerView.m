@@ -18,6 +18,7 @@
 @property (nonatomic, copy) NSString *currentTrackID;
 @property (nonatomic, assign) BOOL lastPlaying;
 @property (nonatomic, assign) BOOL hasRenderedPlayback;
+@property (nonatomic, copy) NSString *artworkKey;
 @property (nonatomic, assign) NSUInteger ambientToken;
 
 @end
@@ -55,14 +56,16 @@
     self.currentTrackID = track.identifier;
 
     NSString *cacheKey = track.artworkURL.absoluteString ?: (track.artworkName ?: track.identifier);
-    __weak typeof(self) weakSelf = self;
-    [self.artwork showURL:track.artworkURL
-          placeholderName:track.artworkName
-               completion:^(UIImage *image) {
-                   if (trackChanged || !weakSelf.hasRenderedPlayback) {
+    if (trackChanged || ![self.artworkKey isEqual:cacheKey]) {
+        [self updateAmbientGradientFromImage:nil cacheKey:nil];
+        self.artworkKey = cacheKey;
+        __weak typeof(self) weakSelf = self;
+        [self.artwork showURL:track.artworkURL
+              placeholderName:track.artworkName
+                   completion:^(UIImage *image) {
                        [weakSelf updateAmbientGradientFromImage:image cacheKey:cacheKey];
-                   }
-               }];
+                   }];
+    }
 
     if (trackChanged && self.hasRenderedPlayback) {
         [SCAnimation crossDissolveView:self.titleLabel
@@ -158,6 +161,7 @@
     self.artworkShadow.layer.shadowOffset = CGSizeMake(0, 16);
 
     self.artwork = [SCArtworkImageView new];
+    self.artwork.thumbnailSide = UIScreen.mainScreen.bounds.size.width;
     self.artwork.clipsToBounds = YES;
     self.artwork.layer.cornerRadius = SCCornerRadiusXL;
     self.artwork.layer.borderWidth = 0.5;

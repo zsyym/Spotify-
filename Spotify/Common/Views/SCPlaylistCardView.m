@@ -76,6 +76,7 @@
     self.artworkFrame.clipsToBounds = YES;
 
     self.coverView = [SCArtworkImageView new];
+    self.coverView.thumbnailSide = 200;
     self.coverView.contentMode = UIViewContentModeScaleAspectFill;
     self.coverView.clipsToBounds = YES;
     self.coverView.layer.cornerRadius = SCCornerRadiusMD;

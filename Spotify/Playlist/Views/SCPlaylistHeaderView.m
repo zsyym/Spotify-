@@ -152,6 +152,7 @@
     self.artworkShadow.layer.shadowOffset = CGSizeMake(0, 14);
 
     self.artwork = [SCArtworkImageView new];
+    self.artwork.thumbnailSide = 280;
     self.artwork.contentMode = UIViewContentModeScaleAspectFill;
     self.artwork.clipsToBounds = YES;
     self.artwork.layer.cornerRadius = SCCornerRadiusLG;

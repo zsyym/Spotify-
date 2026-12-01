@@ -129,4 +129,13 @@ Task 7.5 真机调试补充：已实现 SDK 条件地址、忽略的 Local.xccon
 | Task 9 · 播放资源解析 | 已复核资源权限、音质、URL 复用期限、请求代数及 Task 9 的可控测试。 |
 | Task 10 · AVPlayer 前台音频引擎 | 已接入正式播放器，完成真实媒体时间、模拟器端到端和未签名真机构建验证；实体设备出声及弱网听感待验收。[实现、测试和 28 道面试题](docs/learning/10-AVPlayer-Audio-Engine.md) |
 | Task 11 · 全局播放状态机 | 已实现。21 条表驱动转换用例、Manager 竞态与重入测试、模拟器真实播放回归通过；iPhoneOS Debug/Release 构建通过，实体机听感待验。[状态转换表、验收与面试复盘](docs/learning/11-Playback-State-Machine.md) |
+| Task 11.5 · 封面图片迁移 | SDWebImage 5.21.7、按尺寸降采样、独立缓存与存储统计已接入。模拟器缓存和播放链路通过，远端首页推荐接口超时，真机视觉与性能待验。[实现、测试与面试复盘](docs/learning/11.5-SDWebImage-Architecture.md) |
 | Task 12 · 播放队列管理 | 待确认。沿用 SCAdvanceQueue 与快照队列位置设计队列编辑事件。 |
+
+| 后续编号 | 缓存与性能工作的范围 |
+|---|---|
+| Task 16 | 自研线程安全内存缓存，用于歌词和业务数据。 |
+| Task 17 | 自研磁盘缓存，提供业务持久化和音频缓存基础设施。 |
+| Task 18 | 基于 AVAssetResourceLoader 与 HTTP Range 的音频分段流式缓存。 |
+| Task 19 | 业务网络与音频请求合并、并发限流、调度和预加载。 |
+| Task 20 | 增加 SDWebImage 冷暖缓存命中、加载延迟、传输次数与滚动内存/帧时间的同条件测量。 |

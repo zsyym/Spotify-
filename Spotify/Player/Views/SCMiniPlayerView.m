@@ -13,6 +13,7 @@
 @property (nonatomic, strong) CALayer *progressFillLayer;
 @property (nonatomic, assign) CGFloat progressRatio;
 @property (nonatomic, copy) NSString *currentTrackID;
+@property (nonatomic, copy) NSString *artworkKey;
 @property (nonatomic, assign) NSUInteger ambientToken;
 
 @end
@@ -42,14 +43,16 @@
     self.currentTrackID = track.identifier;
 
     NSString *cacheKey = track.artworkURL.absoluteString ?: (track.artworkName ?: track.identifier);
-    __weak typeof(self) weakSelf = self;
-    [self.artwork showURL:track.artworkURL
-          placeholderName:track.artworkName
-               completion:^(UIImage *image) {
-                   if (trackChanged) {
+    if (trackChanged || ![self.artworkKey isEqual:cacheKey]) {
+        [self updateAmbientTintFromImage:nil cacheKey:nil];
+        self.artworkKey = cacheKey;
+        __weak typeof(self) weakSelf = self;
+        [self.artwork showURL:track.artworkURL
+              placeholderName:track.artworkName
+                   completion:^(UIImage *image) {
                        [weakSelf updateAmbientTintFromImage:image cacheKey:cacheKey];
-                   }
-               }];
+                   }];
+    }
 
     self.titleLabel.text = track.title;
     self.artistLabel.text = state.statusMessage ?: track.artistName ?: track.subtitle;

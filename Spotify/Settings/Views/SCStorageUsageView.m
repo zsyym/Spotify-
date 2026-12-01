@@ -1,8 +1,10 @@
 #import "SCStorageUsageView.h"
 #import "SCMusicStyle.h"
+#import "SCArtworkCache.h"
 
 @interface SCStorageUsageView ()
 
+@property (nonatomic, assign) NSUInteger measurement;
 @property (nonatomic, strong) UIStackView *stack;
 @property (nonatomic, strong) UIView *bar;
 @property (nonatomic, copy) NSArray<UILabel *> *legend;
@@ -19,9 +21,15 @@
     if ((self = [super initWithFrame:frame])) {
         [self setupUI];
         [self setupConstraints];
-        [self measure];
     }
     return self;
+}
+
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    if (self.window) {
+        [self measure];
+    }
 }
 
 - (void)layoutSubviews {
@@ -58,8 +66,13 @@
 
     NSMutableArray *labels = [NSMutableArray new];
     NSMutableArray *layers = [NSMutableArray new];
-    NSArray *names =
-        @[ @"App storage (installed bundle)", @"Music cache", @"Downloads", @"Other used space", @"Available storage" ];
+    NSArray *names = @[
+        @"App storage (installed bundle)",
+        @"Artwork cache",
+        @"Downloads",
+        @"Other used space",
+        @"Available storage"
+    ];
     NSArray<UIColor *> *colors = @[
         SCColor.primaryGreen,
         SCColor.warmAccent,
@@ -92,9 +105,10 @@
     }];
 }
 
-#pragma mark - Private Methods
+#pragma mark - Public Methods
 
 - (void)measure {
+    NSUInteger generation = ++self.measurement;
     __weak typeof(self) weakSelf = self;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
         NSFileManager *fm = NSFileManager.defaultManager;
@@ -122,22 +136,31 @@
         NSNumber *total = disk[NSFileSystemSize];
         NSNumber *free = disk[NSFileSystemFreeSize];
         double used = MAX(0, total.doubleValue - free.doubleValue);
-        NSArray *sizes = @[
-            complete && files ? @(appBytes) : NSNull.null,
-            @0,
-            @0,
-            total && free && complete && files ? @(MAX(0, used - appBytes)) : NSNull.null,
-            free ?: NSNull.null
-        ];
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [weakSelf showSizes:sizes total:total];
-        });
+        [SCArtworkCache measureDisk:^(NSUInteger count, NSUInteger bytes) {
+            if (weakSelf.measurement != generation)
+                return;
+            NSArray *sizes = @[
+                complete && files ? @(appBytes) : NSNull.null,
+                @(bytes),
+                @0,
+                total && free && complete && files ? @(MAX(0, used - appBytes - bytes)) : NSNull.null,
+                free ?: NSNull.null
+            ];
+            [weakSelf showSizes:sizes total:total count:count];
+        }];
     });
 }
 
-- (void)showSizes:(NSArray *)sizes total:(NSNumber *)total {
-    NSArray *names =
-        @[ @"App storage (installed bundle)", @"Music cache", @"Downloads", @"Other used space", @"Available storage" ];
+#pragma mark - Private Methods
+
+- (void)showSizes:(NSArray *)sizes total:(NSNumber *)total count:(NSUInteger)count {
+    NSArray *names = @[
+        @"App storage (installed bundle)",
+        @"Artwork cache",
+        @"Downloads",
+        @"Other used space",
+        @"Available storage"
+    ];
     NSMutableArray *fractions = [NSMutableArray new];
     BOOL valid = total.doubleValue > 0 && ![sizes containsObject:NSNull.null];
     for (NSUInteger i = 0; i < sizes.count; i++) {
@@ -146,7 +169,9 @@
                              ? @"Unavailable"
                              : [NSByteCountFormatter stringFromByteCount:value.longLongValue
                                                               countStyle:NSByteCountFormatterCountStyleFile];
-        if (i == 1 || i == 2) {
+        if (i == 1) {
+            size = [NSString stringWithFormat:@"%@ · %lu files", size, (unsigned long)count];
+        } else if (i == 2) {
             size = @"0 B · inactive";
         }
         self.legend[i].text = [NSString stringWithFormat:@"●  %@ · %@", names[i], size];

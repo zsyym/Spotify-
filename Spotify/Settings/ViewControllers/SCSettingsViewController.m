@@ -3,11 +3,14 @@
 #import "SCSettingsCell.h"
 #import "SCSettingsPreviewState.h"
 #import "SCStorageUsageView.h"
+#import "SCArtworkCache.h"
 #import "SCEditProfileViewController.h"
 #import "SCMusicStyle.h"
 
 @interface SCSettingsViewController () <UITableViewDataSource, UITableViewDelegate>
 @property (nonatomic, strong) SCSettingsView *page;
+@property (nonatomic, weak) SCStorageUsageView *storageUsage;
+@property (nonatomic, assign) BOOL clearingArtwork;
 @property (nonatomic, copy) NSArray<NSArray<SCSettingsItem *> *> *sections;
 @end
 @implementation SCSettingsViewController
@@ -77,6 +80,7 @@
             cell.backgroundColor = SCMusicColor(SCColorSurface);
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
             SCStorageUsageView *usage = [SCStorageUsageView new];
+            self.storageUsage = usage;
             [cell.contentView addSubview:usage];
             [usage mas_makeConstraints:^(MASConstraintMaker *make) {
                 make.edges.equalTo(cell.contentView);
@@ -104,6 +108,17 @@
         self.navigationController.transitionCoordinator)
         return;
     SCSettingsItem *item = self.sections[path.section][path.row];
+    if (item.kind == SCSettingClearArtwork) {
+        if (self.clearingArtwork)
+            return;
+        self.clearingArtwork = YES;
+        __weak typeof(self) weakSelf = self;
+        [SCArtworkCache clearWithCompletion:^{
+            weakSelf.clearingArtwork = NO;
+            [weakSelf.storageUsage measure];
+        }];
+        return;
+    }
     if (item.kind == SCSettingChoice) {
         [SCSettingsPreviewState.shared setValue:item.name forSetting:self.title];
         [table reloadData];

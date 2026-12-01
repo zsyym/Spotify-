@@ -73,7 +73,8 @@
                              ? UITableViewCellAccessoryCheckmark
                              : (item.kind == SCSettingLink || accountLink ? UITableViewCellAccessoryDisclosureIndicator
                                                                           : UITableViewCellAccessoryNone);
-    self.selectionStyle = (item.kind == SCSettingLink || item.kind == SCSettingChoice || accountLink)
+    self.selectionStyle = (item.kind == SCSettingLink || item.kind == SCSettingChoice ||
+                           item.kind == SCSettingClearArtwork || accountLink)
                               ? UITableViewCellSelectionStyleDefault
                               : UITableViewCellSelectionStyleNone;
 }
