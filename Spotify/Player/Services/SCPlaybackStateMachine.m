@@ -10,55 +10,63 @@ SCPlaybackTransition SCPlaybackReduce(SCPlaybackState state, BOOL wants, SCPlayb
             result.effect = SCFetchResource;
             break;
         case SCResolveAgain:
-            if (state == SCPlaybackIdle) break;
+            if (state == SCPlaybackIdle)
+                break;
             result.state = SCPlaybackResolving;
             result.effect = SCFetchResource;
             break;
         case SCResourceExpired:
-            if (!hasItem || !wants) break;
+            if (!hasItem || !wants)
+                break;
             result.state = SCPlaybackResolving;
             result.effect = SCRefreshResource;
             break;
         case SCResourceLoaded:
-            if (state != SCPlaybackResolving) break;
+            if (state != SCPlaybackResolving)
+                break;
             result.state = SCPlaybackPreparing;
             result.effect = SCPrepareItem;
             break;
         case SCResourceFailed:
         case SCItemFailed:
-            if (!(event == SCResourceFailed ? state == SCPlaybackResolving : hasItem)) break;
+            if (!(event == SCResourceFailed ? state == SCPlaybackResolving : hasItem))
+                break;
             result.state = SCPlaybackFailed;
             result.wantsPlayback = NO;
             result.effect = SCStopItem;
             break;
         case SCRequestPlay:
-            if (wants || state == SCPlaybackIdle) break;
+            if (wants || state == SCPlaybackIdle)
+                break;
             result.wantsPlayback = YES;
             if (state == SCPlaybackEnded || state == SCPlaybackFailed) {
                 result.state = SCPlaybackResolving;
                 result.effect = SCFetchResource;
-            } else if (hasItem) result.effect = SCPlayItem;
+            } else if (hasItem)
+                result.effect = SCPlayItem;
             break;
         case SCRequestPause:
-            if (!wants) break;
+            if (!wants)
+                break;
             result.wantsPlayback = NO;
-            if (hasItem) {
-                if (state != SCPlaybackPreparing) result.state = SCPlaybackPaused;
+            if (hasItem)
                 result.effect = SCPauseItem;
-            }
             break;
         case SCRequestStop:
-            if (state == SCPlaybackIdle) break;
+            if (state == SCPlaybackIdle)
+                break;
             result.state = SCPlaybackIdle;
             result.wantsPlayback = NO;
             result.effect = SCStopItem;
             break;
         case SCItemReady:
-            if (state == SCPlaybackPreparing) result.state = wants ? SCPlaybackReady : SCPlaybackPaused;
+            if (state == SCPlaybackPreparing)
+                result.state = wants ? SCPlaybackReady : SCPlaybackPaused;
             break;
         case SCItemPlaying:
         case SCItemWaiting:
-            if (hasItem && wants) result.state = event == SCItemPlaying ? SCPlaybackPlaying : SCPlaybackBuffering;
+            if (hasItem && wants)
+                result.state = event == SCItemPlaying ? SCPlaybackPlaying : SCPlaybackBuffering;
             break;
         case SCItemPaused:
             if (hasItem) {
@@ -67,13 +75,16 @@ SCPlaybackTransition SCPlaybackReduce(SCPlaybackState state, BOOL wants, SCPlayb
             }
             break;
         case SCItemEnded:
-            if (!hasItem) break;
+            if (!hasItem)
+                break;
             result.state = SCPlaybackEnded;
             result.wantsPlayback = NO;
-            if (wants) result.effect = SCAdvanceQueue;
+            if (wants)
+                result.effect = SCAdvanceQueue;
             break;
         case SCRequestSeek:
-            if (hasItem && state != SCPlaybackPreparing) result.effect = SCSeekItem;
+            if (hasItem && state != SCPlaybackPreparing)
+                result.effect = SCSeekItem;
             break;
     }
     result.accepted = result.effect != SCNoEffect || result.state != state || result.wantsPlayback != wants;

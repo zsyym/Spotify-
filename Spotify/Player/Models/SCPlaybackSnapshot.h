@@ -11,6 +11,21 @@ typedef NS_ENUM(NSInteger, SCPlaybackMode) {
     SCPlaybackModeRepeatOne
 };
 
+typedef NS_ENUM(NSUInteger, SCPlaybackIssue) {
+    SCPlaybackIssueNone,
+    SCPlaybackIssueNetwork,
+    SCPlaybackIssueTimeout,
+    SCPlaybackIssueResource,
+    SCPlaybackIssueUnavailable,
+    SCPlaybackIssuePermission,
+    SCPlaybackIssueAddress,
+    SCPlaybackIssuePreparing,
+    SCPlaybackIssuePlayback,
+    SCPlaybackIssueSeek,
+    SCPlaybackIssueAudioSession,
+    SCPlaybackIssueUnknown
+};
+
 @interface SCPlaybackTrack : NSObject
 @property (nonatomic, copy, readonly) NSString *identifier, *title, *subtitle, *artworkName;
 @property (nonatomic, copy, readonly, nullable) NSURL *artworkURL;
@@ -31,6 +46,7 @@ typedef NS_ENUM(NSInteger, SCPlaybackMode) {
 @property (nonatomic, assign, readonly) SCPlaybackMode mode;
 @property (nonatomic, assign, readonly) BOOL favorite;
 @property (nonatomic, readonly) SCPlaybackState state;
+@property (nonatomic, readonly) SCPlaybackIssue issue;
 @property (nonatomic, readonly) NSUInteger sessionID, version;
 @property (nonatomic, readonly) BOOL seeking, hasResource;
 @property (nonatomic, readonly) SCAudioQuality actualQuality;
@@ -40,7 +56,13 @@ typedef NS_ENUM(NSInteger, SCPlaybackMode) {
 - (instancetype)initWithQueue:(NSArray<SCPlaybackTrack *> *)queue
                         index:(NSUInteger)index
                        source:(NSString *)source
-                      state:(SCPlaybackState)state session:(NSUInteger)session version:(NSUInteger)version seeking:(BOOL)seeking resource:(nullable SCPlaybackResource *)resource sourceIdentifier:(nullable NSString *)sourceIdentifier
+                        state:(SCPlaybackState)state
+                      session:(NSUInteger)session
+                      version:(NSUInteger)version
+                        issue:(SCPlaybackIssue)issue
+                      seeking:(BOOL)seeking
+                     resource:(nullable SCPlaybackResource *)resource
+             sourceIdentifier:(nullable NSString *)sourceIdentifier
                 wantsPlayback:(BOOL)wantsPlayback
                      duration:(NSTimeInterval)duration
                 statusMessage:(nullable NSString *)statusMessage

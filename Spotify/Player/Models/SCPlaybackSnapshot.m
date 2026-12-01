@@ -1,7 +1,9 @@
 #import "SCPlaybackSnapshot.h"
 
 @implementation SCPlaybackTrack
-+ (BOOL)accessInstanceVariablesDirectly { return NO; }
++ (BOOL)accessInstanceVariablesDirectly {
+    return NO;
+}
 - (instancetype)initWithTrack:(SCTrack *)track {
     if ((self = [super init])) {
         _identifier = track.identifier.copy;
@@ -18,14 +20,22 @@
 @end
 
 @implementation SCPlaybackSnapshot
-+ (BOOL)accessInstanceVariablesDirectly { return NO; }
++ (BOOL)accessInstanceVariablesDirectly {
+    return NO;
+}
 
 #pragma mark - Lifecycle
 
 - (instancetype)initWithQueue:(NSArray<SCPlaybackTrack *> *)queue
                         index:(NSUInteger)index
                        source:(NSString *)source
-                      state:(SCPlaybackState)state session:(NSUInteger)session version:(NSUInteger)version seeking:(BOOL)seeking resource:(nullable SCPlaybackResource *)resource sourceIdentifier:(nullable NSString *)sourceIdentifier
+                        state:(SCPlaybackState)state
+                      session:(NSUInteger)session
+                      version:(NSUInteger)version
+                        issue:(SCPlaybackIssue)issue
+                      seeking:(BOOL)seeking
+                     resource:(nullable SCPlaybackResource *)resource
+             sourceIdentifier:(nullable NSString *)sourceIdentifier
                 wantsPlayback:(BOOL)wantsPlayback
                      duration:(NSTimeInterval)duration
                 statusMessage:(nullable NSString *)statusMessage
@@ -41,6 +51,7 @@
         _statusMessage = statusMessage.copy;
         _source = [source copy];
         _state = state;
+        _issue = issue;
         _playing = state == SCPlaybackPlaying;
         _version = version;
         _sessionID = session;

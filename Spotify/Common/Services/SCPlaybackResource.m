@@ -1,5 +1,6 @@
 #import "SCPlaybackResource.h"
 #import <YYModel/YYModel.h>
+NSString *const SCResourceServiceStatusKey = @"SCResourceServiceStatus";
 NSString *const SCResourceErrorDomain = @"SCPlaybackResourceErrorDomain";
 NSString *SCQualityParameter(SCAudioQuality quality) {
     switch (quality) {
@@ -34,6 +35,13 @@ static id SCReject(NSError **out, SCResourceError code, NSString *message) {
                                userInfo:@{NSLocalizedDescriptionKey : message}];
     return nil;
 }
+static id SCRejectStatus(NSError **out, SCResourceError code, NSNumber *status, NSString *message) {
+    if (out)
+        *out = [NSError errorWithDomain:SCResourceErrorDomain
+                                   code:code
+                               userInfo:@{NSLocalizedDescriptionKey : message, SCResourceServiceStatusKey : status}];
+    return nil;
+}
 @implementation SCPlaybackResource
 + (instancetype)resourceFromResponse:(id)json
                              trackID:(NSString *)trackID
@@ -44,7 +52,7 @@ static id SCReject(NSError **out, SCResourceError code, NSString *message) {
     if (![json isKindOfClass:NSDictionary.class] || !SCNumber(json[@"code"]))
         return SCReject(error, SCResourceInvalidResponse, @"Invalid resource response.");
     if (![json[@"code"] isEqual:@200])
-        return SCReject(error, SCResourceBusinessError, @"Music service rejected the request.");
+        return SCRejectStatus(error, SCResourceBusinessError, json[@"code"], @"Music service rejected the request.");
     NSArray *rows = json[@"data"];
     if (![rows isKindOfClass:NSArray.class])
         return SCReject(error, SCResourceInvalidResponse, @"Invalid resource list.");
@@ -55,7 +63,7 @@ static id SCReject(NSError **out, SCResourceError code, NSString *message) {
         ![SCNumber(row[@"id"]).stringValue isEqual:trackID] || !SCNumber(row[@"code"]))
         return SCReject(error, SCResourceInvalidResponse, @"Unexpected resource identity or status.");
     if (![row[@"code"] isEqual:@200] || !row[@"url"] || row[@"url"] == NSNull.null || [row[@"url"] isEqual:@""])
-        return SCReject(error, SCResourceUnavailable, @"Resource unavailable.");
+        return SCRejectStatus(error, SCResourceUnavailable, row[@"code"], @"Resource unavailable.");
     SCPlaybackURLDTO *dto = [SCPlaybackURLDTO yy_modelWithDictionary:row];
     NSURL *url = SCString(row[@"url"]) ? [NSURL URLWithString:dto.url] : nil;
     if (!url.host.length || url.user || url.password ||

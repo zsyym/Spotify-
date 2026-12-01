@@ -15,6 +15,7 @@ typedef NS_ENUM(NSInteger, SCResourceError) {
     SCResourceBusinessError
 };
 FOUNDATION_EXPORT NSString *const SCResourceErrorDomain;
+FOUNDATION_EXPORT NSString *const SCResourceServiceStatusKey;
 FOUNDATION_EXPORT NSString *_Nullable SCQualityParameter(SCAudioQuality quality);
 
 @interface SCPlaybackResource : NSObject

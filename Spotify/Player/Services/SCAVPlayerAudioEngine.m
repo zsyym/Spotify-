@@ -106,12 +106,17 @@ static double SCSeconds(CMTime time) {
 }
 
 - (void)seekTo:(NSTimeInterval)seconds {
-    [self seekTo:seconds completion:^(BOOL finished) {}];
+    [self seekTo:seconds
+        completion:^(BOOL finished){
+        }];
 }
 
 - (void)seekTo:(NSTimeInterval)seconds completion:(void (^)(BOOL))completion {
     double duration = [self duration];
-    if (!isfinite(seconds) || duration <= 0 || self.item.status != AVPlayerItemStatusReadyToPlay) { completion(NO); return; }
+    if (!isfinite(seconds) || duration <= 0 || self.item.status != AVPlayerItemStatusReadyToPlay) {
+        completion(NO);
+        return;
+    }
     NSUInteger generation = ++self.seekGeneration;
     self.seeking = YES;
     [self.item cancelPendingSeeks];
@@ -186,6 +191,8 @@ static double SCSeconds(CMTime time) {
             [self fail:note.userInfo[AVPlayerItemFailedToPlayToEndTimeErrorKey] ?: self.item.error];
         } else if ([note.name isEqual:AVPlayerItemDidPlayToEndTimeNotification]) {
             [self reportTime];
+            if (note.object != self.item)
+                return;
             [self deactivateSession];
             [self transition:SCAudioEngineEnded error:nil];
         } else {
@@ -235,7 +242,12 @@ static double SCSeconds(CMTime time) {
     [self transition:SCAudioEngineFailed
                error:[NSError errorWithDomain:@"SCAudioEngine"
                                          code:cause.code
-                                     userInfo:@{NSLocalizedDescriptionKey : message, NSUnderlyingErrorKey : cause}]];
+                                     userInfo:@{
+                                         NSLocalizedDescriptionKey : message,
+                                         NSUnderlyingErrorKey : cause,
+                                         @"SCPlaybackAccessDenied" : @([cause.domain isEqual:AVFoundationErrorDomain] &&
+                                                                       cause.code == AVErrorContentIsNotAuthorized)
+                                     }]];
 }
 
 - (void)deactivateSession {
@@ -272,8 +284,13 @@ static double SCSeconds(CMTime time) {
             self.item.reversePlaybackEndTime = CMTimeMakeWithSeconds(self.mediaOffset, 600);
             self.item.forwardPlaybackEndTime = CMTimeMakeWithSeconds(self.mediaOffset + self.limit, 600);
         }
+        AVPlayerItem *preparingItem = self.item;
         [self reportTime];
+        if (preparingItem != self.item)
+            return;
         [self transition:SCAudioEngineReady error:nil];
+        if (preparingItem != self.item)
+            return;
         if ((self.startTime > 0 || self.mediaOffset > 0) && [self duration] > 0) {
             double start = self.startTime;
             self.startTime = 0;
@@ -293,7 +310,9 @@ static double SCSeconds(CMTime time) {
         AVAudioSession *audio = AVAudioSession.sharedInstance;
         if (![audio setCategory:AVAudioSessionCategoryPlayback mode:AVAudioSessionModeDefault options:0 error:&error] ||
             ![audio setActive:YES error:&error]) {
-            [self fail:error];
+            [self fail:[NSError errorWithDomain:@"SCAudioSession"
+                                           code:error.code
+                                       userInfo:error ? @{NSUnderlyingErrorKey : error} : nil]];
             return;
         }
         self.sessionActive = YES;
