@@ -38,9 +38,10 @@
 #pragma mark - Public Methods
 
 - (void)showArtist:(SCArtist *)artist {
-    NSString *cacheKey = artist.artworkURL.absoluteString ?: (artist.artworkName ?: artist.identifier);
+    NSURL *heroURL = artist.backgroundURL ?: artist.artworkURL;
+    NSString *cacheKey = heroURL.absoluteString ?: (artist.artworkName ?: artist.identifier);
     __weak typeof(self) weakSelf = self;
-    [self.hero showURL:artist.artworkURL
+    [self.hero showURL:heroURL
         placeholderName:artist.artworkName
              completion:^(UIImage *image) {
                  if (weakSelf.artworkLoaded) {

@@ -23,7 +23,7 @@
         [sections addObject:[SCDetailSection section:SCDetailTracks title:@"Popular" items:model.popular]];
     }
     if (model.releases.count) {
-        [sections addObject:[SCDetailSection section:SCDetailReleases title:@"Popular Releases" items:model.releases]];
+        [sections addObject:[SCDetailSection section:SCDetailReleases title:@"Releases" items:model.releases]];
     }
     if (model.albums.count) {
         [sections addObject:[SCDetailSection section:SCDetailShelf title:@"Albums" items:model.albums]];

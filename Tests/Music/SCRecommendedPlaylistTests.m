@@ -31,6 +31,16 @@ static NSError *transportError;
 
 @end
 
+@interface SCRecommendationOnlyService : NSObject <SCRecommendedPlaylistProviding>
+@end
+@implementation SCRecommendationOnlyService
+- (NSURLSessionTask *)fetchRecommendedPlaylistWithLimit:(NSUInteger)limit
+                                                success:(SCRecommendPlaylistSuccessBlock)success
+                                                failure:(SCMusicServiceFailureBlock)failure {
+    return [[SCNeteaseMusicService new] fetchRecommendedPlaylistWithLimit:limit success:success failure:failure];
+}
+@end
+
 static NSArray<SCPlaylist *> *fetch(id response, BOOL expectSuccess) {
     fixture = response;
     __block NSArray *result;
@@ -58,14 +68,23 @@ static NSArray<SCPlaylist *> *fetch(id response, BOOL expectSuccess) {
 
 static void verifyProviderResponse(id response, BOOL valid) {
     fixture = response;
-    SCRemoteHomeProvider *provider = [SCRemoteHomeProvider new];
+    SCRemoteHomeProvider *provider = [[SCRemoteHomeProvider alloc] initWithService:[SCRecommendationOnlyService new]];
     __block BOOL finished = NO;
     [provider loadSectionsWithCompletion:^(NSArray<SCHomeSectionModel *> *sections, NSError *error) {
         if (valid) {
-            SCPlaylist *playlist = (SCPlaylist *)sections.lastObject.items.firstObject;
+            SCPlaylist *playlist = nil;
+            for (SCHomeSectionModel *section in sections)
+                if ([section.title isEqual:@"Public Recommendations"])
+                    playlist = (SCPlaylist *)section.items.firstObject;
+            if (!playlist)
+                return;
             NSCAssert(!error && [playlist.identifier isEqual:@"17660040122"], @"Sample must reach the home section");
         } else {
-            NSCAssert(error && sections.count == 0, @"Invalid API row must reach the Provider error path");
+            BOOL rejected = NO;
+            for (SCHomeSectionModel *section in sections)
+                rejected |= section.error != nil;
+            if (!rejected)
+                return;
         }
         finished = YES;
     }];
@@ -122,7 +141,7 @@ int main(int argc, const char *argv[]) {
         NSCAssert(items.count == 1 && [playlist isKindOfClass:SCPlaylist.class], @"Expected a domain model");
         NSCAssert([playlist.identifier isEqual:@"17660040122"] && [playlist.title isEqual:@"全网超好听的热播歌曲300首"],
                   @"Sample fields changed");
-        NSCAssert([playlist.artworkName isEqual:@"SCCover00"] && playlist.tracks.count == 0, @"Unexpected defaults");
+        NSCAssert(playlist.artworkName.length == 0 && playlist.tracks.count == 0, @"Unexpected defaults");
 
         NSString *largeJSON =
             @"{\"code\":200,\"result\":[{\"id\":9007199254740993,\"name\":\" A \"},{\"id\":2,\"name\":\"B\"}]}";

@@ -1,5 +1,6 @@
 #import "SCPlaybackQueueManager.h"
 #import "SCArtist.h"
+#import "SCAlbum.h"
 
 @implementation SCPlaybackQueueItem
 + (BOOL)accessInstanceVariablesDirectly {
@@ -225,13 +226,15 @@
             @"priority" : @(item.priority),
             @"track" : @{
                 @"identifier" : track.identifier ?: @"",
+                @"duration" : @(isfinite(track.duration) ? MAX(0, track.duration) : 0),
                 @"title" : track.title ?: @"",
                 @"subtitle" : track.subtitle ?: @"",
                 @"artworkName" : track.artworkName ?: @"",
                 @"artworkURL" : track.artworkURL.absoluteString ?: @"",
                 @"artist" : track.artistName ?: @"",
                 @"artistID" : track.artistIdentifier ?: @"",
-                @"albumID" : track.albumIdentifier ?: @""
+                @"albumID" : track.albumIdentifier ?: @"",
+                @"albumTitle" : track.albumTitle ?: @""
             }
         }];
     }
@@ -280,11 +283,20 @@
                 return NO;
         SCTrack *track = [SCTrack new];
         track.identifier = fields[@"identifier"];
+        NSNumber *duration = fields[@"duration"];
+        if ([duration isKindOfClass:NSNumber.class] && isfinite(duration.doubleValue))
+            track.duration = MAX(0, duration.doubleValue);
         track.title = fields[@"title"];
         track.subtitle = fields[@"subtitle"];
         track.artworkName = fields[@"artworkName"];
         track.artworkURL = [fields[@"artworkURL"] length] ? [NSURL URLWithString:fields[@"artworkURL"]] : nil;
         track.albumIdentifier = [fields[@"albumID"] length] ? fields[@"albumID"] : nil;
+        if ([fields[@"albumTitle"] isKindOfClass:NSString.class] && [fields[@"albumTitle"] length]) {
+            SCAlbum *album = [SCAlbum new];
+            album.identifier = track.albumIdentifier ?: @"";
+            album.title = fields[@"albumTitle"];
+            track.album = album;
+        }
         if ([fields[@"artist"] length] || [fields[@"artistID"] length]) {
             SCArtist *artist = [SCArtist new];
             artist.name = fields[@"artist"];

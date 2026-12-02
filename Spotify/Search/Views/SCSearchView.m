@@ -72,6 +72,15 @@
     _statusButton.hidden = YES;
     [(UIStackView *)self.collection.superview addArrangedSubview:_statusButton];
 
+    _trendingButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    _suggestionsButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    [self.trendingButton setTitle:@"Loading trends…" forState:UIControlStateNormal];
+    [self.suggestionsButton setTitle:@"Suggestions" forState:UIControlStateNormal];
+    self.trendingButton.tintColor = SCColor.primaryGreen;
+    self.suggestionsButton.tintColor = SCColor.textSecondary;
+    self.suggestionsButton.hidden = YES;
+    [self.toolsRow addArrangedSubview:self.trendingButton];
+    [self.toolsRow addArrangedSubview:self.suggestionsButton];
     self.cancelButton.hidden = YES;
     self.filterStrip.hidden = YES;
 }

@@ -42,7 +42,8 @@
     self.representedURL = url;
     self.representedPlaceholder = name;
     self.representedPixels = pixels;
-    UIImage *placeholder = (name.length ? [UIImage imageNamed:name] : nil) ?: [SCImagePlaceholder artworkPlaceholder];
+    UIImage *placeholder = (name.length && ![name hasPrefix:@"SCCover"] ? [UIImage imageNamed:name] : nil)
+                               ?: [SCImagePlaceholder artworkPlaceholder];
     self.image = placeholder;
     if (!url) {
         if (completion)

@@ -1,4 +1,5 @@
 #import "SCRootContainerViewController.h"
+#import "SCLibraryStore.h"
 #import "SCMainTabBarController.h"
 #import "SCMusicStyle.h"
 #import "SCProfileViewController.h"
@@ -110,12 +111,23 @@ typedef NS_ENUM(NSInteger, SCDrawerState) { SCDrawerClosed, SCDrawerAnimating, S
                   return;
               }
               NSArray *messages = @[ @"", @"", @"No listening history yet.", @"No updates yet." ];
-              UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
-                                                                             message:messages[destination]
-                                                                      preferredStyle:UIAlertControllerStyleAlert];
+              UIAlertController *alert = [UIAlertController
+                  alertControllerWithTitle:title
+                                   message:destination == SCSidebarHistory ? [self listeningHistoryMessage]
+                                                                           : messages[destination]
+                            preferredStyle:UIAlertControllerStyleAlert];
               [alert addAction:[UIAlertAction actionWithTitle:@"Close" style:UIAlertActionStyleCancel handler:nil]];
               [self presentViewController:alert animated:YES completion:nil];
           }];
+}
+
+- (NSString *)listeningHistoryMessage {
+    NSArray *tracks = [SCLibraryStore.sharedStore recentItemsForKind:@"track"];
+    if (!tracks.count)
+        return @"No listening history yet.";
+    if (tracks.count > 20)
+        tracks = [tracks subarrayWithRange:NSMakeRange(0, 20)];
+    return [[tracks valueForKey:@"title"] componentsJoinedByString:@"\n"];
 }
 
 - (void)pan:(UIPanGestureRecognizer *)pan {

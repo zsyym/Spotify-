@@ -20,6 +20,10 @@
 }
 
 + (void)openItem:(id<SCMusicItem>)item from:(UIViewController *)controller {
+    if ([(NSObject *)item isKindOfClass:SCTrack.class]) {
+        [SCPlaybackManager.sharedManager playQueue:@[ (SCTrack *)item ] atIndex:0 source:item.title];
+        return;
+    }
     UINavigationController *navigation = controller.navigationController;
     if (navigation.topViewController != controller || navigation.transitionCoordinator)
         return;
@@ -54,13 +58,13 @@
     }
     BOOL artist = [(NSObject *)item isKindOfClass:SCArtist.class];
     SCLibraryStore *store = SCLibraryStore.sharedStore;
-    BOOL saved = [store containsID:item.identifier];
+    BOOL saved = [store containsItem:item];
     NSString *label =
         artist ? (saved ? @"Unfollow" : @"Follow") : (saved ? @"Remove from library" : @"Save to library");
     [alert addAction:[UIAlertAction actionWithTitle:label
                                               style:UIAlertActionStyleDefault
                                             handler:^(UIAlertAction *action) {
-                                                [store setSaved:!saved identifier:item.identifier];
+                                                [store setSaved:!saved item:item];
                                             }]];
     [alert addAction:[UIAlertAction actionWithTitle:@"Close" style:UIAlertActionStyleCancel handler:nil]];
     [controller presentViewController:alert animated:YES completion:nil];

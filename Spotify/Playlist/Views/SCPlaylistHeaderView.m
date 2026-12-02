@@ -11,6 +11,7 @@
 @property (nonatomic, strong) UILabel *descriptionLabel;
 @property (nonatomic, strong) UIView *creatorBadge;
 @property (nonatomic, strong) UILabel *creatorInitial;
+@property (nonatomic, strong) SCArtworkImageView *creatorAvatar;
 @property (nonatomic, strong) UILabel *creatorLabel;
 @property (nonatomic, strong) UILabel *metaDotLabel;
 @property (nonatomic, strong) UILabel *summaryLabel;
@@ -52,6 +53,7 @@
 - (void)prepareForReuse {
     [super prepareForReuse];
     [self.artwork cancelArtworkLoad];
+    [self.creatorAvatar cancelArtworkLoad];
     self.artworkShadow.transform = CGAffineTransformIdentity;
     self.artworkShadow.alpha = 1.0;
 }
@@ -78,8 +80,10 @@
     self.descriptionLabel.text = playlist.subtitle;
     self.descriptionLabel.hidden = playlist.subtitle.length == 0;
 
-    NSString *creator = playlist.creatorName.length ? playlist.creatorName : @"Spotify";
+    NSString *creator = playlist.creatorName.length ? playlist.creatorName : @"Creator unavailable";
     self.creatorLabel.text = creator;
+    [self.creatorAvatar showURL:playlist.creatorAvatarURL placeholderName:nil];
+    self.creatorAvatar.hidden = playlist.creatorAvatarURL == nil;
     NSRange firstCharRange = [creator rangeOfComposedCharacterSequenceAtIndex:0];
     self.creatorInitial.text = [creator substringWithRange:firstCharRange].uppercaseString;
 
@@ -89,6 +93,9 @@
     self.summaryLabel.hidden = !hasSummary;
 
     [self showSaved:playlist.isSaved shuffleEnabled:shuffleEnabled playing:playing];
+    if (!playing && playlist.remote &&
+        (!playlist.trackCount || model.tracks.count < playlist.trackCount.unsignedIntegerValue))
+        self.playButton.accessibilityLabel = @"Play loaded tracks";
 }
 
 - (void)showSaved:(BOOL)saved shuffleEnabled:(BOOL)shuffleEnabled {
@@ -177,6 +184,10 @@
                                                 lines:1];
     self.creatorInitial.textAlignment = NSTextAlignmentCenter;
     [self.creatorBadge addSubview:self.creatorInitial];
+    self.creatorAvatar = [SCArtworkImageView new];
+    self.creatorAvatar.layer.cornerRadius = 12;
+    self.creatorAvatar.clipsToBounds = YES;
+    [self.creatorBadge addSubview:self.creatorAvatar];
 
     self.creatorLabel = [SCTypography labelWithFont:[SCTypography scaledFontOfSize:13 weight:UIFontWeightSemibold]
                                               color:SCColor.textPrimary
@@ -263,6 +274,9 @@
 #pragma mark - Constraints
 
 - (void)setupConstraints {
+    [self.creatorAvatar mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.edges.equalTo(self.creatorBadge);
+    }];
     [self.artworkShadow mas_makeConstraints:^(MASConstraintMaker *make) {
         make.top.equalTo(self).offset(self.topInset + SCSpacingSM);
         make.centerX.equalTo(self);

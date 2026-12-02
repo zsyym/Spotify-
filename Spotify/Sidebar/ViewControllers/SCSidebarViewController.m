@@ -15,7 +15,7 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.titles = @[ @"Spotify Preview", @"Add account", @"Listening history", @"What’s new", @"Settings and privacy" ];
+    self.titles = @[ @"Guest", @"Add account", @"Listening history", @"What’s new", @"Settings and privacy" ];
     self.symbols = @[ @"person.crop.circle.fill", @"person.badge.plus", @"clock", @"bell", @"gearshape" ];
     self.tableView.backgroundColor = [SCColor.surface colorWithAlphaComponent:0.94];
     UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterialDark];

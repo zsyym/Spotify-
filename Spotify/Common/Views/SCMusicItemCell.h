@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
-#import "SCLocalMusicCatalog.h"
+#import "SCAlbum.h"
+#import "SCPlaylist.h"
 
 NS_ASSUME_NONNULL_BEGIN
 

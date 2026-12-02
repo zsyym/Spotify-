@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
-#import "SCLocalMusicCatalog.h"
+#import "SCAlbum.h"
+#import "SCPlaylist.h"
 #import "SCNumberedTrackCell.h"
 #import "SCPlaybackSnapshot.h"
 #import "SCReleaseControlsCell.h"
@@ -36,6 +37,9 @@ typedef NS_ENUM(NSInteger, SCDetailSectionKind) {
 @property (nonatomic, copy, nullable) void (^moreAction)(id<SCMusicItem> item);
 @property (nonatomic, copy, nullable) void (^controlsReady)(SCReleaseControlsCell *cell);
 @property (nonatomic, copy, nullable) NSString *note;
+
+@property (nonatomic, strong, readonly) UIButton *statusButton;
+- (void)showStatus:(nullable NSString *)title loading:(BOOL)loading actionable:(BOOL)actionable;
 
 - (void)displayItem:(id<SCMusicItem>)item sections:(NSArray<SCDetailSection *> *)sections;
 - (void)refreshWithSnapshot:(SCPlaybackSnapshot *)snapshot

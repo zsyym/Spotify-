@@ -29,7 +29,9 @@ typedef NS_ENUM(NSUInteger, SCPlaybackIssue) {
 @interface SCPlaybackTrack : NSObject
 @property (nonatomic, copy, readonly) NSString *identifier, *title, *subtitle, *artworkName;
 @property (nonatomic, copy, readonly, nullable) NSURL *artworkURL;
-@property (nonatomic, copy, readonly, nullable) NSString *artistName, *artistIdentifier, *albumIdentifier;
+@property (nonatomic, copy, readonly, nullable) NSString *artistName, *artistIdentifier, *albumIdentifier, *albumTitle;
+@property (nonatomic, readonly) NSTimeInterval duration;
+@property (nonatomic, copy, readonly) NSString *displaySubtitle;
 - (instancetype)initWithTrack:(SCTrack *)track;
 @end
 

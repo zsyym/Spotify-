@@ -1,4 +1,5 @@
 #import "SCPlaybackSnapshot.h"
+#import "SCAlbum.h"
 
 @implementation SCPlaybackTrack
 + (BOOL)accessInstanceVariablesDirectly {
@@ -7,6 +8,7 @@
 
 - (instancetype)initWithTrack:(SCTrack *)track {
     if ((self = [super init])) {
+        _duration = track.duration;
         _identifier = track.identifier.copy;
         _title = track.title.copy;
         _subtitle = track.subtitle.copy;
@@ -15,8 +17,16 @@
         _artistName = track.artist.name.copy;
         _artistIdentifier = track.artist.identifier.copy;
         _albumIdentifier = track.albumIdentifier.copy;
+        _albumTitle = track.album.title.copy;
     }
     return self;
+}
+
+- (NSString *)displaySubtitle {
+    NSString *artist = self.subtitle.length ? self.subtitle : (self.artistName ?: @"");
+    if (!self.albumTitle.length)
+        return artist;
+    return artist.length ? [artist stringByAppendingFormat:@" · %@", self.albumTitle] : self.albumTitle;
 }
 @end
 

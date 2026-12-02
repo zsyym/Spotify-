@@ -39,7 +39,7 @@
     self.track = track;
     [self.artwork showURL:track.artworkURL placeholderName:track.artworkName];
     self.titleLabel.text = track.title;
-    self.artistLabel.text = track.artistName ?: track.subtitle;
+    self.artistLabel.text = track.displaySubtitle;
     self.titleLabel.textColor = current ? SCColor.primaryGreen : SCColor.textPrimary;
     self.playingOverlay.hidden = !current;
     self.cardSurface.backgroundColor = current ? SCColor.surface : UIColor.clearColor;

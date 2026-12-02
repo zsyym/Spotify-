@@ -76,11 +76,11 @@
         [SCAnimation crossDissolveView:self.artistLabel
                               duration:0.22
                                updates:^{
-                                   self.artistLabel.text = track.artistName ?: track.subtitle;
+                                   self.artistLabel.text = track.displaySubtitle;
                                }];
     } else {
         self.titleLabel.text = track.title;
-        self.artistLabel.text = track.artistName ?: track.subtitle;
+        self.artistLabel.text = track.displaySubtitle;
     }
 
     self.sourceLabel.text = state.statusMessage ?: (state.source.length ? state.source : @"Now Playing");

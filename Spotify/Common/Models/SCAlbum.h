@@ -8,6 +8,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, copy) NSString *identifier;
 @property (nonatomic, copy) NSString *releaseType;
+@property (nonatomic, copy) NSString *albumDescription;
+@property (nonatomic, copy, nullable) NSNumber *publishTime, *trackCount;
 @property (nonatomic, assign) NSInteger releaseYear;
 @property (nonatomic, copy) NSString *title;
 @property (nonatomic, copy) NSString *subtitle;

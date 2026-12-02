@@ -16,6 +16,7 @@ FOUNDATION_EXPORT NSNotificationName const SCPlaybackProgressDidChange;
 @property (class, nonatomic, readonly) SCPlaybackManager *sharedManager;
 @property (nonatomic, strong, readonly) SCPlaybackSnapshot *snapshot;
 - (void)playQueue:(NSArray<SCTrack *> *)queue atIndex:(NSUInteger)index source:(NSString *)source;
+// 播放来源上下文（如 album:18905）；资源请求仍使用歌曲的真实数字 ID。
 @property (nonatomic, copy, readonly, nullable) NSString *sourceIdentifier;
 - (void)playQueue:(NSArray<SCTrack *> *)queue
           atIndex:(NSUInteger)index

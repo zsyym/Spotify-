@@ -147,8 +147,7 @@
 
 - (void)savedItemsChanged:(NSNotification *)note {
     NSString *changedID = note.userInfo[@"savedIdentifier"];
-    if (changedID && ([changedID isEqual:self.model.playlist.identifier] ||
-                      self.model.playlist == SCLocalMusicCatalog.sharedCatalog.playlists.firstObject)) {
+    if (changedID && ([changedID isEqual:self.model.playlist.identifier])) {
         [self.detailView.collectionView reloadData];
     }
 }
@@ -184,17 +183,32 @@
             break;
         case SCPlaylistActionPlay: {
             SCPlaybackManager *manager = SCPlaybackManager.sharedManager;
-            if ([manager.sourceIdentifier isEqualToString:playlist.identifier]) {
+            if ([manager.sourceIdentifier isEqualToString:[self playbackSourceIdentifier]]) {
                 [manager togglePlayback];
                 break;
             }
             if (self.model.tracks.count) {
-                [SCLibraryStore.sharedStore recordPlayedIDs:@[ playlist.identifier ]];
+                // 实际播放历史由音频 Playing 确认后统一记录。
             }
-            [manager playQueue:self.model.tracks atIndex:0 source:playlist.title identifier:playlist.identifier];
+            [manager playQueue:self.model.tracks
+                       atIndex:0
+                        source:[self playbackSourceTitle]
+                    identifier:[self playbackSourceIdentifier]];
             break;
         }
     }
+}
+
+- (NSString *)playbackSourceIdentifier {
+    return [@"playlist:" stringByAppendingString:self.model.playlist.identifier];
+}
+
+- (NSString *)playbackSourceTitle {
+    SCPlaylist *playlist = self.model.playlist;
+    if (self.provider.hasMore ||
+        (playlist.trackCount && self.model.tracks.count < playlist.trackCount.unsignedIntegerValue))
+        return [playlist.title stringByAppendingFormat:@" · %lu loaded tracks", (unsigned long)self.model.tracks.count];
+    return playlist.title;
 }
 
 #pragma mark - Delegate / DataSource
@@ -241,12 +255,11 @@
 
 - (void)collectionView:(UICollectionView *)collectionView didSelectItemAtIndexPath:(NSIndexPath *)indexPath {
     [collectionView deselectItemAtIndexPath:indexPath animated:YES];
-    [SCLibraryStore.sharedStore recordPlayedIDs:@[ self.model.playlist.identifier ]];
     SCTrack *track = self.model.tracks[indexPath.item];
     [SCPlaybackManager.sharedManager playQueue:self.model.tracks
                                        atIndex:indexPath.item
-                                        source:self.model.playlist.title
-                                    identifier:self.model.playlist.identifier];
+                                        source:[self playbackSourceTitle]
+                                    identifier:[self playbackSourceIdentifier]];
     if (self.trackSelectionHandler) {
         self.trackSelectionHandler(track);
     }
@@ -264,12 +277,12 @@
 #pragma mark - Private Methods
 
 - (BOOL)isShuffleEnabled {
-    return SCPlaybackManager.sharedManager.snapshot.mode == SCPlaybackModeShuffle;
+    return SCPlaybackManager.sharedManager.queueSnapshot.shuffleEnabled;
 }
 
 - (BOOL)isPlayingThisPlaylist {
     SCPlaybackManager *manager = SCPlaybackManager.sharedManager;
-    return manager.snapshot.playing && [manager.sourceIdentifier isEqualToString:self.model.playlist.identifier];
+    return manager.snapshot.playing && [manager.sourceIdentifier isEqualToString:[self playbackSourceIdentifier]];
 }
 
 - (void)refreshPlaybackHighlight {

@@ -2,6 +2,7 @@
 #import "SCHomeSectionHeaderView.h"
 #import "SCMusicItemCell.h"
 #import "SCPlayerStyle.h"
+#import "SCPlaybackQueueManager.h"
 
 @implementation SCDetailSection
 
@@ -67,6 +68,8 @@
 }
 
 - (void)displayItem:(id<SCMusicItem>)item sections:(NSArray<SCDetailSection *> *)sections {
+    if (![self.item.identifier isEqual:item.identifier] || self.item != item)
+        [self updateAmbientColorFromImage:nil cacheKey:nil];
     self.item = item;
     self.sections = sections;
     self.navTitle.text = item.title;
@@ -78,6 +81,16 @@
     }
     [self.collection reloadData];
     [self.collection.collectionViewLayout invalidateLayout];
+}
+
+- (void)showStatus:(NSString *)title loading:(BOOL)loading actionable:(BOOL)actionable {
+    UIEdgeInsets insets = self.collection.contentInset;
+    insets.bottom = SCSpacingXL + (title.length ? 48 : 0);
+    self.collection.contentInset = insets;
+    self.statusButton.hidden = !title.length;
+    self.statusButton.enabled = actionable && !loading;
+    [self.statusButton setTitle:[NSString stringWithFormat:@"  %@  ", title ?: @""] forState:UIControlStateNormal];
+    self.statusButton.accessibilityValue = loading ? @"Loading" : nil;
 }
 
 - (Class)heroClass {
@@ -191,11 +204,24 @@
 
     _back = [SCIcon glassCircleButtonWithSymbol:@"chevron.backward" pointSize:16 accessibilityLabel:@"Back"];
     [self addSubview:self.back];
+    _statusButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    self.statusButton.backgroundColor = SCColor.surface;
+    self.statusButton.tintColor = SCColor.primaryGreen;
+    self.statusButton.layer.cornerRadius = 16;
+    self.statusButton.hidden = YES;
+    [self addSubview:self.statusButton];
 }
 
 #pragma mark - Constraints
 
 - (void)setupConstraints {
+    [self.statusButton mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.bottom.equalTo(self.mas_safeAreaLayoutGuideBottom).offset(-8);
+        make.centerX.equalTo(self);
+        make.leading.greaterThanOrEqualTo(self).offset(16);
+        make.trailing.lessThanOrEqualTo(self).offset(-16);
+        make.height.mas_equalTo(40);
+    }];
     [self.back mas_makeConstraints:^(MASConstraintMaker *make) {
         make.top.equalTo(self.mas_safeAreaLayoutGuideTop).offset(6);
         make.left.equalTo(self.mas_safeAreaLayoutGuideLeft).offset(SCPageHorizontalMargin);
@@ -279,12 +305,6 @@
             content.textProperties.font = SCTypography.body;
             content.textProperties.numberOfLines = 0;
             content.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(14, 14, 14, 14);
-            if ([self isArtist]) {
-                content.image = [UIImage imageNamed:item.artworkName];
-                content.imageProperties.maximumSize = CGSizeMake(68, 68);
-                content.imageProperties.cornerRadius = SCCornerRadiusMD;
-                content.imageToTextPadding = 14;
-            }
             cell.contentConfiguration = content;
             UIBackgroundConfiguration *bg = [UIBackgroundConfiguration clearConfiguration];
             bg.backgroundColor = SCColor.surface;
@@ -382,13 +402,17 @@
             break;
     }
     NSCollectionLayoutDimension *full = [NSCollectionLayoutDimension fractionalWidthDimension:1];
+    // 真实简介长度不固定，让系统内容配置自适应高度，避免继续使用模拟文案的固定高度。
+    NSCollectionLayoutDimension *rowHeight = section.kind == SCDetailNote
+                                                 ? [NSCollectionLayoutDimension estimatedDimension:height]
+                                                 : [NSCollectionLayoutDimension absoluteDimension:height];
+    NSCollectionLayoutDimension *itemHeight =
+        section.kind == SCDetailNote ? rowHeight : [NSCollectionLayoutDimension fractionalHeightDimension:1];
     NSCollectionLayoutSize *size = [NSCollectionLayoutSize
         sizeWithWidthDimension:shelf ? [NSCollectionLayoutDimension absoluteDimension:140] : full
-               heightDimension:[NSCollectionLayoutDimension absoluteDimension:height]];
+               heightDimension:rowHeight];
     NSCollectionLayoutItem *item = [NSCollectionLayoutItem
-        itemWithLayoutSize:[NSCollectionLayoutSize
-                               sizeWithWidthDimension:full
-                                      heightDimension:[NSCollectionLayoutDimension fractionalHeightDimension:1]]];
+        itemWithLayoutSize:[NSCollectionLayoutSize sizeWithWidthDimension:full heightDimension:itemHeight]];
     NSCollectionLayoutGroup *group = [NSCollectionLayoutGroup horizontalGroupWithLayoutSize:size subitems:@[ item ]];
     NSCollectionLayoutSection *layout = [NSCollectionLayoutSection sectionWithGroup:group];
     CGFloat margin = section.kind == SCDetailHero ? 0.0 : SCSpacingLG;
@@ -430,7 +454,7 @@
     [cell renderArtist:[self isArtist]
                  saved:self.saved
                playing:self.playingSource
-               shuffle:self.snapshot.mode == SCPlaybackModeShuffle
+               shuffle:self.snapshot.queueSnapshot.shuffleEnabled
                enabled:self.hasTracks];
 }
 

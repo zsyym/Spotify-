@@ -181,7 +181,7 @@
                                                                 forIndexPath:path];
         cell.moreAction = self.itemOptions;
         [cell showItem:items[path.item]
-                detail:path.section == 1 ? @"Preview artist" : @"Following"
+                detail:path.section == 1 ? @"Recently played" : @"Following"
                   grid:path.section == 1];
         return cell;
     }
@@ -190,8 +190,8 @@
     UIListContentConfiguration *content = [UIListContentConfiguration cellConfiguration];
     content.text = (@[
         @"",
-        @"No preview artists available.",
-        @"No public playlists yet.",
+        @"No listening history yet.",
+        @"Public playlists are unavailable for guests.",
         @"Artists you follow will appear here."
     ])[path.section];
     content.textProperties.color = SCColor.textSecondary;

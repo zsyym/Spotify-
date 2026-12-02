@@ -25,7 +25,7 @@
     [self setPlaceholderText:@"Search your library"];
     self.field.accessibilityLabel = @"Search your library";
 
-    [self installFilters:@[ @"Playlists", @"Artists", @"Albums", @"Downloaded" ]];
+    [self installFilters:@[ @"Songs", @"Playlists", @"Artists", @"Albums", @"Downloaded" ]];
     self.sectionTitle.hidden = YES;
 
     _sortButton = [UIButton buttonWithType:UIButtonTypeSystem];

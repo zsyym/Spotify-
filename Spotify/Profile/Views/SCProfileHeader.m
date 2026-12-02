@@ -41,7 +41,7 @@
 - (void)showFollowingCount:(NSUInteger)count {
     self.avatar.image = SCProfileAvatar(SCUser.current.nickname, SCUser.current.photo, 108);
     self.name.text = SCUser.current.nickname;
-    self.stats.text = [NSString stringWithFormat:@"0 followers · %lu following", (unsigned long)count];
+    self.stats.text = [NSString stringWithFormat:@"%lu followed on this device", (unsigned long)count];
 }
 
 #pragma mark - UI Setup

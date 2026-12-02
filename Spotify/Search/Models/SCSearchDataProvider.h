@@ -6,6 +6,9 @@
                          filter:(NSString *)filter
                          offset:(NSUInteger)offset
                      completion:(void (^)(NSArray<id<SCMusicItem>> *, NSUInteger, NSError *))completion;
+@optional
+- (NSURLSessionTask *)loadSearchWords:(NSString *_Nullable)query
+                           completion:(void (^)(NSArray<NSString *> *words, NSError *error))completion;
 @end
 @interface SCSearchDataProvider : NSObject <SCSearchDataProviding>
 @property (class, nonatomic, readonly) NSArray<NSString *> *categories;

@@ -3,6 +3,7 @@
 #import "SCAVPlayerAudioEngine.h"
 #import "SCNeteaseMusicService.h"
 #import "SCPlaybackQueueStore.h"
+#import "SCMusicResponseMapper.h"
 #if TARGET_OS_IOS
 #import <UIKit/UIKit.h>
 #endif
@@ -34,6 +35,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 @property (nonatomic, strong) SCPlaybackQueueStore *queueStore;
 @property (nonatomic) NSTimeInterval lastSavedProgress;
 @property (nonatomic) BOOL restoredQueue;
+@property (nonatomic) NSUInteger recordedSessionID;
 @property (nonatomic) NSUInteger persistedQueueVersion;
 @property (nonatomic, copy) NSDictionary *cachedQueueState;
 @property (nonatomic, assign) NSTimeInterval progress;
@@ -124,7 +126,6 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
     self.progress = 0;
     self.requestedQuality = SCAudioQualityStandard;
     [self apply:SCSelectTrack];
-    [self recordCurrentTrack];
 }
 
 - (SCPlaybackQueueSnapshot *)queueSnapshot {
@@ -258,7 +259,6 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
         self.sessionID++;
         [self apply:SCResolveAgain];
     }
-    [self recordCurrentTrack];
 }
 
 - (void)seekTo:(NSTimeInterval)seconds {
@@ -314,7 +314,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
         if (!identifier.length)
             return;
         SCLibraryStore *store = SCLibraryStore.sharedStore;
-        [store setSaved:![store containsID:identifier] identifier:identifier];
+        [store setSaved:![store containsKind:@"track" identifier:identifier] item:[self currentLibraryTrack]];
     }];
 }
 
@@ -368,7 +368,16 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
     [self.queueStore loadWithCompletion:^(NSDictionary *saved) {
         [weakSelf enqueue:^{
             typeof(self) self = weakSelf;
-            if (!self || self.queueSnapshot.version != version || ![self.queueManager restoreState:saved[@"queue"]])
+            NSDictionary *queueState = saved[@"queue"];
+            if (![queueState isKindOfClass:NSDictionary.class] || ![queueState[@"items"] isKindOfClass:NSArray.class])
+                return;
+            for (id row in queueState[@"items"]) {
+                if (![row isKindOfClass:NSDictionary.class] || ![row[@"track"] isKindOfClass:NSDictionary.class] ||
+                    ![row[@"track"][@"identifier"] isKindOfClass:NSString.class] ||
+                    !SCValidIdentifier(row[@"track"][@"identifier"]))
+                    return;
+            }
+            if (!self || self.queueSnapshot.version != version || ![self.queueManager restoreState:queueState])
                 return;
             [self synchronizeQueue];
             NSNumber *progress = saved[@"progress"];
@@ -420,39 +429,55 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 - (void)libraryChanged:(NSNotification *)notification {
     [self enqueue:^{
         if (self.snapshot.track &&
-            self.snapshot.favorite != [SCLibraryStore.sharedStore containsID:self.snapshot.track.identifier])
+            self.snapshot.favorite != [SCLibraryStore.sharedStore containsKind:@"track"
+                                                                    identifier:self.snapshot.track.identifier])
             [self publish];
     }];
 }
 
-- (void)recordCurrentTrack {
-    SCPlaybackTrack *track = self.queue[self.index];
-    NSMutableArray *ids = [NSMutableArray new];
-    if (track.artistIdentifier)
-        [ids addObject:track.artistIdentifier];
-    if (track.albumIdentifier)
-        [ids addObject:track.albumIdentifier];
-    else {
-        for (SCAlbum *album in SCLocalMusicCatalog.sharedCatalog.albums) {
-            BOOL found = NO;
-            for (SCTrack *candidate in album.tracks) {
-                if ([candidate.identifier isEqual:track.identifier]) {
-                    found = YES;
-                    break;
-                }
-            }
-            if (found) {
-                [ids addObject:album.identifier];
-                break;
-            }
-        }
+- (SCTrack *)currentLibraryTrack {
+    if (self.index >= self.queue.count)
+        return nil;
+    SCPlaybackTrack *value = self.queue[self.index];
+    SCTrack *track = [SCTrack new];
+    track.identifier = value.identifier;
+    track.title = value.title;
+    track.subtitle = value.subtitle;
+    track.artworkURL = value.artworkURL;
+    track.duration = value.duration > 0 ? value.duration : self.mediaDuration;
+    track.albumIdentifier = value.albumIdentifier;
+    if (value.artistIdentifier.length) {
+        SCArtist *artist = [SCArtist new];
+        artist.identifier = value.artistIdentifier;
+        artist.name = value.artistName ?: @"";
+        track.artist = artist;
     }
-    [SCLibraryStore.sharedStore recordPlayedIDs:ids];
+    if (value.albumIdentifier.length) {
+        SCAlbum *album = [SCAlbum new];
+        album.identifier = value.albumIdentifier;
+        album.title = value.albumTitle ?: @"";
+        album.artworkURL = value.artworkURL;
+        // 歌曲表演者不一定是专辑署名歌手；缺少专辑署名时保持缺失，不猜测。
+        track.album = album;
+    }
+    return track;
+}
+
+- (void)recordCurrentTrack {
+    SCTrack *track = [self currentLibraryTrack];
+    if (!track)
+        return;
+    [SCLibraryStore.sharedStore recordPlayedItem:track];
+    if (track.artist.name.length)
+        [SCLibraryStore.sharedStore recordPlayedItem:track.artist];
+    if (track.album.title.length)
+        [SCLibraryStore.sharedStore recordPlayedItem:track.album];
 }
 
 - (void)refreshSnapshot {
     BOOL favorite = self.index < self.queue.count && [SCLibraryStore.sharedStore
-                                                         containsID:self.queue[self.index].identifier];
+                                                         containsKind:@"track"
+                                                           identifier:self.queue[self.index].identifier];
     _snapshot = [[SCPlaybackSnapshot alloc] initWithQueue:self.queue
                                                     index:self.index
                                                    source:self.source
@@ -664,6 +689,10 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
     if (self.wantsPlayback != result.wantsPlayback)
         self.intentVersion++;
     self.wantsPlayback = result.wantsPlayback;
+    if (self.state == SCPlaybackPlaying && self.wantsPlayback && self.recordedSessionID != self.sessionID) {
+        self.recordedSessionID = self.sessionID;
+        [self recordCurrentTrack];
+    }
     switch (result.effect) {
         case SCFetchResource:
         case SCRefreshResource: {

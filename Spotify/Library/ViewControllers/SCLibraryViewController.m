@@ -56,6 +56,7 @@
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [self.navigationController setNavigationBarHidden:YES animated:animated];
+    [self refresh];
 }
 
 - (void)dealloc {
@@ -195,7 +196,7 @@
     } else {
         NSString *subtitle = (self.filter.length || self.page.field.text.length)
                                  ? @"Try clearing your search or switching category filter."
-                                 : @"Save playlists, albums, or artists to build your library.";
+                                 : @"Save songs, playlists, albums, or artists to build your library.";
         [self.page.stateView showEmptyWithSymbol:@"music.note.list"
                                            title:@"No matching library items"
                                         subtitle:subtitle];

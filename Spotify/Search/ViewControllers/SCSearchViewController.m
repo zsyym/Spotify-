@@ -28,6 +28,12 @@ typedef NS_ENUM(NSUInteger, SCSearchState) {
 @property (nonatomic, copy) dispatch_block_t pending;
 @property (nonatomic, strong) NSURLSessionTask *task;
 @property (nonatomic) NSUInteger offset;
+@property (nonatomic, strong) NSURLSessionTask *wordsTask;
+@property (nonatomic, strong) NSURLSessionTask *trendingTask;
+@property (nonatomic) NSUInteger trendingGeneration;
+@property (nonatomic) BOOL trendingLoaded;
+@property (nonatomic) NSUInteger wordsGeneration;
+@property (nonatomic, copy) NSString *wordsQuery;
 @property (nonatomic) BOOL hasMore;
 @property (nonatomic) SCSearchState state;
 @property (nonatomic, assign) NSUInteger requestNumber;
@@ -39,7 +45,7 @@ typedef NS_ENUM(NSUInteger, SCSearchState) {
 #pragma mark - Lifecycle
 
 - (instancetype)init {
-    return [self initWithDataProvider:[SCSearchDataProvider new]];
+    return [self initWithDataProvider:[SCRemoteSearchProvider new]];
 }
 
 - (instancetype)initWithDataProvider:(id<SCSearchDataProviding>)provider {
@@ -77,6 +83,10 @@ typedef NS_ENUM(NSUInteger, SCSearchState) {
                                              selector:@selector(playbackChanged:)
                                                  name:SCPlaybackDidChangeNotification
                                                object:SCPlaybackManager.sharedManager];
+    [self.page.trendingButton addTarget:self
+                                 action:@selector(retryTrending)
+                       forControlEvents:UIControlEventTouchUpInside];
+    [self loadWords:nil];
     [self render];
 }
 
@@ -103,9 +113,18 @@ typedef NS_ENUM(NSUInteger, SCSearchState) {
         dispatch_block_cancel(_pending);
     }
     [_task cancel];
+    [_wordsTask cancel];
+    [_trendingTask cancel];
 }
 
 #pragma mark - Actions
+
+- (void)retryTrending {
+    if (self.page.trendingButton.menu)
+        return;
+    self.trendingLoaded = NO;
+    [self loadTrending];
+}
 
 - (void)playbackChanged:(NSNotification *)notification {
     [self refreshVisibleResultStates];
@@ -262,6 +281,11 @@ typedef NS_ENUM(NSUInteger, SCSearchState) {
 
 - (void)invalidateSearch {
     self.requestNumber++;
+    self.wordsGeneration++;
+    [self.wordsTask cancel];
+    self.wordsTask = nil;
+    self.wordsQuery = nil;
+    self.page.suggestionsButton.hidden = YES;
     if (self.pending) {
         dispatch_block_cancel(self.pending);
     }
@@ -291,6 +315,7 @@ typedef NS_ENUM(NSUInteger, SCSearchState) {
     [self render];
     [self.page.collection setContentOffset:CGPointZero animated:NO];
     if (!term.length) {
+        [self loadWords:nil];
         return;
     }
     if (immediate) {
@@ -315,6 +340,7 @@ typedef NS_ENUM(NSUInteger, SCSearchState) {
         return;
     }
     NSString *term = self.query;
+    [self loadWords:term];
     NSString *filter = self.filter;
     NSUInteger generation = self.requestNumber;
     NSUInteger offset = self.offset;
@@ -354,6 +380,81 @@ typedef NS_ENUM(NSUInteger, SCSearchState) {
                 [self render];
             });
         }];
+}
+
+- (void)installWords:(NSArray<NSString *> *)words onButton:(UIButton *)button title:(NSString *)title {
+    __weak typeof(self) weakSelf = self;
+    NSMutableArray *actions = [NSMutableArray new];
+    for (NSString *word in words)
+        [actions addObject:[UIAction actionWithTitle:word
+                                               image:nil
+                                          identifier:nil
+                                             handler:^(UIAction *action) {
+                                                 typeof(self) self = weakSelf;
+                                                 self.page.field.text = word;
+                                                 [SCSearchHistory confirm:word];
+                                                 [self beginSearchImmediately:YES];
+                                             }]];
+    button.menu = actions.count ? [UIMenu menuWithTitle:title children:actions] : nil;
+    button.showsMenuAsPrimaryAction = button.menu != nil;
+    button.enabled = actions.count > 0;
+}
+
+- (void)loadTrending {
+    if (![self.provider respondsToSelector:@selector(loadSearchWords:completion:)]) {
+        self.page.trendingButton.hidden = YES;
+        return;
+    }
+    if (self.trendingTask || self.trendingLoaded)
+        return;
+    NSUInteger generation = ++self.trendingGeneration;
+    __weak typeof(self) weakSelf = self;
+    self.trendingTask =
+        [self.provider loadSearchWords:nil
+                            completion:^(NSArray<NSString *> *words, NSError *error) {
+                                dispatch_async(dispatch_get_main_queue(), ^{
+                                    typeof(self) self = weakSelf;
+                                    if (!self || generation != self.trendingGeneration)
+                                        return;
+                                    self.trendingTask = nil;
+                                    self.trendingLoaded = error == nil;
+                                    [self installWords:error ? @[] : words
+                                              onButton:self.page.trendingButton
+                                                 title:@"Trending searches"];
+                                    [self.page.trendingButton setTitle:error         ? @"Trending · Retry"
+                                                                       : words.count ? @"Trending"
+                                                                                     : @"No trending searches"
+                                                              forState:UIControlStateNormal];
+                                    if (error)
+                                        self.page.trendingButton.enabled = YES;
+                                });
+                            }];
+}
+
+- (void)loadWords:(NSString *)query {
+    if (!query.length) {
+        [self loadTrending];
+        return;
+    }
+    if (![self.provider respondsToSelector:@selector(loadSearchWords:completion:)] || [self.wordsQuery isEqual:query])
+        return;
+    self.wordsQuery = query.copy;
+    [self.wordsTask cancel];
+    NSUInteger generation = ++self.wordsGeneration;
+    __weak typeof(self) weakSelf = self;
+    self.wordsTask = [self.provider loadSearchWords:query
+                                         completion:^(NSArray<NSString *> *words, NSError *error) {
+                                             dispatch_async(dispatch_get_main_queue(), ^{
+                                                 typeof(self) self = weakSelf;
+                                                 if (!self || generation != self.wordsGeneration)
+                                                     return;
+                                                 self.wordsTask = nil;
+                                                 self.page.suggestionsButton.hidden = error != nil || !words.count;
+                                                 [self installWords:error ? @[] : words
+                                                           onButton:self.page.suggestionsButton
+                                                              title:@"Search suggestions"];
+                                             });
+                                         }];
 }
 
 - (void)render {

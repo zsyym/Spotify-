@@ -10,6 +10,8 @@
 #import "SCPlaylistDetailViewController.h"
 #import "SCRootContainerViewController.h"
 #import "SCTrackCell.h"
+#import "SCRemoteHomeProvider.h"
+#import "SCLibraryStore.h"
 
 typedef NS_ENUM(NSInteger, SCHomeRecommendationState) {
     SCHomeRecommendationIdle,
@@ -34,7 +36,7 @@ typedef NS_ENUM(NSInteger, SCHomeRecommendationState) {
 #pragma mark - Lifecycle
 
 - (instancetype)init {
-    return [self initWithDataProvider:[SCHomeDataProvider new]];
+    return [self initWithDataProvider:[SCRemoteHomeProvider new]];
 }
 
 - (instancetype)initWithDataProvider:(id<SCHomeDataProviding>)dataProvider {
@@ -59,7 +61,7 @@ typedef NS_ENUM(NSInteger, SCHomeRecommendationState) {
     self.homeView.headerView.profileAction = ^{
         [SCRootContainerViewController openSidebarFrom:weakSelf];
     };
-    self.sections = [SCHomeDataProvider sectionsWithRecommendedPlaylists:@[]];
+    self.sections = @[];
     [self.homeView showSections:self.sections];
     [self.homeView.collectionView.refreshControl addTarget:self
                                                     action:@selector(loadRecommendations)
@@ -68,6 +70,10 @@ typedef NS_ENUM(NSInteger, SCHomeRecommendationState) {
                                              selector:@selector(playbackChanged:)
                                                  name:SCPlaybackDidChangeNotification
                                                object:SCPlaybackManager.sharedManager];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(libraryChanged:)
+                                               name:SCLibraryDidChange
+                                             object:SCLibraryStore.sharedStore];
     [self loadRecommendations];
 }
 
@@ -188,35 +194,36 @@ typedef NS_ENUM(NSInteger, SCHomeRecommendationState) {
     }
 }
 
+- (void)libraryChanged:(NSNotification *)notification {
+    if ([self.dataProvider respondsToSelector:@selector(refreshLocalHistory)])
+        [self.dataProvider refreshLocalHistory];
+}
+
 - (void)loadRecommendations {
     if (self.recommendationState == SCHomeRecommendationLoading ||
-        self.recommendationState == SCHomeRecommendationRefreshing) {
+        self.recommendationState == SCHomeRecommendationRefreshing)
         return;
-    }
-    SCHomeRecommendationState previous = self.recommendationState;
-    self.recommendationState =
-        previous == SCHomeRecommendationIdle ? SCHomeRecommendationLoading : SCHomeRecommendationRefreshing;
-    [self updateRecommendationHeader];
+    self.recommendationState = self.sections.count ? SCHomeRecommendationRefreshing : SCHomeRecommendationLoading;
     __weak typeof(self) weakSelf = self;
     [self.dataProvider loadSectionsWithCompletion:^(NSArray<SCHomeSectionModel *> *sections, NSError *error) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            __strong typeof(weakSelf) self = weakSelf;
-            if (!self) {
+            typeof(self) self = weakSelf;
+            if (!self)
                 return;
-            }
-            [self.homeView.collectionView.refreshControl endRefreshing];
             if (error) {
-                self.recommendationState =
-                    ([error.domain isEqual:NSURLErrorDomain] && error.code == NSURLErrorCancelled)
-                        ? previous
-                        : SCHomeRecommendationError;
+                self.recommendationState = SCHomeRecommendationError;
                 [self updateRecommendationHeader];
+                [self.homeView.collectionView.refreshControl endRefreshing];
                 return;
             }
-            self.sections = [sections copy];
-            self.recommendationState =
-                sections.lastObject.items.count ? SCHomeRecommendationSuccess : SCHomeRecommendationEmpty;
-            [self.homeView showSections:self.sections];
+            self.sections = sections.copy;
+            BOOL loading = NO;
+            for (SCHomeSectionModel *section in sections)
+                loading |= section.loading;
+            self.recommendationState = loading ? SCHomeRecommendationLoading : SCHomeRecommendationSuccess;
+            if (!loading)
+                [self.homeView.collectionView.refreshControl endRefreshing];
+            [self.homeView showSections:sections];
         });
     }];
 }
@@ -234,37 +241,20 @@ typedef NS_ENUM(NSInteger, SCHomeRecommendationState) {
 }
 
 - (void)configureHeader:(SCHomeSectionHeaderView *)header atIndex:(NSInteger)index {
-    BOOL recommendation = index == (NSInteger)self.sections.count - 1;
+    SCHomeSectionModel *section = self.sections[index];
     NSString *message = nil;
-    BOOL loading = NO;
-    BOOL retry = NO;
-    if (recommendation) {
-        switch (self.recommendationState) {
-            case SCHomeRecommendationLoading:
-                message = @"Loading recommendations…";
-                loading = YES;
-                break;
-            case SCHomeRecommendationRefreshing:
-                message = @"Refreshing recommendations…";
-                loading = YES;
-                break;
-            case SCHomeRecommendationEmpty:
-                message = @"No recommendations available today.";
-                break;
-            case SCHomeRecommendationError:
-                message = self.sections.lastObject.items.count ? @"Couldn’t refresh. Showing previous recommendations."
-                                                               : @"Couldn’t load recommendations.";
-                retry = YES;
-                break;
-            default:
-                break;
-        }
-    }
+    if (section.loading)
+        message = section.items.count ? @"Refreshing…" : @"Loading music…";
+    else if (section.error)
+        message = section.items.count ? @"Couldn’t refresh. Showing previously loaded music."
+                                      : @"Couldn’t load this section.";
+    else if (!section.items.count)
+        message = [section.title isEqual:@"Recently Played"] ? @"No listening history yet." : @"No music available.";
     __weak typeof(self) weakSelf = self;
     header.retryAction = ^{
         [weakSelf loadRecommendations];
     };
-    [header configureTitle:self.sections[index].title message:message loading:loading allowsRetry:retry];
+    [header configureTitle:section.title message:message loading:section.loading allowsRetry:section.error != nil];
 }
 
 @end

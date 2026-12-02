@@ -56,7 +56,7 @@
     }
 
     self.titleLabel.text = track.title;
-    self.artistLabel.text = state.statusMessage ?: track.artistName ?: track.subtitle;
+    self.artistLabel.text = state.statusMessage ?: track.displaySubtitle;
     self.openButton.accessibilityLabel =
         [NSString stringWithFormat:@"Open player, %@, %@", self.titleLabel.text ?: @"", self.artistLabel.text ?: @""];
     [SCIcon setSymbol:(state.wantsPlayback ? @"pause.fill" : @"play.fill")

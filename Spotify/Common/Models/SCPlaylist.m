@@ -20,11 +20,11 @@
 #pragma mark - Accessors
 
 - (BOOL)isSaved {
-    return [SCLibraryStore.sharedStore containsID:self.identifier];
+    return [SCLibraryStore.sharedStore containsItem:self];
 }
 
 - (void)setSaved:(BOOL)saved {
-    [SCLibraryStore.sharedStore setSaved:saved identifier:self.identifier];
+    [SCLibraryStore.sharedStore setSaved:saved item:self];
 }
 
 @end
