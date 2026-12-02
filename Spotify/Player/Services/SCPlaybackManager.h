@@ -1,6 +1,9 @@
 #import "SCPlaybackSnapshot.h"
 #import "SCPlaybackResource.h"
 #import "SCAudioEngine.h"
+#import "SCPlaybackQueueManager.h"
+
+@class SCPlaybackQueueStore;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -18,11 +21,20 @@ FOUNDATION_EXPORT NSNotificationName const SCPlaybackProgressDidChange;
           atIndex:(NSUInteger)index
            source:(NSString *)source
        identifier:(nullable NSString *)identifier;
+@property (nonatomic, strong, readonly) SCPlaybackQueueSnapshot *queueSnapshot;
+- (void)selectQueueItemID:(NSString *)identifier;
+- (void)addTrack:(SCTrack *)track playNext:(BOOL)playNext;
+- (void)removeQueueItemID:(NSString *)identifier;
+- (void)moveQueueItemID:(NSString *)identifier beforeItemID:(nullable NSString *)target;
+- (void)clearUpcomingQueue;
 - (void)selectQueueIndex:(NSUInteger)index;
 @property (nonatomic, strong, readonly, nullable) SCPlaybackResource *currentResource;
 @property (nonatomic, strong, readonly, nullable) NSError *resourceError;
 - (instancetype)initWithResourceProvider:(id<SCResourceProviding>)provider;
 - (instancetype)initWithResourceProvider:(id<SCResourceProviding>)provider engine:(id<SCAudioEngine>)engine;
+- (instancetype)initWithResourceProvider:(id<SCResourceProviding>)provider
+                                  engine:(id<SCAudioEngine>)engine
+                              queueStore:(nullable SCPlaybackQueueStore *)queueStore;
 - (void)resolveCurrentResourceWithQuality:(SCAudioQuality)quality;
 - (void)play;
 - (void)pause;

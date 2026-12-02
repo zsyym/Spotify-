@@ -4,6 +4,7 @@
 + (BOOL)accessInstanceVariablesDirectly {
     return NO;
 }
+
 - (instancetype)initWithTrack:(SCTrack *)track {
     if ((self = [super init])) {
         _identifier = track.identifier.copy;
@@ -41,8 +42,10 @@
                 statusMessage:(nullable NSString *)statusMessage
                      progress:(NSTimeInterval)progress
                          mode:(SCPlaybackMode)mode
-                     favorite:(BOOL)favorite {
+                     favorite:(BOOL)favorite
+                queueSnapshot:(SCPlaybackQueueSnapshot *)queueSnapshot {
     if ((self = [super init])) {
+        _queueSnapshot = queueSnapshot;
         _queue = [queue copy];
         _index = index;
         _track = index < queue.count ? queue[index] : nil;

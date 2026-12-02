@@ -136,6 +136,9 @@
 - (void)progressChanged:(NSNotification *)notification {
     SCPlaybackSnapshot *snapshot = SCPlaybackManager.sharedManager.snapshot;
     [self.playerView.progressView render:snapshot];
+    BOOL canPrevious = snapshot.track && (snapshot.queueSnapshot.canGoBack || snapshot.progress > 3);
+    if (self.playerView.controlsView.previousButton.enabled != canPrevious)
+        [self.playerView.controlsView render:snapshot];
     [self syncInlineLyricForSnapshot:snapshot];
 }
 

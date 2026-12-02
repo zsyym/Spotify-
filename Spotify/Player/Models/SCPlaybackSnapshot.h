@@ -33,7 +33,10 @@ typedef NS_ENUM(NSUInteger, SCPlaybackIssue) {
 - (instancetype)initWithTrack:(SCTrack *)track;
 @end
 
+@class SCPlaybackQueueSnapshot;
+
 @interface SCPlaybackSnapshot : NSObject
+@property (nonatomic, strong, readonly) SCPlaybackQueueSnapshot *queueSnapshot;
 @property (nonatomic, copy, readonly) NSArray<SCPlaybackTrack *> *queue;
 @property (nonatomic, assign, readonly) NSUInteger index;
 @property (nonatomic, strong, readonly, nullable) SCPlaybackTrack *track;
@@ -68,7 +71,8 @@ typedef NS_ENUM(NSUInteger, SCPlaybackIssue) {
                 statusMessage:(nullable NSString *)statusMessage
                      progress:(NSTimeInterval)progress
                          mode:(SCPlaybackMode)mode
-                     favorite:(BOOL)favorite;
+                     favorite:(BOOL)favorite
+                queueSnapshot:(nullable SCPlaybackQueueSnapshot *)queueSnapshot;
 @end
 
 NS_ASSUME_NONNULL_END

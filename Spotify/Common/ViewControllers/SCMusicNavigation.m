@@ -4,6 +4,7 @@
 #import "SCAlbumDetailViewController.h"
 #import "SCArtistDetailViewController.h"
 #import "SCLibraryStore.h"
+#import "SCPlaybackManager.h"
 @implementation SCMusicNavigation
 
 #pragma mark - Public Methods
@@ -37,6 +38,20 @@
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:item.title
                                                                    message:[self descriptionForItem:item]
                                                             preferredStyle:UIAlertControllerStyleAlert];
+    if ([(NSObject *)item isKindOfClass:SCTrack.class]) {
+        [alert addAction:[UIAlertAction actionWithTitle:@"Play next"
+                                                  style:UIAlertActionStyleDefault
+                                                handler:^(UIAlertAction *action) {
+                                                    [SCPlaybackManager.sharedManager addTrack:(SCTrack *)item
+                                                                                     playNext:YES];
+                                                }]];
+        [alert addAction:[UIAlertAction actionWithTitle:@"Add to queue"
+                                                  style:UIAlertActionStyleDefault
+                                                handler:^(UIAlertAction *action) {
+                                                    [SCPlaybackManager.sharedManager addTrack:(SCTrack *)item
+                                                                                     playNext:NO];
+                                                }]];
+    }
     BOOL artist = [(NSObject *)item isKindOfClass:SCArtist.class];
     SCLibraryStore *store = SCLibraryStore.sharedStore;
     BOOL saved = [store containsID:item.identifier];

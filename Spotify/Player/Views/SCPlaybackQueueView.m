@@ -35,6 +35,15 @@
 
     _closeButton = [SCIcon glassCircleButtonWithSymbol:@"xmark" pointSize:14 accessibilityLabel:@"Close queue"];
 
+    _clearButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    [self.clearButton setTitle:@"Clear next up" forState:UIControlStateNormal];
+    self.clearButton.tintColor = SCColor.textSecondary;
+    _emptyLabel = [UILabel new];
+    self.emptyLabel.text = @"Your queue is empty";
+    self.emptyLabel.textColor = SCColor.textSecondary;
+    self.emptyLabel.textAlignment = NSTextAlignmentCenter;
+    [self addSubview:self.clearButton];
+    [self addSubview:self.emptyLabel];
     self.divider = [UIView new];
     self.divider.backgroundColor = SCColor.hairline;
 
@@ -56,6 +65,15 @@
 #pragma mark - Constraints
 
 - (void)setupConstraints {
+    [self.clearButton mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.top.equalTo(self.closeButton.mas_bottom).offset(8);
+        make.leading.equalTo(self).offset(SCSpacingLG);
+        make.height.mas_equalTo(36);
+    }];
+    [self.emptyLabel mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.center.equalTo(self);
+        make.leading.trailing.equalTo(self);
+    }];
     [self.closeButton mas_makeConstraints:^(MASConstraintMaker *make) {
         make.top.equalTo(self.mas_safeAreaLayoutGuideTop).offset(SCSpacingMD);
         make.right.equalTo(self.mas_safeAreaLayoutGuideRight).offset(-SCSpacingLG);
@@ -67,7 +85,7 @@
         make.right.lessThanOrEqualTo(self.closeButton.mas_left).offset(-SCSpacingSM);
     }];
     [self.divider mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.top.equalTo(self.closeButton.mas_bottom).offset(SCSpacingSM);
+        make.top.equalTo(self.clearButton.mas_bottom).offset(SCSpacingSM);
         make.leading.trailing.equalTo(self);
         make.height.mas_equalTo(0.5);
     }];

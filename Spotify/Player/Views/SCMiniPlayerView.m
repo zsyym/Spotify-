@@ -1,4 +1,5 @@
 #import "SCMiniPlayerView.h"
+#import "SCPlaybackQueueManager.h"
 #import "SCArtworkImageView.h"
 #import "SCPlayerStyle.h"
 
@@ -62,7 +63,8 @@
                   onButton:self.playButton
         accessibilityLabel:(state.wantsPlayback ? @"Pause" : @"Play")animated:YES];
 
-    BOOL canSkipNext = state.index + 1 < state.queue.count || state.mode == SCPlaybackModeRepeatAll;
+    BOOL canSkipNext = state.track && (state.queueSnapshot.upcomingItems.count > 0 ||
+                                       state.queueSnapshot.repeatMode == SCRepeatModeAll);
     self.nextButton.enabled = canSkipNext;
     self.nextButton.alpha = canSkipNext ? 1.0 : 0.35;
 

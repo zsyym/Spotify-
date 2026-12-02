@@ -130,7 +130,7 @@ Task 7.5 真机调试补充：已实现 SDK 条件地址、忽略的 Local.xccon
 | Task 10 · AVPlayer 前台音频引擎 | 已接入正式播放器，完成真实媒体时间、模拟器端到端和未签名真机构建验证；实体设备出声及弱网听感待验收。[实现、测试和 28 道面试题](docs/learning/10-AVPlayer-Audio-Engine.md) |
 | Task 11 · 全局播放状态机 | 已实现。21 条表驱动转换用例、Manager 竞态与重入测试、模拟器真实播放回归通过；iPhoneOS Debug/Release 构建通过，实体机听感待验。[状态转换表、验收与面试复盘](docs/learning/11-Playback-State-Machine.md) |
 | Task 11.5 · 封面图片迁移 | SDWebImage 5.21.7、按尺寸降采样、独立缓存与存储统计已接入。模拟器缓存和播放链路通过，远端首页推荐接口超时，真机视觉与性能待验。[实现、测试与面试复盘](docs/learning/11.5-SDWebImage-Architecture.md) |
-| Task 12 · 播放队列管理 | 待确认。沿用 SCAdvanceQueue 与快照队列位置设计队列编辑事件。 |
+| Task 12 · 播放队列管理 | 2026-12-02 已开发并完成本地自动化验证：独立 UUID 条目队列、Fisher-Yates 周期、随机×循环组合、历史/优先 FIFO、编辑、JSON 保存与暂停恢复。52 项 XCTest、原 Music 回归、UIKit 编辑检查、SDWebImage cold/warm、本地 WAV AVPlayer 通过；模拟器 Debug 与 iPhoneOS Release 未签名构建通过。远端音频前置校验失败且本地 API 探测超时，实体机与完整手势/联网入口待验；未自动跳过坏歌，历史前进分支期间暂禁拖动。详见[开发验收报告](docs/qa/Task-12-Playback-Queue.md)及[算法学习、15 图与 35 题](docs/learning/12-Playback-Queue-and-Shuffle-Algorithm.md)。 |
 
 | 后续编号 | 缓存与性能工作的范围 |
 |---|---|

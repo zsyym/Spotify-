@@ -1,5 +1,6 @@
 #import "SCPlayerControlsView.h"
 #import "SCPlayerStyle.h"
+#import "SCPlaybackQueueManager.h"
 
 @interface SCPlayerControlsView ()
 
@@ -36,22 +37,24 @@
                   onButton:self.playButton
         accessibilityLabel:(state.wantsPlayback ? @"Pause" : @"Play")animated:YES];
 
-    BOOL shuffleActive = state.mode == SCPlaybackModeShuffle;
-    BOOL repeatActive = state.mode == SCPlaybackModeRepeatOne || state.mode == SCPlaybackModeRepeatAll;
+    BOOL shuffleActive = state.queueSnapshot.shuffleEnabled;
+    BOOL repeatActive = state.queueSnapshot.repeatMode != SCRepeatModeOff;
     self.shuffleButton.tintColor = shuffleActive ? SCColor.primaryGreen : SCColor.textSecondary;
     self.shuffleDot.hidden = !shuffleActive;
     self.shuffleButton.accessibilityValue = shuffleActive ? @"On" : @"Off";
 
     self.repeatButton.tintColor = repeatActive ? SCColor.primaryGreen : SCColor.textSecondary;
     self.repeatDot.hidden = !repeatActive;
-    [SCIcon setSymbol:(state.mode == SCPlaybackModeRepeatOne ? @"repeat.1" : @"repeat")
+    [SCIcon setSymbol:(state.queueSnapshot.repeatMode == SCRepeatModeOne ? @"repeat.1" : @"repeat")
                   onButton:self.repeatButton
         accessibilityLabel:@"Repeat"
                   animated:YES];
-    self.repeatButton.accessibilityValue = @[ @"Off", @"Off", @"Queue", @"One" ][state.mode];
+    self.repeatButton.accessibilityValue = @[ @"Off", @"Queue", @"One" ][state.queueSnapshot.repeatMode];
 
-    BOOL canPrevious = state.index > 0 || state.mode == SCPlaybackModeRepeatAll;
-    BOOL canNext = state.index + 1 < state.queue.count || state.mode == SCPlaybackModeRepeatAll;
+    BOOL canPrevious = state.track && (state.queueSnapshot.canGoBack || state.progress > 3);
+    BOOL canNext = state.track &&
+                   (state.queueSnapshot.upcomingItems.count > 0 ||
+                    (state.queueSnapshot.repeatMode == SCRepeatModeAll && state.queueSnapshot.orderedItems.count > 0));
     self.previousButton.enabled = canPrevious;
     self.nextButton.enabled = canNext;
     self.previousButton.alpha = canPrevious ? 1.0 : 0.35;

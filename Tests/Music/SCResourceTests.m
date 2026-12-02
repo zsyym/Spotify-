@@ -24,21 +24,26 @@
     self.limit = limit;
     self.start = start;
 }
+
 - (void)play {
     self.plays++;
     self.playing = YES;
 }
+
 - (void)pause {
     self.pauses++;
     self.playing = NO;
     if (self.session)
         [self.delegate session:self.session changedState:SCAudioEnginePaused error:nil];
 }
+
 - (void)seekTo:(double)seconds completion:(void (^)(BOOL))completion {
     self.seekCompletion = completion;
 }
+
 - (void)seekTo:(double)seconds {
 }
+
 - (void)stop {
     self.session = 0;
     self.playing = NO;
@@ -323,6 +328,9 @@ void SCRunResourceTests(void) {
     [manager togglePlayback];
     NSCAssert([manager.snapshot.track.identifier isEqual:@"3"] && manager.snapshot.queue.count == 3,
               @"Queue semantics");
+    NSCAssert(manager.queueSnapshot.shuffleEnabled && manager.queueSnapshot.repeatMode == SCRepeatModeAll,
+              @"随机与列表循环独立");
+    [manager toggleShuffle];  // 后续资源测试使用确定的顺序播放，避免把随机下一首误当成歌曲 2。
     [manager playQueue:queue atIndex:0 source:@"fixture"];
     [manager togglePlayback];
     fake.reply(map(@"1", SCAudioQualityStandard, @{}, 20, 0), nil);

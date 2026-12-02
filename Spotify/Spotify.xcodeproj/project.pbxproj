@@ -126,6 +126,8 @@
 		FBF0D7BB14DAE959FBBC1873 /* SCHomeHeaderView.m in Sources */ = {isa = PBXBuildFile; fileRef = 41056A122554A25B0F52F8C2 /* SCHomeHeaderView.m */; };
 		FCDE56177D990D6F654E05CB /* SCPlaylistTrackCell.m in Sources */ = {isa = PBXBuildFile; fileRef = FDB39DC9A71A1D9CBCEAA6FD /* SCPlaylistTrackCell.m */; };
 		FED9F660458B433E936E4209 /* local-track-3.lrc in Resources */ = {isa = PBXBuildFile; fileRef = 0D173AFB0A1D47F78465D7D9 /* local-track-3.lrc */; };
+		C951CDD81B5C4A77B0BE3E60 /* SCPlaybackQueueManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 1E31F4E531CA4E51971BD5AA /* SCPlaybackQueueManager.m */; };
+		48FF3D64FF7C44A5878D1B17 /* SCPlaybackQueueStore.m in Sources */ = {isa = PBXBuildFile; fileRef = 0373C0C871084DA9AB2CDC24 /* SCPlaybackQueueStore.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -362,6 +364,10 @@
 		FDF6E97394D5A1A63EC3E835 /* SCArtistDetailView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCArtistDetailView.m; sourceTree = "<group>"; };
 		FF646192F87BF9CF25AB01F7 /* SCHomeView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCHomeView.h; sourceTree = "<group>"; };
 		FFC0FC70F03226F60CE45010 /* SCRegisterView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCRegisterView.m; sourceTree = "<group>"; };
+		FDD74AA5A5114A1DB315EB50 /* SCPlaybackQueueManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../Queue/SCPlaybackQueueManager.h; sourceTree = "<group>"; };
+		1E31F4E531CA4E51971BD5AA /* SCPlaybackQueueManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ../Queue/SCPlaybackQueueManager.m; sourceTree = "<group>"; };
+		B72796AC861D41BB8985BA7B /* SCPlaybackQueueStore.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../Queue/SCPlaybackQueueStore.h; sourceTree = "<group>"; };
+		0373C0C871084DA9AB2CDC24 /* SCPlaybackQueueStore.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ../Queue/SCPlaybackQueueStore.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -955,6 +961,10 @@
 			isa = PBXGroup;
 			children = (
 				E571B9401CFC45308D460C0A /* SCPlaybackManager.h */,
+				0373C0C871084DA9AB2CDC24 /* SCPlaybackQueueStore.m */,
+				B72796AC861D41BB8985BA7B /* SCPlaybackQueueStore.h */,
+				1E31F4E531CA4E51971BD5AA /* SCPlaybackQueueManager.m */,
+				FDD74AA5A5114A1DB315EB50 /* SCPlaybackQueueManager.h */,
 				F42AB6BAB50742B2A961B5A8 /* SCPlaybackStateMachine.h */,
 				DD90CE96FF9143A6BA780F6D /* SCAVPlayerAudioEngine.h */,
 				BAE008BEECA94FFAB3647902 /* SCAudioEngine.h */,
@@ -1325,6 +1335,8 @@
 				CFB1A666D1C337AACE2612BB /* SCLibraryView.m in Sources */,
 				A858E4151706407DBD869F31 /* SCPlaybackManager.m in Sources */,
 				0493A20E86574BC5B2D7F27C /* SCPlaybackStateMachine.m in Sources */,
+				48FF3D64FF7C44A5878D1B17 /* SCPlaybackQueueStore.m in Sources */,
+				C951CDD81B5C4A77B0BE3E60 /* SCPlaybackQueueManager.m in Sources */,
 				35637DBE357044DB9C0C91C0 /* SCAVPlayerAudioEngine.m in Sources */,
 				992A52E2150FFA742AF8D661 /* SCPlaybackSnapshot.m in Sources */,
 				14CC66B5235A5D99DA68DB0D /* SCPlayerViewController.m in Sources */,
