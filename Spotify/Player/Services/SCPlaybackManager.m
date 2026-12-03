@@ -1,21 +1,44 @@
 #import "SCPlaybackManager.h"
 #import "SCLibraryStore.h"
+#import "SCAVPlayerAudioEngine.h"
+#import "SCNeteaseMusicService.h"
+#import "SCPlaybackQueueStore.h"
+#import "SCMusicResponseMapper.h"
+#if TARGET_OS_IOS
+#import <UIKit/UIKit.h>
+#endif
 
 NSNotificationName const SCPlaybackDidChangeNotification = @"SCPlaybackDidChangeNotification";
 
 NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidChange";
 
-@interface SCPlaybackManager ()
-@property (nonatomic, copy) NSArray<SCTrack *> *queue;
+@interface SCPlaybackManager () <SCAudioEngineDelegate>
+@property (nonatomic, strong) id<SCResourceProviding> resourceProvider;
+@property (nonatomic, strong) NSURLSessionTask *resourceTask;
+@property (nonatomic) NSUInteger resourceGeneration;
+@property (nonatomic) SCAudioQuality requestedQuality;
+@property (nonatomic, strong, readwrite) SCPlaybackResource *currentResource;
+@property (nonatomic, strong, readwrite) NSError *resourceError;
+@property (nonatomic, copy) NSArray<SCPlaybackTrack *> *queue;
 @property (nonatomic, copy) NSString *source;
 @property (nonatomic, assign) NSUInteger index;
-@property (nonatomic, assign) BOOL playing;
+@property (nonatomic) BOOL wantsPlayback, refreshedResource;
+@property (nonatomic) SCPlaybackState state;
+@property (nonatomic) SCPlaybackIssue issue;
+@property (nonatomic) NSUInteger sessionID, version, seekVersion, intentVersion;
+@property (nonatomic) BOOL seeking, seekFailed, draining;
+@property (nonatomic, strong) NSMutableArray<dispatch_block_t> *events;
+@property (nonatomic) NSTimeInterval mediaDuration;
+@property (nonatomic, strong) id<SCAudioEngine> engine;
 @property (nonatomic, assign) SCPlaybackMode mode;
-@property (nonatomic, copy) NSArray<SCTrack *> *originalQueue;
-@property (nonatomic, copy) NSArray<NSNumber *> *shuffleOrder;
+@property (nonatomic, strong) SCPlaybackQueueManager *queueManager;
+@property (nonatomic, strong) SCPlaybackQueueStore *queueStore;
+@property (nonatomic) NSTimeInterval lastSavedProgress;
+@property (nonatomic) BOOL restoredQueue;
+@property (nonatomic) NSUInteger recordedSessionID;
+@property (nonatomic) NSUInteger persistedQueueVersion;
+@property (nonatomic, copy) NSDictionary *cachedQueueState;
 @property (nonatomic, assign) NSTimeInterval progress;
-@property (nonatomic, strong) NSTimer *clock;
-@property (nonatomic, assign) NSTimeInterval lastTick;
 @end
 
 @implementation SCPlaybackManager
@@ -32,8 +55,32 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 }
 
 - (instancetype)init {
+    self = [self
+        initWithResourceProvider:[[SCPlaybackResourceProvider alloc] initWithService:[SCNeteaseMusicService new]]];
+    if (self)
+        [self configurePersistence];
+    return self;
+}
+
+- (instancetype)initWithResourceProvider:(id<SCResourceProviding>)provider {
+    return [self initWithResourceProvider:provider engine:[SCAVPlayerAudioEngine new]];
+}
+
+- (instancetype)initWithResourceProvider:(id<SCResourceProviding>)provider engine:(id<SCAudioEngine>)engine {
+    return [self initWithResourceProvider:provider engine:engine queueStore:nil];
+}
+
+- (instancetype)initWithResourceProvider:(id<SCResourceProviding>)provider
+                                  engine:(id<SCAudioEngine>)engine
+                              queueStore:(SCPlaybackQueueStore *)queueStore {
     if ((self = [super init])) {
+        _resourceProvider = provider;
+        _requestedQuality = SCAudioQualityStandard;
+        _events = [NSMutableArray new];
+        _engine = engine;
+        _engine.delegate = self;
         _queue = @[];
+        _queueManager = [SCPlaybackQueueManager new];
         _source = @"";
         _index = NSNotFound;
         [[NSNotificationCenter defaultCenter] addObserver:self
@@ -41,6 +88,8 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
                                                      name:SCLibraryDidChange
                                                    object:SCLibraryStore.sharedStore];
         [self refreshSnapshot];
+        if (queueStore)
+            [self restoreFromQueueStore:queueStore];
     }
     return self;
 }
@@ -57,186 +106,703 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
        identifier:(NSString *)identifier {
     if (index >= queue.count)
         return;
-    _sourceIdentifier = identifier.copy;
-    self.originalQueue = queue;
-    self.queue = self.originalQueue;
-    self.source = source;
-    self.index = index;
-    if (self.mode == SCPlaybackModeShuffle)
-        [self shuffleKeepingCurrentTrack];
-    [self selectQueueIndex:self.index];
+    NSMutableArray *tracks = [NSMutableArray arrayWithCapacity:queue.count];
+    for (SCTrack *track in queue)
+        [tracks addObject:[[SCPlaybackTrack alloc] initWithTrack:track]];
+    NSString *name = source.copy, *sourceID = identifier.copy;
+    [self enqueue:^{
+        self->_sourceIdentifier = sourceID;
+        [self.queueManager replaceTracks:tracks index:index];
+        self.source = name;
+        [self synchronizeQueue];
+        [self beginTrack:self.index];
+    }];
 }
 
-- (void)selectQueueIndex:(NSUInteger)index {
+- (void)beginTrack:(NSUInteger)index {
     if (index >= self.queue.count)
         return;
     self.index = index;
-    self.lastTick = NSProcessInfo.processInfo.systemUptime;
     self.progress = 0;
-    self.playing = YES;
-    [self publish];
-    [self recordCurrentTrack];
+    self.requestedQuality = SCAudioQualityStandard;
+    [self apply:SCSelectTrack];
+}
+
+- (SCPlaybackQueueSnapshot *)queueSnapshot {
+    return self.queueManager.snapshot;
+}
+
+- (void)selectQueueIndex:(NSUInteger)index {
+    if (index < self.queueSnapshot.orderedItems.count)
+        [self selectQueueItemID:self.queueSnapshot.orderedItems[index].queueItemID];
+}
+
+- (void)selectQueueItemID:(NSString *)identifier {
+    [self enqueue:^{
+        if (![self.queueManager selectItemID:identifier])
+            return;
+        [self synchronizeQueue];
+        [self beginTrack:self.index];
+    }];
+}
+
+- (void)addTrack:(SCTrack *)track playNext:(BOOL)playNext {
+    SCPlaybackTrack *value = [[SCPlaybackTrack alloc] initWithTrack:track];
+    [self enqueue:^{
+        [self.queueManager appendTrack:value playNext:playNext];
+        [self synchronizeQueue];
+        if (self.state == SCPlaybackIdle && self.queueSnapshot.currentItem) {
+            self.state = SCPlaybackPaused;
+            self.restoredQueue = YES;
+        }
+        [self publish];
+    }];
+}
+
+- (void)removeQueueItemID:(NSString *)identifier {
+    [self enqueue:^{
+        [self.queueManager removeItemID:identifier];
+        [self synchronizeQueue];
+        [self publish];
+    }];
+}
+
+- (void)moveQueueItemID:(NSString *)identifier beforeItemID:(NSString *)target {
+    [self enqueue:^{
+        [self.queueManager moveUpcomingItemID:identifier beforeItemID:target];
+        [self synchronizeQueue];
+        [self publish];
+    }];
+}
+
+- (void)clearUpcomingQueue {
+    [self enqueue:^{
+        [self.queueManager clearUpcoming];
+        [self synchronizeQueue];
+        [self publish];
+    }];
+}
+
+- (void)resolveCurrentResourceWithQuality:(SCAudioQuality)quality {
+    [self enqueue:^{
+        if (self.index >= self.queue.count || (self.requestedQuality == quality && self.state == SCPlaybackResolving))
+            return;
+        self.requestedQuality = quality;
+        [self apply:SCResolveAgain];
+    }];
+}
+
+- (void)play {
+    [self enqueue:^{
+        [self apply:SCRequestPlay];
+    }];
+}
+
+- (void)pause {
+    [self enqueue:^{
+        [self apply:SCRequestPause];
+    }];
+}
+
+- (void)stop {
+    [self enqueue:^{
+        [self apply:SCRequestStop];
+    }];
+}
+
+- (void)replay {
+    [self enqueue:^{
+        [self beginTrack:self.index];
+    }];
+}
+
+- (void)retry {
+    [self enqueue:^{
+        if (self.state == SCPlaybackFailed)
+            [self apply:SCRequestPlay];
+    }];
 }
 
 - (void)togglePlayback {
-    if (!self.snapshot.track)
-        return;
-    if (!self.playing && self.progress >= self.snapshot.duration)
-        self.progress = 0;
-    self.playing = !self.playing;
-    [self publish];
+    [self enqueue:^{
+        [self apply:self.wantsPlayback ? SCRequestPause : SCRequestPlay];
+    }];
 }
 
 - (void)skipBy:(NSInteger)direction {
-    if (!self.queue.count || (direction != 1 && direction != -1))
+    [self enqueue:^{
+        [self moveBy:direction];
+    }];
+}
+
+- (void)moveBy:(NSInteger)direction {
+    if (direction != 1 && direction != -1)
         return;
-    NSInteger next = (NSInteger)self.index + direction;
-    NSInteger count = self.queue.count;
-    if (self.mode == SCPlaybackModeRepeatAll)
-        next = (next + count) % count;
-    if (next < 0 || next >= count)
+    if (direction == -1 && self.progress > 3 && self.currentResource) {
+        [self seekTo:0];
         return;
-    self.index = next;
-    self.lastTick = NSProcessInfo.processInfo.systemUptime;
+    }
+    SCPlaybackQueueItem *item =
+        direction == 1 ? [self.queueManager advanceNaturally:NO] : [self.queueManager previousItem];
+    if (!item)
+        return;
+    [self startQueueSelection];
+}
+
+- (void)startQueueSelection {
+    [self synchronizeQueue];
     self.progress = 0;
-    [self publish];
-    [self recordCurrentTrack];
-}
-
-- (void)seekTo:(NSTimeInterval)seconds {
-    if (!self.snapshot.track || !isfinite(seconds))
-        return;
-    self.lastTick = NSProcessInfo.processInfo.systemUptime;
-    self.progress = MAX(0, MIN(seconds, self.snapshot.duration));
-    [self publish];
-}
-
-- (void)toggleShuffle {
-    [self changeMode:self.mode == SCPlaybackModeShuffle ? SCPlaybackModeSequential : SCPlaybackModeShuffle];
-}
-
-- (void)cycleRepeatMode {
-    switch (self.mode) {
-        case SCPlaybackModeSequential:
-        case SCPlaybackModeShuffle:
-            [self changeMode:SCPlaybackModeRepeatAll];
-            break;
-        case SCPlaybackModeRepeatAll:
-            [self changeMode:SCPlaybackModeRepeatOne];
-            break;
-        case SCPlaybackModeRepeatOne:
-            [self changeMode:SCPlaybackModeSequential];
-            break;
+    self.requestedQuality = SCAudioQualityStandard;
+    if (self.wantsPlayback || self.state == SCPlaybackEnded)
+        [self apply:SCSelectTrack];
+    else {
+        self.sessionID++;
+        [self apply:SCResolveAgain];
     }
 }
 
+- (void)seekTo:(NSTimeInterval)seconds {
+    [self enqueue:^{
+        if (!isfinite(seconds) || self.mediaDuration <= 0 ||
+            !SCPlaybackReduce(self.state, self.wantsPlayback, SCRequestSeek).accepted)
+            return;
+        NSUInteger version = ++self.seekVersion;
+        NSUInteger attempt = self.resourceGeneration;
+        self.seekFailed = NO;
+        self.seeking = YES;
+        [self publish];
+        __weak typeof(self) weakSelf = self;
+        [self.engine seekTo:seconds
+                 completion:^(BOOL finished) {
+                     typeof(self) self = weakSelf;
+                     [self enqueue:^{
+                         if (attempt != self.resourceGeneration || version != self.seekVersion || !self.seeking)
+                             return;
+                         self.seeking = NO;
+                         self.seekFailed = !finished;
+                         [self publish];
+                     }];
+                 }];
+    }];
+}
+
+- (void)dealloc {
+    [_resourceTask cancel];
+    _engine.delegate = nil;
+    [_engine stop];
+}
+
+- (void)toggleShuffle {
+    [self enqueue:^{
+        [self.queueManager setShuffleEnabled:!self.queueSnapshot.shuffleEnabled];
+        [self synchronizeQueue];
+        [self publish];
+    }];
+}
+
+- (void)cycleRepeatMode {
+    [self enqueue:^{
+        [self.queueManager setRepeatMode:(self.queueSnapshot.repeatMode + 1) % 3];
+        [self synchronizeQueue];
+        [self publish];
+    }];
+}
+
 - (void)toggleFavorite {
-    NSString *identifier = self.snapshot.track.identifier;
-    if (!identifier.length)
-        return;
-    SCLibraryStore *store = SCLibraryStore.sharedStore;
-    [store setSaved:![store containsID:identifier] identifier:identifier];
+    [self enqueue:^{
+        NSString *identifier = self.snapshot.track.identifier;
+        if (!identifier.length)
+            return;
+        SCLibraryStore *store = SCLibraryStore.sharedStore;
+        [store setSaved:![store containsKind:@"track" identifier:identifier] item:[self currentLibraryTrack]];
+    }];
 }
 
 #pragma mark - Private Methods
 
-- (void)changeMode:(SCPlaybackMode)mode {
-    if (self.queue.count && self.mode == SCPlaybackModeShuffle) {
-        self.index = self.shuffleOrder[self.index].unsignedIntegerValue;
-        self.queue = self.originalQueue;
-        self.shuffleOrder = nil;
+- (void)synchronizeQueue {
+    SCPlaybackQueueSnapshot *snapshot = self.queueSnapshot;
+    NSMutableArray *tracks = [NSMutableArray new];
+    NSUInteger index = NSNotFound;
+    for (SCPlaybackQueueItem *item in snapshot.orderedItems) {
+        if ([item.queueItemID isEqual:snapshot.currentItem.queueItemID])
+            index = tracks.count;
+        [tracks addObject:item.track];
     }
-    self.mode = mode;
-    if (self.queue.count && mode == SCPlaybackModeShuffle)
-        [self shuffleKeepingCurrentTrack];
-    [self publish];
+    // 优先条目不属于普通循环；兼容旧播放快照仍需包含当前歌曲。
+    if (snapshot.currentItem && index == NSNotFound) {
+        index = tracks.count;
+        [tracks addObject:snapshot.currentItem.track];
+    }
+    self.queue = tracks.copy;
+    self.index = index;
+    self.mode = snapshot.repeatMode == SCRepeatModeOne   ? SCPlaybackModeRepeatOne
+                : snapshot.repeatMode == SCRepeatModeAll ? SCPlaybackModeRepeatAll
+                : snapshot.shuffleEnabled                ? SCPlaybackModeShuffle
+                                                         : SCPlaybackModeSequential;
 }
 
-- (void)shuffleKeepingCurrentTrack {
-    // Keep source indexes so duplicate tracks return to the correct position.
-    NSMutableArray<NSNumber *> *order = [NSMutableArray arrayWithObject:@(self.index)];
-    for (NSUInteger i = 0; i < self.originalQueue.count; i++) {
-        if (i != self.index)
-            [order addObject:@(i)];
+- (void)configurePersistence {
+    NSURL *directory = [NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory
+                                                            inDomains:NSUserDomainMask]
+                           .firstObject;
+    self.queueStore = [[SCPlaybackQueueStore alloc]
+        initWithURL:[directory URLByAppendingPathComponent:@"Spotify/playback-queue.json"]];
+    [self restoreFromQueueStore:self.queueStore];
+#if TARGET_OS_IOS
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(saveQueueImmediately)
+                                               name:UIApplicationDidEnterBackgroundNotification
+                                             object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(saveQueueImmediately)
+                                               name:UIApplicationWillTerminateNotification
+                                             object:nil];
+#endif
+}
+
+- (void)restoreFromQueueStore:(SCPlaybackQueueStore *)queueStore {
+    self.queueStore = queueStore;
+    NSUInteger version = self.queueSnapshot.version;
+    __weak typeof(self) weakSelf = self;
+    [self.queueStore loadWithCompletion:^(NSDictionary *saved) {
+        [weakSelf enqueue:^{
+            typeof(self) self = weakSelf;
+            NSDictionary *queueState = saved[@"queue"];
+            if (![queueState isKindOfClass:NSDictionary.class] || ![queueState[@"items"] isKindOfClass:NSArray.class])
+                return;
+            for (id row in queueState[@"items"]) {
+                if (![row isKindOfClass:NSDictionary.class] || ![row[@"track"] isKindOfClass:NSDictionary.class] ||
+                    ![row[@"track"][@"identifier"] isKindOfClass:NSString.class] ||
+                    !SCValidIdentifier(row[@"track"][@"identifier"]))
+                    return;
+            }
+            if (!self || self.queueSnapshot.version != version || ![self.queueManager restoreState:queueState])
+                return;
+            [self synchronizeQueue];
+            NSNumber *progress = saved[@"progress"];
+            self.progress = [progress isKindOfClass:NSNumber.class] && isfinite(progress.doubleValue)
+                                ? MAX(0, progress.doubleValue)
+                                : 0;
+            self.source = [saved[@"source"] isKindOfClass:NSString.class] ? saved[@"source"] : @"";
+            self->_sourceIdentifier =
+                [saved[@"sourceID"] isKindOfClass:NSString.class] ? [saved[@"sourceID"] copy] : nil;
+            self.restoredQueue = self.queue.count > 0;
+            self.state = self.restoredQueue ? SCPlaybackPaused : SCPlaybackIdle;
+            [self publish];
+        }];
+    }];
+}
+
+- (void)saveQueueImmediately {
+    [self saveQueue];
+#if TARGET_OS_IOS
+    __block UIBackgroundTaskIdentifier task =
+        [UIApplication.sharedApplication beginBackgroundTaskWithExpirationHandler:nil];
+    [self.queueStore flushWithCompletion:^{
+        if (task != UIBackgroundTaskInvalid)
+            [UIApplication.sharedApplication endBackgroundTask:task];
+    }];
+#else
+    [self.queueStore flushWithCompletion:^{
+    }];
+#endif
+}
+
+- (void)saveQueue {
+    if (!self.queueStore)
+        return;
+    self.lastSavedProgress = self.progress;
+    if (self.persistedQueueVersion != self.queueSnapshot.version || !self.cachedQueueState) {
+        self.cachedQueueState = [self.queueManager persistentState];
+        self.persistedQueueVersion = self.queueSnapshot.version;
     }
-    for (NSUInteger end = order.count - 1; end > 1; end--) {
-        NSUInteger other = 1 + arc4random_uniform((uint32_t)end);
-        [order exchangeObjectAtIndex:end withObjectAtIndex:other];
-    }
-    NSMutableArray *tracks = [NSMutableArray arrayWithCapacity:order.count];
-    for (NSNumber *position in order)
-        [tracks addObject:self.originalQueue[position.unsignedIntegerValue]];
-    self.queue = tracks;
-    self.shuffleOrder = order;
-    self.index = 0;
+    [self.queueStore saveState:@{
+        @"queue" : self.cachedQueueState,
+        @"progress" : @(self.progress),
+        @"source" : self.source ?: @"",
+        @"sourceID" : self.sourceIdentifier ?: @"",
+        @"savedAt" : @(NSDate.date.timeIntervalSince1970)
+    }];
 }
 
 - (void)libraryChanged:(NSNotification *)notification {
-    if (self.snapshot.track &&
-        self.snapshot.favorite != [SCLibraryStore.sharedStore containsID:self.snapshot.track.identifier])
-        [self publish];
+    [self enqueue:^{
+        if (self.snapshot.track &&
+            self.snapshot.favorite != [SCLibraryStore.sharedStore containsKind:@"track"
+                                                                    identifier:self.snapshot.track.identifier])
+            [self publish];
+    }];
+}
+
+- (SCTrack *)currentLibraryTrack {
+    if (self.index >= self.queue.count)
+        return nil;
+    SCPlaybackTrack *value = self.queue[self.index];
+    SCTrack *track = [SCTrack new];
+    track.identifier = value.identifier;
+    track.title = value.title;
+    track.subtitle = value.subtitle;
+    track.artworkURL = value.artworkURL;
+    track.duration = value.duration > 0 ? value.duration : self.mediaDuration;
+    track.albumIdentifier = value.albumIdentifier;
+    if (value.artistIdentifier.length) {
+        SCArtist *artist = [SCArtist new];
+        artist.identifier = value.artistIdentifier;
+        artist.name = value.artistName ?: @"";
+        track.artist = artist;
+    }
+    if (value.albumIdentifier.length) {
+        SCAlbum *album = [SCAlbum new];
+        album.identifier = value.albumIdentifier;
+        album.title = value.albumTitle ?: @"";
+        album.artworkURL = value.artworkURL;
+        // 歌曲表演者不一定是专辑署名歌手；缺少专辑署名时保持缺失，不猜测。
+        track.album = album;
+    }
+    return track;
 }
 
 - (void)recordCurrentTrack {
-    SCTrack *track = self.queue[self.index];
-    NSMutableArray *ids = [NSMutableArray new];
-    if (track.artist.identifier)
-        [ids addObject:track.artist.identifier];
-    for (SCAlbum *album in SCLocalMusicCatalog.sharedCatalog.albums)
-        if ([album.tracks containsObject:track]) {
-            [ids addObject:album.identifier];
-            break;
-        }
-    [SCLibraryStore.sharedStore recordPlayedIDs:ids];
+    SCTrack *track = [self currentLibraryTrack];
+    if (!track)
+        return;
+    [SCLibraryStore.sharedStore recordPlayedItem:track];
+    if (track.artist.name.length)
+        [SCLibraryStore.sharedStore recordPlayedItem:track.artist];
+    if (track.album.title.length)
+        [SCLibraryStore.sharedStore recordPlayedItem:track.album];
 }
 
 - (void)refreshSnapshot {
     BOOL favorite = self.index < self.queue.count && [SCLibraryStore.sharedStore
-                                                         containsID:self.queue[self.index].identifier];
+                                                         containsKind:@"track"
+                                                           identifier:self.queue[self.index].identifier];
     _snapshot = [[SCPlaybackSnapshot alloc] initWithQueue:self.queue
                                                     index:self.index
                                                    source:self.source
-                                                  playing:self.playing
+                                                    state:self.state
+                                                  session:self.sessionID
+                                                  version:++self->_version
+                                                    issue:self.seekFailed ? SCPlaybackIssueSeek : self.issue
+                                                  seeking:self.seeking
+                                                 resource:self.currentResource
+                                         sourceIdentifier:self.sourceIdentifier
+                                            wantsPlayback:self.wantsPlayback
+                                                 duration:self.mediaDuration
+                                            statusMessage:[self statusMessage]
                                                  progress:self.progress
                                                      mode:self.mode
-                                                 favorite:favorite];
+                                                 favorite:favorite
+                                            queueSnapshot:self.queueSnapshot];
 }
 
-- (void)advanceClock:(NSTimer *)timer {
-    NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
-    self.progress += MAX(0, now - self.lastTick);
-    self.lastTick = now;
-    if (self.progress >= self.snapshot.duration) {
-        if (self.mode == SCPlaybackModeRepeatOne && self.snapshot.duration > 0) {
-            self.progress = fmod(self.progress, self.snapshot.duration);
-        } else if (self.index + 1 < self.queue.count || self.mode == SCPlaybackModeRepeatAll) {
-            [self skipBy:1];
-            return;
-        } else {
-            self.progress = self.snapshot.duration;
-            self.playing = NO;
-            [self publish];
-            return;
+- (NSString *)statusMessage {
+    if ((self.state == SCPlaybackPreparing || self.state == SCPlaybackResolving) && self.wantsPlayback)
+        return @"Preparing audio…";
+    if (self.state == SCPlaybackBuffering && self.wantsPlayback)
+        return @"Buffering…";
+    if (self.seekFailed)
+        return @"Could not change playback position";
+    switch (self.issue) {
+        case SCPlaybackIssueNone:
+            return nil;
+        case SCPlaybackIssueNetwork:
+            return @"Audio connection failed";
+        case SCPlaybackIssueTimeout:
+            return @"Audio request timed out";
+        case SCPlaybackIssueResource:
+            return @"Music service could not provide audio";
+        case SCPlaybackIssueUnavailable:
+            return @"No playable resource for this track";
+        case SCPlaybackIssuePermission:
+            return @"Playback is not authorized";
+        case SCPlaybackIssueAddress:
+            return @"Invalid audio address";
+        case SCPlaybackIssuePreparing:
+            return @"Audio preparation failed";
+        case SCPlaybackIssuePlayback:
+            return @"Audio playback failed";
+        case SCPlaybackIssueAudioSession:
+            return @"Audio output could not start";
+        case SCPlaybackIssueSeek:
+            return @"Could not change playback position";
+        case SCPlaybackIssueUnknown:
+            return @"Audio unavailable · Tap play to retry";
+    }
+}
+
+- (SCPlaybackIssue)issueForFailure:(SCPlaybackEvent)event previous:(SCPlaybackState)state {
+    for (NSError *error = self.resourceError; error; error = error.userInfo[NSUnderlyingErrorKey]) {
+        if ([error.domain isEqual:@"SCAudioSession"])
+            return SCPlaybackIssueAudioSession;
+        NSInteger status = [error.userInfo[SCResourceServiceStatusKey] integerValue];
+        if (status == 401 || status == 403 || [error.userInfo[@"SCPlaybackAccessDenied"] boolValue])
+            return SCPlaybackIssuePermission;
+        if ([error.domain isEqual:NSURLErrorDomain]) {
+            if (error.code == NSURLErrorBadURL || error.code == NSURLErrorUnsupportedURL)
+                return SCPlaybackIssueAddress;
+            return error.code == NSURLErrorTimedOut ? SCPlaybackIssueTimeout : SCPlaybackIssueNetwork;
+        }
+        if ([error.domain isEqual:SCResourceErrorDomain]) {
+            if (error.code == SCResourceUnavailable)
+                return SCPlaybackIssueUnavailable;
+            if (error.code == SCResourceInvalidURL)
+                return SCPlaybackIssueAddress;
+            return SCPlaybackIssueResource;
         }
     }
-    [self refreshSnapshot];
-    [NSNotificationCenter.defaultCenter postNotificationName:SCPlaybackProgressDidChange object:self];
+    if (!self.resourceError)
+        return SCPlaybackIssueUnknown;
+    if (event == SCResourceFailed)
+        return SCPlaybackIssueResource;
+    return state == SCPlaybackPreparing ? SCPlaybackIssuePreparing : SCPlaybackIssuePlayback;
+}
+
+#pragma mark - Audio Engine Delegate
+
+- (void)session:(NSUInteger)attempt updatedTime:(NSTimeInterval)time duration:(NSTimeInterval)duration {
+    [self enqueue:^{
+        if (attempt != self.resourceGeneration || self.state < SCPlaybackPreparing ||
+            self.state > SCPlaybackBuffering || !isfinite(time) || !isfinite(duration) || time < 0 || duration < 0)
+            return;
+        double position = duration > 0 ? MIN(time, duration) : time;
+        if (self.progress == position && self.mediaDuration == duration)
+            return;
+        self.progress = position;
+        self.mediaDuration = duration;
+        if (fabs(self.progress - self.lastSavedProgress) >= 10)
+            [self saveQueue];
+        [self refreshSnapshot];
+        [NSNotificationCenter.defaultCenter postNotificationName:SCPlaybackProgressDidChange object:self];
+    }];
+}
+
+- (void)session:(NSUInteger)attempt changedState:(SCAudioEngineState)state error:(NSError *)error {
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self session:attempt changedState:state error:error];
+        });
+        return;
+    }
+    NSUInteger intentVersion = self.intentVersion;
+    [self enqueue:^{
+        if (attempt != self.resourceGeneration) {
+#if DEBUG
+            NSLog(@"[Playback] stale engine attempt=%lu current=%lu",
+                  (unsigned long)attempt,
+                  (unsigned long)self.resourceGeneration);
+#endif
+            return;
+        }
+        // 同步通知中排队的用户命令可能已经改变了意图。
+        if (state == SCAudioEnginePaused && intentVersion != self.intentVersion)
+            return;
+        switch (state) {
+            case SCAudioEngineIdle:
+            case SCAudioEnginePreparing:
+                return;
+            case SCAudioEngineReady:
+                [self apply:SCItemReady];
+                break;
+            case SCAudioEnginePlaying:
+                [self apply:SCItemPlaying];
+                break;
+            case SCAudioEnginePaused:
+                [self apply:SCItemPaused];
+                break;
+            case SCAudioEngineBuffering:
+                [self apply:SCItemWaiting];
+                break;
+            case SCAudioEngineEnded:
+                [self apply:SCItemEnded];
+                break;
+            case SCAudioEngineFailed: {
+                BOOL expired = self.currentResource.reportedExpiry.doubleValue > 0 &&
+                               -self.currentResource.obtainedAt.timeIntervalSinceNow >=
+                                   self.currentResource.reportedExpiry.doubleValue;
+                if (expired && ![error.userInfo[@"SCPlaybackAccessDenied"] boolValue] && !self.refreshedResource &&
+                    self.wantsPlayback &&
+                    [self.resourceProvider respondsToSelector:@selector(invalidateTrack:quality:)]) {
+                    [self apply:SCResourceExpired];
+                } else if (SCPlaybackReduce(self.state, self.wantsPlayback, SCItemFailed).accepted) {
+                    self.resourceError = error;
+                    [self apply:SCItemFailed];
+                }
+                break;
+            }
+        }
+    }];
+}
+
+#pragma mark - Event Processing
+
+- (void)enqueue:(dispatch_block_t)event {
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self enqueue:event];
+        });
+        return;
+    }
+    [self.events addObject:event];
+    if (self.draining)
+        return;
+    self.draining = YES;
+    while (self.events.count) {
+        dispatch_block_t next = self.events.firstObject;
+        [self.events removeObjectAtIndex:0];
+        next();
+    }
+    self.draining = NO;
+}
+
+- (void)apply:(SCPlaybackEvent)event {
+    // 恢复时只有队列元数据，首次用户播放必须解析资源，不能直接 play 空引擎。
+    if (self.restoredQueue && (event == SCRequestPlay || event == SCResolveAgain)) {
+        if (event == SCRequestPlay)
+            event = SCSelectTrack;
+        self.restoredQueue = NO;
+    }
+    if (event == SCSelectTrack || event == SCRequestStop)
+        self.restoredQueue = NO;
+    SCPlaybackState before = self.state;
+    SCPlaybackTransition result = SCPlaybackReduce(before, self.wantsPlayback, event);
+#if DEBUG
+    NSLog(@"[Playback] session=%lu attempt=%lu track=%@ event=%lu %lu->%lu intent=%d effect=%lu %@ error=%ld",
+          (unsigned long)self.sessionID,
+          (unsigned long)self.resourceGeneration,
+          self.queue.count ? self.queue[self.index].identifier : @"–",
+          (unsigned long)event,
+          (unsigned long)before,
+          (unsigned long)result.state,
+          result.wantsPlayback,
+          (unsigned long)result.effect,
+          result.accepted ? @"accepted" : @"duplicate or invalid",
+          (long)self.resourceError.code);
+#endif
+    if (!result.accepted)
+        return;
+    self.issue = result.state == SCPlaybackFailed ? [self issueForFailure:event previous:before] : SCPlaybackIssueNone;
+    if (result.state == SCPlaybackEnded)
+        self.seeking = NO;
+    self.state = result.state;
+    if (self.wantsPlayback != result.wantsPlayback)
+        self.intentVersion++;
+    self.wantsPlayback = result.wantsPlayback;
+    if (self.state == SCPlaybackPlaying && self.wantsPlayback && self.recordedSessionID != self.sessionID) {
+        self.recordedSessionID = self.sessionID;
+        [self recordCurrentTrack];
+    }
+    switch (result.effect) {
+        case SCFetchResource:
+        case SCRefreshResource: {
+            if (event == SCSelectTrack || event == SCRequestPlay)
+                self.sessionID++;
+            if (before == SCPlaybackEnded)
+                self.progress = 0;
+            self.refreshedResource = result.effect == SCRefreshResource;
+            ++self.resourceGeneration;
+            self.seeking = NO;
+            self.seekFailed = NO;
+            self.mediaDuration = 0;
+            self.resourceError = nil;
+            if (self.refreshedResource)
+                [self.resourceProvider invalidateTrack:self.currentResource.trackID quality:self.requestedQuality];
+            self.currentResource = nil;
+            [self.resourceTask cancel];
+            self.resourceTask = nil;
+            [self.engine stop];
+            [self publish];
+            [self fetchResource];
+            return;
+        }
+        case SCPrepareItem:
+            [self.engine
+                   prepareURL:self.currentResource.audioURL
+                   trialStart:self.currentResource.trialStart.doubleValue
+                durationLimit:self.currentResource.trialEnd.doubleValue - self.currentResource.trialStart.doubleValue
+                    startTime:self.progress
+                      session:self.resourceGeneration];
+            if (self.wantsPlayback)
+                [self.engine play];
+            break;
+        case SCPlayItem:
+            [self.engine play];
+            break;
+        case SCPauseItem:
+            [self.engine pause];
+            break;
+        case SCStopItem:
+            self.seeking = NO;
+            self.seekFailed = NO;
+            [self.resourceTask cancel];
+            self.resourceTask = nil;
+            [self.engine stop];
+            self.currentResource = nil;
+            if (event == SCRequestStop) {
+                self.resourceGeneration++;
+                [self.queueManager replaceTracks:@[] index:NSNotFound];
+                [self synchronizeQueue];
+                self.index = NSNotFound;
+                self.source = @"";
+                self->_sourceIdentifier = nil;
+                self.progress = self.mediaDuration = 0;
+                self.resourceError = nil;
+            }
+            break;
+        case SCAdvanceQueue:
+            self.seeking = NO;
+            [self publish];
+            if ([self.queueManager advanceNaturally:YES])
+                [self startQueueSelection];
+            return;
+        case SCNoEffect:
+        case SCSeekItem:
+            break;
+    }
+    [self publish];
+}
+
+- (void)fetchResource {
+    NSUInteger attempt = self.resourceGeneration;
+    NSString *trackID = self.queue[self.index].identifier;
+    SCAudioQuality quality = self.requestedQuality;
+    if (!trackID.length || [trackID hasPrefix:@"local-"]) {
+        self.resourceError = [NSError errorWithDomain:SCResourceErrorDomain code:SCResourceUnavailable userInfo:nil];
+        [self apply:SCResourceFailed];
+        return;
+    }
+    __weak typeof(self) weakSelf = self;
+    self.resourceTask = [self.resourceProvider
+        resourceForTrack:trackID
+                 quality:quality
+              completion:^(SCPlaybackResource *resource, NSError *error) {
+                  typeof(self) self = weakSelf;
+                  [self enqueue:^{
+                      if (attempt != self.resourceGeneration || self.state != SCPlaybackResolving)
+                          return;
+                      self.resourceTask = nil;
+                      if ([error.domain isEqual:NSURLErrorDomain] && error.code == NSURLErrorCancelled) {
+                          [self apply:SCRequestStop];
+                          return;
+                      }
+                      if (error || !resource || ![resource.trackID isEqual:trackID] ||
+                          quality != resource.requestedQuality) {
+                          self.resourceError = error
+                                                   ?: [NSError errorWithDomain:SCResourceErrorDomain
+                                                                          code:SCResourceUnavailable
+                                                                      userInfo:nil];
+                          [self apply:SCResourceFailed];
+                          return;
+                      }
+                      self.currentResource = resource;
+                      [self apply:SCResourceLoaded];
+                  }];
+              }];
 }
 
 - (void)publish {
-    if (self.playing && !self.clock) {
-        self.lastTick = NSProcessInfo.processInfo.systemUptime;
-        __weak typeof(self) weakSelf = self;
-        self.clock = [NSTimer timerWithTimeInterval:0.25
-                                            repeats:YES
-                                              block:^(NSTimer *timer) {
-                                                  [weakSelf advanceClock:timer];
-                                              }];
-        [NSRunLoop.mainRunLoop addTimer:self.clock forMode:NSRunLoopCommonModes];
-    } else if (!self.playing && self.clock) {
-        [self.clock invalidate];
-        self.clock = nil;
-    }
+    [self saveQueue];
     [self refreshSnapshot];
     [[NSNotificationCenter defaultCenter] postNotificationName:SCPlaybackDidChangeNotification object:self];
 }

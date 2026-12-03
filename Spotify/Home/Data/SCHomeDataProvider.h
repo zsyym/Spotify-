@@ -11,9 +11,10 @@ typedef void (^SCHomeSectionsCompletion)(NSArray<SCHomeSectionModel *> *sections
 
 @optional
 - (void)cancelLoading;
+- (void)refreshLocalHistory;
 
 @end
-@interface SCHomeDataProvider : NSObject <SCHomeDataProviding>
+@interface SCHomeDataProvider : NSObject
 
 + (NSArray<SCHomeSectionModel *> *)sectionsWithRecommendedPlaylists:(NSArray<SCPlaylist *> *)playlists;
 

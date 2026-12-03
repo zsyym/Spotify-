@@ -115,5 +115,28 @@
 | Task 5 · 真实 Home Provider | 已实现。共享分区组装、推荐空结果与错误、取消及迟到回调通过离线验证，Spotify 模拟器构建通过。[技术复盘](docs/learning/04-HomeProvider.md) |
 | Task 6 · 真实首页接入与联网验收 | 已通过。模拟器正式首页返回六条推荐、六张封面，详情入口保留模型身份。[验收与学习文档](docs/learning/05-HomeRemoteIntegration.md) |
 | Task 7 · 歌单详情与歌曲列表 | 待确认，根据远端歌单 ID 请求真实详情与歌曲列表。 |
+| Task 7.5 · 网易云音乐 API 本地部署与多环境配置 | 已实施：独立 Enhanced 服务、本地/远程 xcconfig、Debug 局部 ATS、双环境编译、本地模拟器推荐与详情/列表验收；依赖审计及真机边界见[验收报告](docs/qa/Task-7.5-LocalAPI.md)和[技术学习](docs/learning/06-LocalAPI-MultiEnvironment.md)。 |
+| Task 8 · 真实音乐搜索 | 四类搜索、会话防抖与分页、历史、模拟器联网与可控竞态验收通过。[实战复盘](docs/learning/08-Real-Search-System.md) |
 
 后续按歌单详情、歌曲搜索与竞态、播放 URL、AVPlayer 与队列、歌词与系统播放集成、缓存、并发优化、收藏与最近播放的依赖顺序推进。
+
+本次 Task 7.5 属于真实音乐业务路线；上方历史 UI 阶段 7.5 歌词记录保留。Task 7 表中原有状态未用本次基础设施验收替代完整任务验收。
+
+Task 7.5 真机调试补充：已实现 SDK 条件地址、忽略的 Local.xcconfig、单 IP ATS 例外及 Debug 脱敏日志；Simulator Debug、iPhoneOS Debug/Release 未签名构建通过。2026-11-27 开发者确认已在实体 iPhone 成功运行，本轮另核实 Local.xcconfig 被忽略且未跟踪。本轮模拟器运行日志确认回环 API HTTP 200，详情 UI 未重复完成验收。见[真机技术复盘与面试题](docs/learning/07-iPhone-API-Environment.md)。Task 8 的设备验收与上一阶段真机结果分别记录。
+
+| 播放阶段 | 实现与验收 |
+|---|---|
+| Task 9 · 播放资源解析 | 已复核资源权限、音质、URL 复用期限、请求代数及 Task 9 的可控测试。 |
+| Task 10 · AVPlayer 前台音频引擎 | 已接入正式播放器，完成真实媒体时间、模拟器端到端和未签名真机构建验证；实体设备出声及弱网听感待验收。[实现、测试和 28 道面试题](docs/learning/10-AVPlayer-Audio-Engine.md) |
+| Task 11 · 全局播放状态机 | 已实现。21 条表驱动转换用例、Manager 竞态与重入测试、模拟器真实播放回归通过；iPhoneOS Debug/Release 构建通过，实体机听感待验。[状态转换表、验收与面试复盘](docs/learning/11-Playback-State-Machine.md) |
+| Task 11.5 · 封面图片迁移 | SDWebImage 5.21.7、按尺寸降采样、独立缓存与存储统计已接入。模拟器缓存和播放链路通过，远端首页推荐接口超时，真机视觉与性能待验。[实现、测试与面试复盘](docs/learning/11.5-SDWebImage-Architecture.md) |
+| Task 12 · 播放队列管理 | 2026-12-02 已开发并完成本地自动化验证：独立 UUID 条目队列、Fisher-Yates 周期、随机×循环组合、历史/优先 FIFO、编辑、JSON 保存与暂停恢复。52 项 XCTest、原 Music 回归、UIKit 编辑检查、SDWebImage cold/warm、本地 WAV AVPlayer 通过；模拟器 Debug 与 iPhoneOS Release 未签名构建通过。远端音频前置校验失败且本地 API 探测超时，实体机与完整手势/联网入口待验；未自动跳过坏歌，历史前进分支期间暂禁拖动。详见[开发验收报告](docs/qa/Task-12-Playback-Queue.md)及[算法学习、15 图与 35 题](docs/learning/12-Playback-Queue-and-Shuffle-Algorithm.md)。 |
+| Task 12.5 · 全项目真实数据接入与 Mock 清理 | 2026-12-02 已完成代码及本地自动化验证：首页多接口、四类搜索/热搜建议、真实专辑/歌手/歌单、真实本地收藏历史、歌词与中性封面；Mock目录/LRC隔离到Tests。35项真实数据、52项队列、3项歌词XCTest及原Music、模拟器在线UIKit/真实AVPlayer、封面冷暖缓存通过；Simulator Debug/iPhoneOS Release未签名构建通过。实体机、手势与视觉待验；旧无类型收藏保留但不盲目迁移。未开发Task13，未自动提交/push。见[中文开发报告](docs/qa/Task-12.5-Real-Data-Integration.md)、[实测证据](docs/qa/Task-12.5-Validation.txt)和[架构图与24题](docs/learning/12.5-Real-Data-Integration.md)。 |
+
+| 后续编号 | 缓存与性能工作的范围 |
+|---|---|
+| Task 16 | 自研线程安全内存缓存，用于歌词和业务数据。 |
+| Task 17 | 自研磁盘缓存，提供业务持久化和音频缓存基础设施。 |
+| Task 18 | 基于 AVAssetResourceLoader 与 HTTP Range 的音频分段流式缓存。 |
+| Task 19 | 业务网络与音频请求合并、并发限流、调度和预加载。 |
+| Task 20 | 增加 SDWebImage 冷暖缓存命中、加载延迟、传输次数与滚动内存/帧时间的同条件测量。 |

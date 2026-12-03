@@ -7,6 +7,7 @@
 @property (nonatomic, strong) SCProfileView *page;
 @end
 @implementation SCProfileViewController
+
 #pragma mark - Lifecycle
 
 - (void)loadView {
@@ -37,12 +38,14 @@
 }
 
 #pragma mark - Actions
+
 - (void)refresh:(NSNotification *)notification {
-    NSArray *artists = SCLocalMusicCatalog.sharedCatalog.artists;
+    NSArray *artists = [SCLibraryStore.sharedStore recentItemsForKind:@"artist"];
     NSMutableArray *following = [NSMutableArray new];
-    for (SCArtist *artist in artists)
-        if ([SCLibraryStore.sharedStore containsID:artist.identifier])
-            [following addObject:artist];
+    for (SCLibraryItemModel *row in [SCLibraryStore.sharedStore itemsForFilter:@"Artists"
+                                                                         query:nil
+                                                                          sort:@"Alphabetical"])
+        [following addObject:row.item];
     [self.page showPreview:artists following:following];
 }
 

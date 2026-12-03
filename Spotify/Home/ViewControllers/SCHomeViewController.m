@@ -1,15 +1,18 @@
-#import "SCRootContainerViewController.h"
-#import "SCPlaybackManager.h"
 #import "SCHomeViewController.h"
-#import "SCMusicNavigation.h"
-#import "SCHomeView.h"
 #import "SCHomeHeaderView.h"
 #import "SCHomePlaylistCell.h"
-#import "SCHomeShortcutCell.h"
 #import "SCHomeSectionHeaderView.h"
-#import "SCTrackCell.h"
+#import "SCHomeShortcutCell.h"
+#import "SCHomeThreeRowColumnCell.h"
+#import "SCHomeView.h"
+#import "SCHomeWaterfallCell.h"
+#import "SCLibraryStore.h"
+#import "SCMusicNavigation.h"
+#import "SCPlaybackManager.h"
 #import "SCPlaylist.h"
 #import "SCPlaylistDetailViewController.h"
+#import "SCRemoteHomeProvider.h"
+#import "SCRootContainerViewController.h"
 
 typedef NS_ENUM(NSInteger, SCHomeRecommendationState) {
     SCHomeRecommendationIdle,
@@ -26,6 +29,7 @@ typedef NS_ENUM(NSInteger, SCHomeRecommendationState) {
 @property (nonatomic, strong) SCHomeView *homeView;
 @property (nonatomic, strong) id<SCHomeDataProviding> dataProvider;
 @property (nonatomic, copy) NSArray<SCHomeSectionModel *> *sections;
+
 @end
 
 @implementation SCHomeViewController
@@ -33,7 +37,7 @@ typedef NS_ENUM(NSInteger, SCHomeRecommendationState) {
 #pragma mark - Lifecycle
 
 - (instancetype)init {
-    return [self initWithDataProvider:[SCHomeDataProvider new]];
+    return [self initWithDataProvider:[SCRemoteHomeProvider new]];
 }
 
 - (instancetype)initWithDataProvider:(id<SCHomeDataProviding>)dataProvider {
@@ -58,55 +62,128 @@ typedef NS_ENUM(NSInteger, SCHomeRecommendationState) {
     self.homeView.headerView.profileAction = ^{
         [SCRootContainerViewController openSidebarFrom:weakSelf];
     };
-    self.sections = [SCHomeDataProvider sectionsWithRecommendedPlaylists:@[]];
+    self.sections = @[];
     [self.homeView showSections:self.sections];
     [self.homeView.collectionView.refreshControl addTarget:self
                                                     action:@selector(loadRecommendations)
                                           forControlEvents:UIControlEventValueChanged];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(playbackChanged:)
+                                                 name:SCPlaybackDidChangeNotification
+                                               object:SCPlaybackManager.sharedManager];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(libraryChanged:)
+                                               name:SCLibraryDidChange
+                                             object:SCLibraryStore.sharedStore];
     [self loadRecommendations];
 }
 
 - (void)dealloc {
-    if ([_dataProvider respondsToSelector:@selector(cancelLoading)])
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    if ([_dataProvider respondsToSelector:@selector(cancelLoading)]) {
         [_dataProvider cancelLoading];
+    }
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [self.navigationController setNavigationBarHidden:YES animated:animated];
+    [self refreshVisibleTracks];
 }
 
 - (UIStatusBarStyle)preferredStatusBarStyle {
     return UIStatusBarStyleLightContent;
 }
 
-#pragma mark - DataSource
+#pragma mark - Actions
+
+- (void)playbackChanged:(NSNotification *)notification {
+    [self refreshVisibleTracks];
+}
+
+#pragma mark - Delegate / DataSource
 
 - (NSInteger)numberOfSectionsInCollectionView:(UICollectionView *)collectionView {
     return self.sections.count;
 }
 
 - (NSInteger)collectionView:(UICollectionView *)collectionView numberOfItemsInSection:(NSInteger)section {
-    return self.sections[section].items.count;
+    SCHomeSectionModel *model = self.sections[section];
+    if ([self.homeView isThreeRowSectionAtIndex:section]) {
+        return (model.items.count + 2) / 3;
+    }
+    return model.items.count;
 }
 
 - (__kindof UICollectionViewCell *)collectionView:(UICollectionView *)collectionView
                            cellForItemAtIndexPath:(NSIndexPath *)indexPath {
     SCHomeSectionModel *section = self.sections[indexPath.section];
-    id<SCMusicItem> item = section.items[indexPath.item];
     if (section.kind == SCHomeSectionKindShortcuts) {
         SCHomeShortcutCell *cell = [collectionView dequeueReusableCellWithReuseIdentifier:@"shortcut"
                                                                              forIndexPath:indexPath];
-        [cell configureWithItem:item];
+        [cell configureWithItem:section.items[indexPath.item]];
         return cell;
     }
-    if (section.kind == SCHomeSectionKindTracks) {
-        SCTrackCell *cell = [collectionView dequeueReusableCellWithReuseIdentifier:@"track" forIndexPath:indexPath];
-        [cell configureWithTrack:(SCTrack *)item];
+    if ([self.homeView isThreeRowSectionAtIndex:indexPath.section]) {
+        SCHomeThreeRowColumnCell *cell = [collectionView dequeueReusableCellWithReuseIdentifier:@"threeRow"
+                                                                                   forIndexPath:indexPath];
+        NSUInteger start = (NSUInteger)indexPath.item * 3;
+        NSUInteger length = start < section.items.count ? MIN((NSUInteger)3, section.items.count - start) : 0;
+        NSArray<id<SCMusicItem>> *columnItems =
+            length > 0 ? [section.items subarrayWithRange:NSMakeRange(start, length)] : @[];
+        SCPlaybackSnapshot *snapshot = SCPlaybackManager.sharedManager.snapshot;
+        BOOL artistMode = (section.kind == SCHomeSectionKindArtists);
+        [cell configureWithItems:columnItems
+                      artistMode:artistMode
+                  currentTrackID:snapshot.track.identifier
+                         playing:snapshot.playing];
+
+        __weak typeof(self) weakSelf = self;
+        cell.selectRowAction = ^(NSInteger rowIndex, id<SCMusicItem> selected) {
+            __strong typeof(weakSelf) self = weakSelf;
+            if (!self) {
+                return;
+            }
+            if (artistMode) {
+                [SCMusicNavigation openItem:selected from:self];
+            } else {
+                NSUInteger globalIndex = start + (NSUInteger)rowIndex;
+                if (globalIndex < section.items.count) {
+                    [SCPlaybackManager.sharedManager playQueue:(NSArray<SCTrack *> *)section.items
+                                                       atIndex:globalIndex
+                                                        source:section.title];
+                }
+            }
+        };
+        cell.libraryAction = ^(NSInteger rowIndex, id<SCMusicItem> selected) {
+            SCLibraryStore *store = SCLibraryStore.sharedStore;
+            BOOL saved = [store containsItem:selected];
+            [store setSaved:!saved item:selected];
+            [weakSelf refreshVisibleTracks];
+        };
+        cell.queueAction = ^(NSInteger rowIndex, id<SCMusicItem> selected) {
+            if ([(NSObject *)selected isKindOfClass:SCTrack.class]) {
+                [SCPlaybackManager.sharedManager addTrack:(SCTrack *)selected playNext:NO];
+            }
+        };
+        cell.moreAction = ^(NSInteger rowIndex, id<SCMusicItem> selected) {
+            __strong typeof(weakSelf) self = weakSelf;
+            if (self) {
+                [SCMusicNavigation showOptionsFor:selected from:self];
+            }
+        };
         return cell;
     }
+    if ([self.homeView isWaterfallSectionAtIndex:indexPath.section]) {
+        SCHomeWaterfallCell *cell = [collectionView dequeueReusableCellWithReuseIdentifier:@"waterfall"
+                                                                              forIndexPath:indexPath];
+        NSString *badge = [section.title isEqualToString:@"Charts"] ? @"榜单" : @"精选";
+        [cell configureWithItem:section.items[indexPath.item] badge:badge];
+        return cell;
+    }
+
     SCHomePlaylistCell *cell = [collectionView dequeueReusableCellWithReuseIdentifier:@"card" forIndexPath:indexPath];
-    [cell configureWithItem:item album:section.kind == SCHomeSectionKindAlbums];
+    [cell configureWithItem:section.items[indexPath.item] album:section.kind == SCHomeSectionKindAlbums featured:NO];
     return cell;
 }
 
@@ -120,63 +197,92 @@ typedef NS_ENUM(NSInteger, SCHomeRecommendationState) {
     return header;
 }
 
-#pragma mark - Delegate Methods
-
 - (void)collectionView:(UICollectionView *)collectionView didSelectItemAtIndexPath:(NSIndexPath *)indexPath {
     [collectionView deselectItemAtIndexPath:indexPath animated:YES];
-    id<SCMusicItem> item = self.sections[indexPath.section].items[indexPath.item];
+    if ([self.homeView isThreeRowSectionAtIndex:indexPath.section]) {
+        return;
+    }
+    SCHomeSectionModel *section = self.sections[indexPath.section];
+    if (indexPath.item >= (NSInteger)section.items.count) {
+        return;
+    }
+    id<SCMusicItem> item = section.items[indexPath.item];
     if ([(NSObject *)item isKindOfClass:SCPlaylist.class]) {
         SCPlaylistDetailViewController *detail =
             [[SCPlaylistDetailViewController alloc] initWithPlaylist:(SCPlaylist *)item];
         [self.navigationController pushViewController:detail animated:YES];
         return;
     }
-    SCHomeSectionModel *section = self.sections[indexPath.section];
-    if (section.kind == SCHomeSectionKindTracks) {
-        [SCPlaybackManager.sharedManager playQueue:(NSArray<SCTrack *> *)section.items
-                                           atIndex:indexPath.item
-                                            source:section.title];
-        return;
-    }
     [SCMusicNavigation openItem:item from:self];
+}
+
+- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
+    [self.homeView updateScrollProgress];
 }
 
 #pragma mark - Private Methods
 
+- (void)refreshVisibleTracks {
+    SCPlaybackSnapshot *snapshot = SCPlaybackManager.sharedManager.snapshot;
+    UICollectionView *collection = self.homeView.collectionView;
+    for (NSIndexPath *path in collection.indexPathsForVisibleItems) {
+        if (path.section >= (NSInteger)self.sections.count) {
+            continue;
+        }
+        if (![self.homeView isThreeRowSectionAtIndex:path.section]) {
+            continue;
+        }
+        SCHomeThreeRowColumnCell *cell = (SCHomeThreeRowColumnCell *)[collection cellForItemAtIndexPath:path];
+        if ([cell isKindOfClass:SCHomeThreeRowColumnCell.class]) {
+            [cell refreshVisibleRowsWithCurrentTrackID:snapshot.track.identifier playing:snapshot.playing];
+        }
+    }
+}
+
+- (void)libraryChanged:(NSNotification *)notification {
+    [self refreshVisibleTracks];
+    if ([self.dataProvider respondsToSelector:@selector(refreshLocalHistory)]) {
+        [self.dataProvider refreshLocalHistory];
+    }
+}
+
 - (void)loadRecommendations {
     if (self.recommendationState == SCHomeRecommendationLoading ||
-        self.recommendationState == SCHomeRecommendationRefreshing)
+        self.recommendationState == SCHomeRecommendationRefreshing) {
         return;
-    SCHomeRecommendationState previous = self.recommendationState;
-    self.recommendationState =
-        previous == SCHomeRecommendationIdle ? SCHomeRecommendationLoading : SCHomeRecommendationRefreshing;
-    [self updateRecommendationHeader];
+    }
+    self.recommendationState = self.sections.count ? SCHomeRecommendationRefreshing : SCHomeRecommendationLoading;
     __weak typeof(self) weakSelf = self;
     [self.dataProvider loadSectionsWithCompletion:^(NSArray<SCHomeSectionModel *> *sections, NSError *error) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            __strong typeof(weakSelf) self = weakSelf;
-            if (!self)
-                return;
-            [self.homeView.collectionView.refreshControl endRefreshing];
-            if (error) {
-                self.recommendationState =
-                    ([error.domain isEqual:NSURLErrorDomain] && error.code == NSURLErrorCancelled)
-                        ? previous
-                        : SCHomeRecommendationError;
-                [self updateRecommendationHeader];
+            typeof(self) self = weakSelf;
+            if (!self) {
                 return;
             }
-            self.sections = [sections copy];
-            self.recommendationState =
-                sections.lastObject.items.count ? SCHomeRecommendationSuccess : SCHomeRecommendationEmpty;
-            [self.homeView showSections:self.sections];
+            if (error) {
+                self.recommendationState = SCHomeRecommendationError;
+                [self updateRecommendationHeader];
+                [self.homeView.collectionView.refreshControl endRefreshing];
+                return;
+            }
+            self.sections = sections.copy;
+            BOOL loading = NO;
+            for (SCHomeSectionModel *section in sections) {
+                loading |= section.loading;
+            }
+            self.recommendationState = loading ? SCHomeRecommendationLoading : SCHomeRecommendationSuccess;
+            if (!loading) {
+                [self.homeView.collectionView.refreshControl endRefreshing];
+            }
+            [self.homeView showSections:sections];
         });
     }];
 }
 
 - (void)updateRecommendationHeader {
-    if (!self.sections.count)
+    if (!self.sections.count) {
         return;
+    }
     NSIndexPath *path = [NSIndexPath indexPathForItem:0 inSection:self.sections.count - 1];
     SCHomeSectionHeaderView *header =
         (id)[self.homeView.collectionView supplementaryViewForElementKind:UICollectionElementKindSectionHeader
@@ -186,34 +292,21 @@ typedef NS_ENUM(NSInteger, SCHomeRecommendationState) {
 }
 
 - (void)configureHeader:(SCHomeSectionHeaderView *)header atIndex:(NSInteger)index {
-    BOOL recommendation = index == (NSInteger)self.sections.count - 1;
+    SCHomeSectionModel *section = self.sections[index];
     NSString *message = nil;
-    BOOL retry = NO;
-    if (recommendation) {
-        switch (self.recommendationState) {
-            case SCHomeRecommendationLoading:
-                message = @"Loading recommendations…";
-                break;
-            case SCHomeRecommendationRefreshing:
-                message = @"Refreshing recommendations…";
-                break;
-            case SCHomeRecommendationEmpty:
-                message = @"No recommendations available today.";
-                break;
-            case SCHomeRecommendationError:
-                message = self.sections.lastObject.items.count ? @"Couldn’t refresh. Showing previous recommendations."
-                                                               : @"Couldn’t load recommendations.";
-                retry = YES;
-                break;
-            default:
-                break;
-        }
+    if (section.loading) {
+        message = section.items.count ? @"Refreshing…" : @"Loading music…";
+    } else if (section.error) {
+        message = section.items.count ? @"Couldn’t refresh. Showing previously loaded music."
+                                      : @"Couldn’t load this section.";
+    } else if (!section.items.count) {
+        message = [section.title isEqual:@"Recently Played"] ? @"No listening history yet." : @"No music available.";
     }
     __weak typeof(self) weakSelf = self;
     header.retryAction = ^{
         [weakSelf loadRecommendations];
     };
-    [header configureTitle:self.sections[index].title message:message allowsRetry:retry];
+    [header configureTitle:section.title message:message loading:section.loading allowsRetry:section.error != nil];
 }
 
 @end

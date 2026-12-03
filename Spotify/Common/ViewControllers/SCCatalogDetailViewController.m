@@ -60,6 +60,16 @@
     [self refresh];
 }
 
+#pragma mark - Public Methods
+
+- (void)updateItem:(id<SCMusicItem>)item tracks:(NSArray<SCTrack *> *)tracks {
+    self.item = item;
+    self.tracks = tracks.copy;
+    self.title = item.title;
+    if (self.isViewLoaded)
+        [self refresh];
+}
+
 #pragma mark - Actions
 
 - (void)goBack {
@@ -68,7 +78,7 @@
 
 - (void)toggleSaved {
     SCLibraryStore *store = SCLibraryStore.sharedStore;
-    [store setSaved:![store containsID:self.item.identifier] identifier:self.item.identifier];
+    [store setSaved:![store containsItem:self.item] item:self.item];
 }
 
 - (void)more {
@@ -87,7 +97,7 @@
 }
 
 - (void)play {
-    if ([SCPlaybackManager.sharedManager.sourceIdentifier isEqual:self.item.identifier])
+    if ([SCPlaybackManager.sharedManager.sourceIdentifier isEqual:[self playbackSourceIdentifier]])
         [SCPlaybackManager.sharedManager togglePlayback];
     else
         [self playAt:0];
@@ -97,11 +107,11 @@
     if (!self.tracks.count)
         return;
     SCPlaybackManager *manager = SCPlaybackManager.sharedManager;
-    if ([manager.sourceIdentifier isEqual:self.item.identifier]) {
+    if ([manager.sourceIdentifier isEqual:[self playbackSourceIdentifier]]) {
         [manager toggleShuffle];
         return;
     }
-    if (manager.snapshot.mode != SCPlaybackModeShuffle)
+    if (!manager.queueSnapshot.shuffleEnabled)
         [manager toggleShuffle];
     [self playAt:arc4random_uniform((uint32_t)self.tracks.count)];
 }
@@ -112,19 +122,25 @@
 
 #pragma mark - Private Methods
 
+- (NSString *)playbackSourceIdentifier {
+    NSString *kind = [(NSObject *)self.item isKindOfClass:SCAlbum.class] ? @"album" : @"artist";
+    return [NSString stringWithFormat:@"%@:%@", kind, self.item.identifier];
+}
+
 - (void)playAt:(NSUInteger)index {
     [SCPlaybackManager.sharedManager playQueue:self.tracks
                                        atIndex:index
                                         source:self.item.title
-                                    identifier:self.item.identifier];
+                                    identifier:[self playbackSourceIdentifier]];
 }
 
 - (void)refresh {
     SCPlaybackManager *manager = SCPlaybackManager.sharedManager;
     SCCatalogDetailView *page = (id)self.view;
     [page refreshWithSnapshot:manager.snapshot
-                        saved:[SCLibraryStore.sharedStore containsID:self.item.identifier]
-                playingSource:manager.snapshot.playing && [manager.sourceIdentifier isEqual:self.item.identifier]
+                        saved:[SCLibraryStore.sharedStore containsItem:self.item]
+                playingSource:manager.snapshot.playing &&
+                              [manager.sourceIdentifier isEqual:[self playbackSourceIdentifier]]
                     hasTracks:self.tracks.count > 0];
 }
 

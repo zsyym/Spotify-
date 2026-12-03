@@ -1,23 +1,79 @@
 #import "SCPlaybackSnapshot.h"
+#import "SCAlbum.h"
+
+@implementation SCPlaybackTrack
++ (BOOL)accessInstanceVariablesDirectly {
+    return NO;
+}
+
+- (instancetype)initWithTrack:(SCTrack *)track {
+    if ((self = [super init])) {
+        _duration = track.duration;
+        _identifier = track.identifier.copy;
+        _title = track.title.copy;
+        _subtitle = track.subtitle.copy;
+        _artworkName = track.artworkName.copy;
+        _artworkURL = track.artworkURL.copy;
+        _artistName = track.artist.name.copy;
+        _artistIdentifier = track.artist.identifier.copy;
+        _albumIdentifier = track.albumIdentifier.copy;
+        _albumTitle = track.album.title.copy;
+    }
+    return self;
+}
+
+- (NSString *)displaySubtitle {
+    NSString *artist = self.subtitle.length ? self.subtitle : (self.artistName ?: @"");
+    if (!self.albumTitle.length)
+        return artist;
+    return artist.length ? [artist stringByAppendingFormat:@" · %@", self.albumTitle] : self.albumTitle;
+}
+@end
 
 @implementation SCPlaybackSnapshot
++ (BOOL)accessInstanceVariablesDirectly {
+    return NO;
+}
 
 #pragma mark - Lifecycle
 
-- (instancetype)initWithQueue:(NSArray<SCTrack *> *)queue
+- (instancetype)initWithQueue:(NSArray<SCPlaybackTrack *> *)queue
                         index:(NSUInteger)index
                        source:(NSString *)source
-                      playing:(BOOL)playing
+                        state:(SCPlaybackState)state
+                      session:(NSUInteger)session
+                      version:(NSUInteger)version
+                        issue:(SCPlaybackIssue)issue
+                      seeking:(BOOL)seeking
+                     resource:(nullable SCPlaybackResource *)resource
+             sourceIdentifier:(nullable NSString *)sourceIdentifier
+                wantsPlayback:(BOOL)wantsPlayback
+                     duration:(NSTimeInterval)duration
+                statusMessage:(nullable NSString *)statusMessage
                      progress:(NSTimeInterval)progress
                          mode:(SCPlaybackMode)mode
-                     favorite:(BOOL)favorite {
+                     favorite:(BOOL)favorite
+                queueSnapshot:(SCPlaybackQueueSnapshot *)queueSnapshot {
     if ((self = [super init])) {
+        _queueSnapshot = queueSnapshot;
         _queue = [queue copy];
         _index = index;
         _track = index < queue.count ? queue[index] : nil;
-        _duration = MAX(0, _track.duration);
+        _duration = duration;
+        _wantsPlayback = wantsPlayback;
+        _statusMessage = statusMessage.copy;
         _source = [source copy];
-        _playing = playing;
+        _state = state;
+        _issue = issue;
+        _playing = state == SCPlaybackPlaying;
+        _version = version;
+        _sessionID = session;
+        _seeking = seeking;
+        _hasResource = resource != nil;
+        _actualQuality = resource.actualQuality;
+        _access = resource.access;
+        _bitrate = resource.bitrate.copy;
+        _sourceIdentifier = sourceIdentifier.copy;
         _progress = progress;
         _mode = mode;
         _favorite = favorite;

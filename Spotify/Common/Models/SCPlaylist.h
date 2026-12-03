@@ -11,6 +11,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy) NSString *artworkName;
 @property (nonatomic, copy, nullable) NSURL *artworkURL;
 @property (nonatomic, copy) NSString *creatorName;
+@property (nonatomic, copy, nullable) NSURL *creatorAvatarURL;
+@property (nonatomic, copy, nullable) NSNumber *playCount, *subscribedCount;
 @property (nonatomic, assign) BOOL remote;
 @property (nonatomic, copy, nullable) NSNumber *trackCount;
 @property (nonatomic, assign, getter=isSaved) BOOL saved;

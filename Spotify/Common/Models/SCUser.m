@@ -2,14 +2,16 @@
 
 NSNotificationName const SCProfileDidChange = @"SCProfileDidChange";
 @implementation SCUser
+
 #pragma mark - Public Methods
+
 + (SCUser *)current {
     static SCUser *user;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         user = [SCUser new];
-        user->_nickname = @"Spotify Preview";
-        user->_displayIdentity = @"Development preview";
+        user->_nickname = [NSUserDefaults.standardUserDefaults stringForKey:@"SCLocalProfileName"] ?: @"Guest";
+        user->_displayIdentity = @"Guest · Local profile";
     });
     return user;
 }
@@ -34,6 +36,7 @@ NSNotificationName const SCProfileDidChange = @"SCProfileDidChange";
         return;
     _nickname = [[SCUser trimmedName:name] copy];
     _photo = photo;
+    [NSUserDefaults.standardUserDefaults setObject:_nickname forKey:@"SCLocalProfileName"];
     [NSNotificationCenter.defaultCenter postNotificationName:SCProfileDidChange object:self];
 }
 @end

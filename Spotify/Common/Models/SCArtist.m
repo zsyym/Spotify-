@@ -8,6 +8,7 @@
     if ((self = [super init])) {
         _identifier = @"";
         _name = @"";
+        _biography = @"";
         _relatedArtistIDs = @[];
         _artworkName = @"";
     }

@@ -1,5 +1,5 @@
 #import "SCLyricsModel.h"
-#import "SCTrack.h"
+#import "SCPlaybackSnapshot.h"
 @interface SCLyricsProvider : NSObject
-+ (void)loadTrack:(SCTrack *)track completion:(void (^)(SCLyricsModel *model))completion;
++ (void)loadTrack:(SCPlaybackTrack *)track completion:(void (^)(SCLyricsModel *model))completion;
 @end
