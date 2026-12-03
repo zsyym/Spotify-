@@ -11,6 +11,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)showSections:(NSArray<SCHomeSectionModel *> *)sections;
 - (void)updateScrollProgress;
+- (BOOL)isThreeRowSectionAtIndex:(NSInteger)index;
+- (BOOL)isWaterfallSectionAtIndex:(NSInteger)index;
 
 @end
 

@@ -6,22 +6,20 @@
 
 + (void)applyToTabBar:(UITabBar *)tabBar {
     UITabBarAppearance *appearance = [UITabBarAppearance new];
-    if (@available(iOS 26.0, *)) {
-        [appearance configureWithDefaultBackground];
-    } else {
-        [appearance configureWithDefaultBackground];
-        appearance.backgroundEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterialDark];
-        appearance.backgroundColor = [SCColor.background colorWithAlphaComponent:0.78];
-        appearance.shadowColor = SCColor.hairline;
-    }
+    [appearance configureWithTransparentBackground];
+    appearance.backgroundEffect = nil;
+    appearance.backgroundColor = UIColor.clearColor;
+    appearance.shadowColor = UIColor.clearColor;
+    appearance.shadowImage = [UIImage new];
+    UIColor *normalColor = [SCColor.textPrimary colorWithAlphaComponent:0.65];
     for (UITabBarItemAppearance *item in @[
              appearance.stackedLayoutAppearance,
              appearance.inlineLayoutAppearance,
              appearance.compactInlineLayoutAppearance
          ]) {
-        item.normal.iconColor = SCColor.textSecondary;
+        item.normal.iconColor = normalColor;
         item.normal.titleTextAttributes = @{
-            NSForegroundColorAttributeName : SCColor.textSecondary,
+            NSForegroundColorAttributeName : normalColor,
             NSFontAttributeName : [UIFont systemFontOfSize:10 weight:UIFontWeightMedium]
         };
         item.selected.iconColor = SCColor.textPrimary;
@@ -30,10 +28,15 @@
             NSFontAttributeName : [UIFont systemFontOfSize:10 weight:UIFontWeightSemibold]
         };
     }
+    tabBar.translucent = YES;
+    tabBar.backgroundColor = UIColor.clearColor;
+    tabBar.barTintColor = UIColor.clearColor;
+    tabBar.backgroundImage = [UIImage new];
+    tabBar.shadowImage = [UIImage new];
     tabBar.standardAppearance = appearance;
     tabBar.scrollEdgeAppearance = appearance;
     tabBar.tintColor = SCColor.textPrimary;
-    tabBar.unselectedItemTintColor = SCColor.textSecondary;
+    tabBar.unselectedItemTintColor = normalColor;
 }
 
 + (void)applyToNavigationBar:(UINavigationBar *)navigationBar {

@@ -15,7 +15,6 @@
 @property (nonatomic, assign) CGFloat progressRatio;
 @property (nonatomic, copy) NSString *currentTrackID;
 @property (nonatomic, copy) NSString *artworkKey;
-@property (nonatomic, assign) NSUInteger ambientToken;
 
 @end
 
@@ -45,14 +44,8 @@
 
     NSString *cacheKey = track.artworkURL.absoluteString ?: (track.artworkName ?: track.identifier);
     if (trackChanged || ![self.artworkKey isEqual:cacheKey]) {
-        [self updateAmbientTintFromImage:nil cacheKey:nil];
         self.artworkKey = cacheKey;
-        __weak typeof(self) weakSelf = self;
-        [self.artwork showURL:track.artworkURL
-              placeholderName:track.artworkName
-                   completion:^(UIImage *image) {
-                       [weakSelf updateAmbientTintFromImage:image cacheKey:cacheKey];
-                   }];
+        [self.artwork showURL:track.artworkURL placeholderName:track.artworkName];
     }
 
     self.titleLabel.text = track.title;
@@ -81,28 +74,24 @@
 
 - (void)setupUI {
     self.clipsToBounds = YES;
+    self.opaque = NO;
+    self.backgroundColor = UIColor.clearColor;
+    self.layer.cornerRadius = 0.0;
+    self.layer.borderWidth = 0.0;
+    self.layer.borderColor = UIColor.clearColor.CGColor;
 
     UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterialDark];
     self.blurBackground = [[UIVisualEffectView alloc] initWithEffect:blur];
     self.blurBackground.userInteractionEnabled = NO;
+    self.blurBackground.hidden = YES;
 
     self.ambientTintView = [UIView new];
     self.ambientTintView.userInteractionEnabled = NO;
-
-    if (@available(iOS 26.0, *)) {
-        // Blend natively inside the iOS 26 Liquid Glass UITabAccessory capsule.
-        self.backgroundColor = UIColor.clearColor;
-        self.blurBackground.hidden = YES;
-        self.ambientTintView.backgroundColor = [[SCGradient defaultAmbientColor] colorWithAlphaComponent:0.16];
-    } else {
-        self.backgroundColor = [SCColor.surface colorWithAlphaComponent:0.75];
-        self.layer.cornerRadius = SCCornerRadiusLG;
-        self.layer.borderWidth = 0.75;
-        self.layer.borderColor = SCColor.glassBorder.CGColor;
-        self.ambientTintView.backgroundColor = [[SCGradient defaultAmbientColor] colorWithAlphaComponent:0.26];
-    }
+    self.ambientTintView.backgroundColor = UIColor.clearColor;
+    self.ambientTintView.hidden = YES;
 
     self.artwork = [SCArtworkImageView new];
+    self.artwork.thumbnailSide = 96;
     self.artwork.clipsToBounds = YES;
     self.artwork.layer.cornerRadius = SCCornerRadiusSM;
     self.artwork.layer.borderWidth = 0.5;
@@ -127,6 +116,13 @@
                                         weight:UIImageSymbolWeightSemibold
                                      tintColor:SCColor.textPrimary
                             accessibilityLabel:@"Next track"];
+
+    for (UIView *legibleView in @[ self.titleLabel, self.artistLabel, _playButton, _nextButton ]) {
+        legibleView.layer.shadowColor = UIColor.blackColor.CGColor;
+        legibleView.layer.shadowOpacity = 0.55;
+        legibleView.layer.shadowRadius = 4.0;
+        legibleView.layer.shadowOffset = CGSizeMake(0, 1);
+    }
 
     self.progressTrack = [UIView new];
     self.progressTrack.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.14];
@@ -210,32 +206,6 @@
     [CATransaction setDisableActions:YES];
     self.progressFillLayer.frame = (CGRect){CGPointZero, CGSizeMake(MAX(0.0, width), height)};
     [CATransaction commit];
-}
-
-- (void)updateAmbientTintFromImage:(UIImage *)image cacheKey:(NSString *)cacheKey {
-    NSUInteger token = ++self.ambientToken;
-    __weak typeof(self) weakSelf = self;
-    [SCGradient extractAmbientColorFromImage:image
-                                    cacheKey:cacheKey
-                                  completion:^(UIColor *color) {
-                                      __strong typeof(weakSelf) self = weakSelf;
-                                      if (!self || self.ambientToken != token) {
-                                          return;
-                                      }
-                                      CGFloat alpha = 0.26;
-                                      if (@available(iOS 26.0, *)) {
-                                          alpha = 0.16;
-                                      }
-                                      UIColor *target = [color colorWithAlphaComponent:alpha];
-                                      if ([SCAnimation reduceMotionEnabled]) {
-                                          self.ambientTintView.backgroundColor = target;
-                                      } else {
-                                          [UIView animateWithDuration:SCAnimationDurationStandard
-                                                           animations:^{
-                                                               self.ambientTintView.backgroundColor = target;
-                                                           }];
-                                      }
-                                  }];
 }
 
 @end

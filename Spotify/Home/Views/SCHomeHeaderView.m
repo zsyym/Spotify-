@@ -5,6 +5,7 @@
 @interface SCHomeHeaderView ()
 
 @property (nonatomic, strong) UIVisualEffectView *backdropBlur;
+@property (nonatomic, strong) UIView *backdropTintView;
 @property (nonatomic, strong) UIView *bottomDivider;
 @property (nonatomic, strong) UIButton *avatarButton;
 @property (nonatomic, strong) UILabel *greetingLabel;
@@ -32,8 +33,9 @@
 
 - (void)updateScrollProgress:(CGFloat)progress {
     CGFloat clamped = MAX(0.0, MIN(1.0, progress));
-    self.backdropBlur.alpha = clamped;
-    self.bottomDivider.alpha = clamped;
+    self.backdropBlur.alpha = clamped * 0.78;
+    self.backdropTintView.alpha = clamped;
+    self.bottomDivider.alpha = clamped * 0.45;
 }
 
 #pragma mark - UI Setup
@@ -42,11 +44,17 @@
     self.backgroundColor = UIColor.clearColor;
     self.selectedFilter = @"All";
 
-    UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterialDark];
+    UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark];
     self.backdropBlur = [[UIVisualEffectView alloc] initWithEffect:blur];
     self.backdropBlur.alpha = 0.0;
     self.backdropBlur.userInteractionEnabled = NO;
     [self addSubview:self.backdropBlur];
+
+    self.backdropTintView = [UIView new];
+    self.backdropTintView.backgroundColor = [SCColor.background colorWithAlphaComponent:0.52];
+    self.backdropTintView.alpha = 0.0;
+    self.backdropTintView.userInteractionEnabled = NO;
+    [self addSubview:self.backdropTintView];
 
     self.bottomDivider = [UIView new];
     self.bottomDivider.backgroundColor = SCColor.hairline;
@@ -93,6 +101,9 @@
 
 - (void)setupConstraints {
     [self.backdropBlur mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.edges.equalTo(self);
+    }];
+    [self.backdropTintView mas_makeConstraints:^(MASConstraintMaker *make) {
         make.edges.equalTo(self);
     }];
     [self.bottomDivider mas_makeConstraints:^(MASConstraintMaker *make) {
@@ -163,8 +174,10 @@
     button.titleLabel.adjustsFontForContentSizeCategory = YES;
     button.configurationUpdateHandler = ^(UIButton *sender) {
         UIButtonConfiguration *config = sender.configuration;
-        config.background.backgroundColor = sender.selected ? SCColor.primaryGreen : SCColor.surface;
-        config.background.strokeColor = sender.selected ? UIColor.clearColor : SCColor.hairline;
+        config.background.backgroundColor =
+            sender.selected ? SCColor.primaryGreen : [SCColor.surface colorWithAlphaComponent:0.75];
+        config.background.strokeColor =
+            sender.selected ? UIColor.clearColor : [SCColor.hairline colorWithAlphaComponent:0.7];
         config.background.strokeWidth = sender.selected ? 0.0 : 0.75;
         config.baseForegroundColor = sender.selected ? SCColor.deepBackground : SCColor.textPrimary;
         config.titleTextAttributesTransformer = ^NSDictionary *(NSDictionary *incoming) {
