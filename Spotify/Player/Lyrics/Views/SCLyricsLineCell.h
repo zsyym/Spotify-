@@ -15,7 +15,10 @@ typedef NS_ENUM(NSInteger, SCLyricLineState) {
 - (void)configureWithLine:(SCLyricLine *)line
           showTranslation:(BOOL)showTranslation
                     state:(SCLyricLineState)state
+                 progress:(CGFloat)progress
                  animated:(BOOL)animated;
+
+- (void)updateKaraokeProgress:(CGFloat)progress;
 
 @end
 

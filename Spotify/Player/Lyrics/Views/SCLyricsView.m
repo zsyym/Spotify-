@@ -14,11 +14,11 @@
 @property (nonatomic, strong) UITableView *table;
 @property (nonatomic, strong) SCStateView *stateView;
 @property (nonatomic, strong) UIButton *resume;
-@property (nonatomic, strong) UIVisualEffectView *dockBlur;
 @property (nonatomic, strong) UIButton *translation;
 @property (nonatomic, strong) UIView *playShadow;
 @property (nonatomic, strong) SCLyricsModel *model;
 @property (nonatomic, assign) NSInteger current;
+@property (nonatomic, assign) CGFloat currentProgress;
 @property (nonatomic, assign) BOOL follows;
 @property (nonatomic, assign) BOOL translated;
 @property (nonatomic, assign) NSUInteger ambientToken;
@@ -54,7 +54,7 @@
 
 #pragma mark - Public Methods
 
-- (void)beginTrack:(SCPlaybackTrack *)track {
+- (void)beginTrack:(nullable SCPlaybackTrack *)track {
     [self updateAmbientGradientFromImage:nil cacheKey:nil];
     self.song.text = track.title;
     self.artist.text = track.artistName ?: track.subtitle;
@@ -67,17 +67,16 @@
                    }];
     [self display:nil];
     if (track) {
-        [self.stateView showLoadingWithMessage:@"Loading lyrics…"];
+        [self.stateView showLoadingWithMessage:@"正在加载歌词…"];
     } else {
-        [self.stateView showEmptyWithSymbol:@"quote.bubble"
-                                      title:@"No lyrics available"
-                                   subtitle:@"Lyrics aren’t available for this song."];
+        [self.stateView showEmptyWithSymbol:@"quote.bubble" title:@"暂无歌词" subtitle:@"当前歌曲暂无可用歌词。"];
     }
 }
 
-- (void)display:(SCLyricsModel *)model {
+- (void)display:(nullable SCLyricsModel *)model {
     self.model = model;
     self.current = NSNotFound;
+    self.currentProgress = 0.0;
     self.follows = YES;
     self.translated = model.hasTranslation;
     self.translation.hidden = !model.hasTranslation;
@@ -87,19 +86,28 @@
     if (model.lines.count > 0) {
         [self.stateView clear];
     } else if (model != nil) {
-        NSString *subtitle = model.kind == SCLyricsInvalid ? @"These lyrics couldn’t be read."
-                                                           : @"Lyrics aren’t available for this song.";
-        [self.stateView showEmptyWithSymbol:@"quote.bubble" title:@"Lyrics unavailable" subtitle:subtitle];
+        NSString *subtitle = model.kind == SCLyricsInvalid ? @"歌词解析失败。" : @"当前歌曲暂无可用歌词。";
+        [self.stateView showEmptyWithSymbol:@"quote.bubble" title:@"暂无歌词" subtitle:subtitle];
     }
     [self.table setContentOffset:CGPointZero animated:NO];
     [self.table reloadData];
 }
 
-- (void)highlight:(NSInteger)index {
+- (void)highlight:(NSInteger)index progress:(CGFloat)progress {
+    CGFloat clamped = MAX(0.0, MIN(1.0, progress));
     if (index == self.current) {
+        self.currentProgress = clamped;
+        if (index != NSNotFound && index >= 0 && index < (NSInteger)self.model.lines.count) {
+            SCLyricsLineCell *cell =
+                (SCLyricsLineCell *)[self.table cellForRowAtIndexPath:[NSIndexPath indexPathForRow:index inSection:0]];
+            if ([cell isKindOfClass:SCLyricsLineCell.class]) {
+                [cell updateKaraokeProgress:clamped];
+            }
+        }
         return;
     }
     self.current = index;
+    self.currentProgress = clamped;
     for (NSIndexPath *path in self.table.indexPathsForVisibleRows) {
         SCLyricsLineCell *cell = (SCLyricsLineCell *)[self.table cellForRowAtIndexPath:path];
         if ([cell isKindOfClass:SCLyricsLineCell.class]) {
@@ -115,7 +123,6 @@
     [SCIcon setSymbol:(state.wantsPlayback ? @"pause.fill" : @"play.fill")
                   onButton:self.play
         accessibilityLabel:(state.wantsPlayback ? @"Pause" : @"Play")animated:YES];
-    [self.progress render:state];
 }
 
 #pragma mark - UI Setup
@@ -127,6 +134,7 @@
                                             animated:NO];
 
     self.miniArtwork = [SCArtworkImageView new];
+    self.miniArtwork.thumbnailSide = 88;
     self.miniArtwork.contentMode = UIViewContentModeScaleAspectFill;
     self.miniArtwork.clipsToBounds = YES;
     self.miniArtwork.layer.cornerRadius = SCCornerRadiusSM;
@@ -143,12 +151,20 @@
     titles.axis = UILayoutConstraintAxisVertical;
     titles.spacing = 2;
 
+    self.translation = [SCIcon glassCircleButtonWithSymbol:@"character.bubble"
+                                                 pointSize:14
+                                        accessibilityLabel:@"Show or hide translations"];
+    self.translation.hidden = YES;
+    [self.translation addTarget:self action:@selector(toggleTranslation) forControlEvents:UIControlEventTouchUpInside];
+
     _share = [SCIcon glassCircleButtonWithSymbol:@"square.and.arrow.up" pointSize:14 accessibilityLabel:@"Share track"];
     _back = [SCIcon glassCircleButtonWithSymbol:@"chevron.down" pointSize:14 accessibilityLabel:@"Close lyrics"];
 
-    self.top = [[UIStackView alloc] initWithArrangedSubviews:@[ self.miniArtwork, titles, _share, _back ]];
+    self.top =
+        [[UIStackView alloc] initWithArrangedSubviews:@[ self.miniArtwork, titles, self.translation, _share, _back ]];
     self.top.alignment = UIStackViewAlignmentCenter;
     self.top.spacing = SCSpacingSM;
+    [self.top setCustomSpacing:SCSpacingXS afterView:self.translation];
     [self.top setCustomSpacing:SCSpacingXS afterView:_share];
     [self addSubview:self.top];
 
@@ -173,7 +189,7 @@
     self.table.rowHeight = UITableViewAutomaticDimension;
     self.table.estimatedRowHeight = 96;
     self.table.showsVerticalScrollIndicator = NO;
-    self.table.contentInset = UIEdgeInsetsMake(36, 0, 64, 0);
+    self.table.contentInset = UIEdgeInsetsMake(36, 0, 56, 0);
     [self.table registerClass:SCLyricsLineCell.class forCellReuseIdentifier:NSStringFromClass(SCLyricsLineCell.class)];
     [self.tableContainer addSubview:self.table];
 
@@ -182,7 +198,7 @@
 
     self.resume = [UIButton buttonWithType:UIButtonTypeSystem];
     UIButtonConfiguration *resumeConfig = [UIButtonConfiguration plainButtonConfiguration];
-    resumeConfig.title = @"Back to current lyric";
+    resumeConfig.title = @"回到当前歌词";
     resumeConfig.image = [SCIcon symbolNamed:@"arrow.down.to.line" pointSize:11 weight:UIImageSymbolWeightSemibold];
     resumeConfig.imagePadding = 6;
     resumeConfig.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
@@ -199,50 +215,25 @@
     [self.resume addTarget:self action:@selector(resumeFollowing) forControlEvents:UIControlEventTouchUpInside];
     [self addSubview:self.resume];
 
-    UIBlurEffect *dockEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterialDark];
-    self.dockBlur = [[UIVisualEffectView alloc] initWithEffect:dockEffect];
-    self.dockBlur.layer.cornerRadius = SCCornerRadiusXL;
-    self.dockBlur.layer.borderWidth = 0.5;
-    self.dockBlur.layer.borderColor = SCColor.glassBorder.CGColor;
-    self.dockBlur.clipsToBounds = YES;
-    [self addSubview:self.dockBlur];
-
-    _progress = [SCPlayerProgressView new];
-
     self.playShadow = [UIView new];
-    self.playShadow.layer.shadowColor = UIColor.blackColor.CGColor;
-    self.playShadow.layer.shadowOpacity = 0.35;
-    self.playShadow.layer.shadowRadius = 10;
-    self.playShadow.layer.shadowOffset = CGSizeMake(0, 4);
+    self.playShadow.layer.shadowColor = SCColor.primaryGreen.CGColor;
+    self.playShadow.layer.shadowOpacity = 0.36;
+    self.playShadow.layer.shadowRadius = 14;
+    self.playShadow.layer.shadowOffset = CGSizeMake(0, 6);
+    [self addSubview:self.playShadow];
 
     _play = [SCIcon iconButtonWithSymbol:@"play.fill"
-                               pointSize:20
+                               pointSize:22
                                   weight:UIImageSymbolWeightBold
                                tintColor:SCColor.deepBackground
                       accessibilityLabel:@"Play"];
-    self.play.backgroundColor = UIColor.whiteColor;
-    self.play.layer.cornerRadius = 26;
+    self.play.backgroundColor = SCColor.primaryGreen;
+    self.play.layer.cornerRadius = 29;
+    [self.play addTarget:self action:@selector(playPressDown) forControlEvents:UIControlEventTouchDown];
+    [self.play addTarget:self
+                  action:@selector(playPressUp)
+        forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
     [self.playShadow addSubview:self.play];
-
-    self.translation = [UIButton buttonWithType:UIButtonTypeSystem];
-    UIButtonConfiguration *transConfig = [UIButtonConfiguration plainButtonConfiguration];
-    transConfig.title = @"Translation";
-    transConfig.image = [SCIcon symbolNamed:@"character.bubble" pointSize:13 weight:UIImageSymbolWeightSemibold];
-    transConfig.imagePadding = 6;
-    transConfig.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
-    transConfig.contentInsets = NSDirectionalEdgeInsetsMake(8, 14, 8, 14);
-    transConfig.titleTextAttributesTransformer = ^NSDictionary *(NSDictionary *incoming) {
-        NSMutableDictionary *attrs = incoming.mutableCopy;
-        attrs[NSFontAttributeName] = [SCTypography scaledFontOfSize:12 weight:UIFontWeightSemibold];
-        return attrs;
-    };
-    self.translation.configuration = transConfig;
-    self.translation.accessibilityLabel = @"Show or hide translations";
-    [self.translation addTarget:self action:@selector(toggleTranslation) forControlEvents:UIControlEventTouchUpInside];
-
-    [self.dockBlur.contentView addSubview:_progress];
-    [self.dockBlur.contentView addSubview:self.playShadow];
-    [self.dockBlur.contentView addSubview:self.translation];
 }
 
 #pragma mark - Constraints
@@ -251,7 +242,7 @@
     [self.miniArtwork mas_makeConstraints:^(MASConstraintMaker *make) {
         make.size.mas_equalTo(CGSizeMake(40, 40));
     }];
-    for (UIButton *button in @[ self.share, self.back ]) {
+    for (UIButton *button in @[ self.translation, self.share, self.back ]) {
         [button mas_makeConstraints:^(MASConstraintMaker *make) {
             make.size.mas_equalTo(CGSizeMake(36, 36));
         }];
@@ -261,35 +252,19 @@
         make.left.equalTo(self.mas_safeAreaLayoutGuideLeft).offset(SCSpacingLG);
         make.right.equalTo(self.mas_safeAreaLayoutGuideRight).offset(-SCSpacingLG);
     }];
-    [self.dockBlur mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.bottom.equalTo(self.mas_safeAreaLayoutGuideBottom).offset(-SCSpacingSM);
-        make.left.equalTo(self.mas_safeAreaLayoutGuideLeft).offset(SCSpacingMD);
-        make.right.equalTo(self.mas_safeAreaLayoutGuideRight).offset(-SCSpacingMD);
-    }];
-    [self.progress mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.top.equalTo(self.dockBlur.contentView).offset(SCSpacingSM);
-        make.leading.equalTo(self.dockBlur.contentView).offset(SCSpacingMD);
-        make.trailing.equalTo(self.dockBlur.contentView).offset(-SCSpacingMD);
-    }];
     [self.playShadow mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.top.equalTo(self.progress.mas_bottom).offset(SCSpacingSM);
-        make.centerX.equalTo(self.dockBlur.contentView);
-        make.size.mas_equalTo(CGSizeMake(52, 52));
-        make.bottom.equalTo(self.dockBlur.contentView).offset(-SCSpacingSM);
+        make.centerX.equalTo(self);
+        make.bottom.equalTo(self.mas_safeAreaLayoutGuideBottom).offset(-SCSpacingLG);
+        make.size.mas_equalTo(CGSizeMake(58, 58));
     }];
     [self.play mas_makeConstraints:^(MASConstraintMaker *make) {
         make.edges.equalTo(self.playShadow);
-    }];
-    [self.translation mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.trailing.equalTo(self.dockBlur.contentView).offset(-SCSpacingMD);
-        make.centerY.equalTo(self.playShadow);
-        make.leading.greaterThanOrEqualTo(self.playShadow.mas_trailing).offset(SCSpacingXS);
     }];
     [self.tableContainer mas_makeConstraints:^(MASConstraintMaker *make) {
         make.top.equalTo(self.top.mas_bottom).offset(SCSpacingXS);
         make.left.equalTo(self.mas_safeAreaLayoutGuideLeft);
         make.right.equalTo(self.mas_safeAreaLayoutGuideRight);
-        make.bottom.equalTo(self.dockBlur.mas_top).offset(-SCSpacingXS);
+        make.bottom.equalTo(self.playShadow.mas_top).offset(-SCSpacingMD);
     }];
     [self.table mas_makeConstraints:^(MASConstraintMaker *make) {
         make.edges.equalTo(self.tableContainer);
@@ -299,11 +274,19 @@
     }];
     [self.resume mas_makeConstraints:^(MASConstraintMaker *make) {
         make.centerX.equalTo(self);
-        make.bottom.equalTo(self.dockBlur.mas_top).offset(-SCSpacingSM);
+        make.bottom.equalTo(self.playShadow.mas_top).offset(-SCSpacingSM);
     }];
 }
 
 #pragma mark - Actions
+
+- (void)playPressDown {
+    [SCAnimation animatePressOnView:self.playShadow pressed:YES];
+}
+
+- (void)playPressUp {
+    [SCAnimation animatePressOnView:self.playShadow pressed:NO];
+}
 
 - (void)toggleTranslation {
     [SCAnimation selectionChanged];
@@ -340,15 +323,12 @@
         return;
     }
     [SCAnimation impactLight];
-    NSInteger old = self.current;
     self.follows = YES;
     self.resume.hidden = YES;
     if (self.seekLine) {
         self.seekLine(self.model.lines[path.row].startTime);
     }
-    if (old == self.current) {
-        [self scrollToCurrent];
-    }
+    [self highlight:path.row progress:0.0];
 }
 
 - (void)scrollViewWillBeginDragging:(UIScrollView *)view {
@@ -367,39 +347,28 @@
     }
     [self.table scrollToRowAtIndexPath:[NSIndexPath indexPathForRow:self.current inSection:0]
                       atScrollPosition:UITableViewScrollPositionMiddle
-                              animated:![SCAnimation reduceMotionEnabled] && !self.progress.slider.isTracking &&
-                                       self.window != nil];
+                              animated:![SCAnimation reduceMotionEnabled] && self.window != nil];
 }
 
 - (void)configureCell:(SCLyricsLineCell *)cell row:(NSInteger)row animated:(BOOL)animated {
     SCLyricLine *line = self.model.lines[row];
     SCLyricLineState state = SCLyricLineStatePlain;
+    CGFloat progress = 0.0;
     if (self.model.kind == SCLyricsTimed) {
         if (row == self.current) {
             state = SCLyricLineStateCurrent;
+            progress = self.currentProgress;
         } else if (self.current != NSNotFound && row < self.current) {
             state = SCLyricLineStatePast;
         } else {
             state = SCLyricLineStateUpcoming;
         }
     }
-    [cell configureWithLine:line showTranslation:self.translated state:state animated:animated];
+    [cell configureWithLine:line showTranslation:self.translated state:state progress:progress animated:animated];
 }
 
 - (void)updateTranslationButtonAppearance {
-    UIButtonConfiguration *config = self.translation.configuration;
-    if (self.translated) {
-        config.baseForegroundColor = SCColor.primaryGreen;
-        config.background.backgroundColor = [SCColor.primaryGreen colorWithAlphaComponent:0.16];
-        config.background.strokeColor = [SCColor.primaryGreen colorWithAlphaComponent:0.45];
-        config.background.strokeWidth = 0.75;
-    } else {
-        config.baseForegroundColor = SCColor.textSecondary;
-        config.background.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.08];
-        config.background.strokeColor = SCColor.hairline;
-        config.background.strokeWidth = 0.5;
-    }
-    self.translation.configuration = config;
+    self.translation.tintColor = self.translated ? SCColor.primaryGreen : SCColor.textPrimary;
     self.translation.accessibilityValue = self.translated ? @"On" : @"Off";
 }
 

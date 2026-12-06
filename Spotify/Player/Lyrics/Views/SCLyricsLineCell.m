@@ -1,11 +1,13 @@
 #import "SCLyricsLineCell.h"
+#import "SCKaraokeLyricLabel.h"
 #import "SCMusicStyle.h"
 
 @interface SCLyricsLineCell ()
 
-@property (nonatomic, strong) UILabel *lyricLabel;
+@property (nonatomic, strong) SCKaraokeLyricLabel *lyricLabel;
 @property (nonatomic, strong) UILabel *translationLabel;
 @property (nonatomic, strong) UIStackView *stack;
+@property (nonatomic, assign) SCLyricLineState currentState;
 
 @end
 
@@ -26,8 +28,9 @@
 - (void)configureWithLine:(SCLyricLine *)line
           showTranslation:(BOOL)showTranslation
                     state:(SCLyricLineState)state
+                 progress:(CGFloat)progress
                  animated:(BOOL)animated {
-    self.lyricLabel.text = line.text;
+    self.currentState = state;
     NSString *translation = showTranslation ? line.translatedText : nil;
     self.translationLabel.text = translation;
     self.translationLabel.hidden = translation.length == 0;
@@ -36,33 +39,42 @@
     UIFont *lyricFont = isCurrent ? SCTypography.lyricActive : SCTypography.lyricInactive;
     UIFont *transFont = isCurrent ? [SCTypography scaledFontOfSize:16 weight:UIFontWeightMedium]
                                   : [SCTypography scaledFontOfSize:15 weight:UIFontWeightRegular];
-    CGFloat alpha = 1.0;
+    CGFloat inactiveAlpha = 0.36;
+    CGFloat effectiveProgress = 0.0;
     switch (state) {
         case SCLyricLineStateCurrent:
-            alpha = 1.0;
+            inactiveAlpha = 0.36;
+            effectiveProgress = progress;
             break;
         case SCLyricLineStatePast:
-            alpha = 0.28;
+            inactiveAlpha = 0.30;
+            effectiveProgress = 0.0;
             break;
         case SCLyricLineStateUpcoming:
-            alpha = 0.48;
+            inactiveAlpha = 0.36;
+            effectiveProgress = 0.0;
             break;
         case SCLyricLineStatePlain:
-            alpha = 0.88;
+            inactiveAlpha = 0.86;
+            effectiveProgress = 0.0;
             break;
     }
 
+    UIColor *inactiveColor = [UIColor colorWithWhite:1.0 alpha:inactiveAlpha];
     dispatch_block_t updates = ^{
-        self.lyricLabel.font = lyricFont;
+        [self.lyricLabel setLyricText:line.text
+                                 font:lyricFont
+                        inactiveColor:inactiveColor
+                          activeColor:UIColor.whiteColor
+                             progress:effectiveProgress];
         self.translationLabel.font = transFont;
-        self.lyricLabel.textColor = [UIColor colorWithWhite:1.0 alpha:alpha];
-        self.translationLabel.textColor = [UIColor colorWithWhite:1.0 alpha:(isCurrent ? 0.84 : alpha * 0.82)];
+        self.translationLabel.textColor = [UIColor colorWithWhite:1.0 alpha:(isCurrent ? 0.84 : inactiveAlpha * 0.88)];
         self.lyricLabel.layer.shadowOpacity = isCurrent ? 0.24 : 0.0;
     };
 
     if (animated && self.window && ![SCAnimation reduceMotionEnabled]) {
         [UIView
-            animateWithDuration:0.24
+            animateWithDuration:0.22
                           delay:0
                         options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState
                      animations:updates
@@ -78,13 +90,22 @@
     }
 }
 
+- (void)updateKaraokeProgress:(CGFloat)progress {
+    if (self.currentState == SCLyricLineStateCurrent) {
+        [self.lyricLabel updateKaraokeProgress:progress];
+    }
+}
+
 #pragma mark - UI Setup
 
 - (void)setupUI {
     self.backgroundColor = UIColor.clearColor;
     self.selectionStyle = UITableViewCellSelectionStyleNone;
 
-    self.lyricLabel = [SCTypography labelWithFont:SCTypography.lyricInactive color:SCColor.textPrimary lines:0];
+    self.lyricLabel = [SCKaraokeLyricLabel new];
+    self.lyricLabel.font = SCTypography.lyricInactive;
+    self.lyricLabel.numberOfLines = 0;
+    self.lyricLabel.adjustsFontForContentSizeCategory = YES;
     self.lyricLabel.layer.shadowColor = UIColor.whiteColor.CGColor;
     self.lyricLabel.layer.shadowRadius = 8;
     self.lyricLabel.layer.shadowOffset = CGSizeZero;

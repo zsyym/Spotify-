@@ -1,6 +1,66 @@
 #import "SCPlayerView.h"
 #import "SCArtworkImageView.h"
+#import "SCKaraokeLyricLabel.h"
 #import "SCPlayerStyle.h"
+
+@interface SCPlayerInlineLyricRow : UIControl
+
+@property (nonatomic, strong, readonly) SCKaraokeLyricLabel *label;
+@property (nonatomic, assign) NSTimeInterval startTime;
+@property (nonatomic, assign) BOOL currentLine;
+@property (nonatomic, assign) BOOL seekable;
+
+@end
+
+@implementation SCPlayerInlineLyricRow
+
+#pragma mark - Lifecycle
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    if (!(self = [super initWithFrame:frame])) {
+        return nil;
+    }
+    [self setupUI];
+    [self setupConstraints];
+    return self;
+}
+
+#pragma mark - UI Setup
+
+- (void)setupUI {
+    self.backgroundColor = UIColor.clearColor;
+    self.isAccessibilityElement = YES;
+    self.accessibilityTraits = UIAccessibilityTraitButton;
+
+    _label = [SCKaraokeLyricLabel new];
+    _label.numberOfLines = 1;
+    _label.lineBreakMode = NSLineBreakByTruncatingTail;
+    _label.userInteractionEnabled = NO;
+    _label.layer.shadowColor = UIColor.whiteColor.CGColor;
+    _label.layer.shadowRadius = 6.0;
+    _label.layer.shadowOffset = CGSizeZero;
+    _label.layer.shadowOpacity = 0.0;
+    [self addSubview:_label];
+}
+
+#pragma mark - Constraints
+
+- (void)setupConstraints {
+    [self.label mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.top.equalTo(self).offset(2);
+        make.bottom.equalTo(self).offset(-2);
+        make.leading.trailing.equalTo(self);
+    }];
+}
+
+#pragma mark - Public Methods
+
+- (void)setHighlighted:(BOOL)highlighted {
+    [super setHighlighted:highlighted];
+    self.alpha = highlighted ? 0.65 : 1.0;
+}
+
+@end
 
 @interface SCPlayerView ()
 
@@ -13,8 +73,11 @@
 @property (nonatomic, strong) SCArtworkImageView *artwork;
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, strong) UILabel *artistLabel;
-@property (nonatomic, strong) UILabel *lyricPreviewLabel;
-@property (nonatomic, strong) UIImageView *lyricChevron;
+@property (nonatomic, strong) UIView *lyricPreviewContainer;
+@property (nonatomic, strong) UIStackView *lyricPreviewStack;
+@property (nonatomic, strong) MASConstraint *lyricContainerHeightConstraint;
+@property (nonatomic, copy) NSArray<SCPlayerInlineLyricRow *> *lyricRows;
+@property (nonatomic, weak, nullable) SCPlayerInlineLyricRow *activeLyricRow;
 @property (nonatomic, copy) NSString *currentTrackID;
 @property (nonatomic, assign) BOOL lastPlaying;
 @property (nonatomic, assign) BOOL hasRenderedPlayback;
@@ -46,6 +109,14 @@
     self.artworkShadow.layer.shadowPath =
         [UIBezierPath bezierPathWithRoundedRect:self.artworkShadow.bounds cornerRadius:SCCornerRadiusXL].CGPath;
     [CATransaction commit];
+}
+
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    if (![previousTraitCollection.preferredContentSizeCategory
+            isEqualToString:self.traitCollection.preferredContentSizeCategory]) {
+        [self.lyricContainerHeightConstraint setOffset:[self reservedLyricPreviewHeight]];
+    }
 }
 
 #pragma mark - Public Methods
@@ -101,21 +172,81 @@
     [self.progressView renderAudioQuality:resource];
 }
 
-- (void)renderLyricPreview:(NSString *)text active:(BOOL)active {
-    NSString *display = text.length ? text : @"Lyrics unavailable";
-    UIColor *targetColor = active ? [UIColor colorWithWhite:1.0 alpha:0.90] : [UIColor colorWithWhite:1.0 alpha:0.42];
-    if ([self.lyricPreviewLabel.text isEqualToString:display] &&
-        [self.lyricPreviewLabel.textColor isEqual:targetColor]) {
+- (void)renderLyricLines:(NSArray<SCLyricLine *> *)lines
+             activeIndex:(NSInteger)activeIndex
+                   timed:(BOOL)timed
+                progress:(CGFloat)progress
+              statusText:(nullable NSString *)statusText {
+    UIFont *activeFont = [SCTypography scaledFontOfSize:16 weight:UIFontWeightBold];
+    UIFont *inactiveFont = [SCTypography scaledFontOfSize:14 weight:UIFontWeightMedium];
+    UIColor *grayColor = [UIColor colorWithWhite:1.0 alpha:0.38];
+    self.activeLyricRow = nil;
+
+    if (lines.count == 0) {
+        NSString *fallback = statusText.length ? statusText : @"暂无歌词";
+        for (NSUInteger i = 0; i < self.lyricRows.count; i++) {
+            SCPlayerInlineLyricRow *row = self.lyricRows[i];
+            row.hidden = (i > 0);
+            row.currentLine = NO;
+            row.seekable = NO;
+            row.startTime = 0;
+            row.label.numberOfLines = 1;
+            row.label.layer.shadowOpacity = 0.0;
+            if (i == 0) {
+                [row.label setLyricText:fallback
+                                   font:inactiveFont
+                          inactiveColor:grayColor
+                            activeColor:UIColor.whiteColor
+                               progress:0.0];
+                row.accessibilityLabel = fallback;
+            }
+        }
         return;
     }
-    [SCAnimation crossDissolveView:self.lyricPreviewLabel
-                          duration:0.20
-                           updates:^{
-                               self.lyricPreviewLabel.text = display;
-                               self.lyricPreviewLabel.textColor = targetColor;
-                           }];
-    self.lyricChevron.tintColor = active ? [UIColor colorWithWhite:1.0 alpha:0.55] : SCColor.textMuted;
-    self.lyricPreviewButton.accessibilityLabel = [NSString stringWithFormat:@"Lyrics: %@", display];
+
+    NSInteger count = (NSInteger)lines.count;
+    NSInteger startIndex = 0;
+    if (timed && activeIndex != NSNotFound) {
+        if (activeIndex <= 0) {
+            startIndex = 0;
+        } else if (activeIndex >= count - 1 && count >= 3) {
+            startIndex = count - 3;
+        } else {
+            startIndex = activeIndex - 1;
+        }
+    }
+
+    for (NSInteger slot = 0; slot < (NSInteger)self.lyricRows.count; slot++) {
+        SCPlayerInlineLyricRow *row = self.lyricRows[slot];
+        NSInteger lineIndex = startIndex + slot;
+        if (lineIndex >= count) {
+            row.hidden = YES;
+            row.currentLine = NO;
+            row.seekable = NO;
+            continue;
+        }
+        SCLyricLine *line = lines[lineIndex];
+        BOOL isCurrent = timed && activeIndex != NSNotFound && lineIndex == activeIndex;
+        row.hidden = NO;
+        row.startTime = line.startTime;
+        row.currentLine = isCurrent;
+        row.seekable = timed;
+        row.label.numberOfLines = isCurrent ? 2 : 1;
+        row.label.layer.shadowOpacity = isCurrent ? 0.22 : 0.0;
+        [row.label setLyricText:line.text
+                           font:(isCurrent ? activeFont : inactiveFont)inactiveColor:grayColor
+                    activeColor:UIColor.whiteColor
+                       progress:(isCurrent ? progress : 0.0)];
+        row.accessibilityLabel = line.text;
+        row.accessibilityHint = (timed && !isCurrent) ? @"跳转到该句歌词" : @"打开完整歌词";
+        if (isCurrent) {
+            self.activeLyricRow = row;
+        }
+    }
+}
+
+- (void)updateInlineLyricProgress:(CGFloat)progress {
+    [self.activeLyricRow.label updateKaraokeProgress:progress];
 }
 
 #pragma mark - UI Setup
@@ -184,34 +315,23 @@
                                          tintColor:SCColor.textPrimary
                                 accessibilityLabel:@"Save track"];
 
-    _lyricPreviewButton = [UIControl new];
-    _lyricPreviewButton.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
-    _lyricPreviewButton.layer.cornerRadius = SCCornerRadiusMD;
-    _lyricPreviewButton.layer.borderWidth = 0.5;
-    _lyricPreviewButton.layer.borderColor = SCColor.hairline.CGColor;
-    _lyricPreviewButton.isAccessibilityElement = YES;
-    _lyricPreviewButton.accessibilityTraits = UIAccessibilityTraitButton;
-    _lyricPreviewButton.accessibilityHint = @"Opens full-screen synced lyrics";
-    [_lyricPreviewButton addTarget:self action:@selector(lyricPressDown) forControlEvents:UIControlEventTouchDown];
-    [_lyricPreviewButton
-               addTarget:self
-                  action:@selector(lyricPressUp)
-        forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
+    NSMutableArray<SCPlayerInlineLyricRow *> *rows = [NSMutableArray arrayWithCapacity:3];
+    for (NSInteger i = 0; i < 3; i++) {
+        SCPlayerInlineLyricRow *row = [SCPlayerInlineLyricRow new];
+        [row addTarget:self action:@selector(handleInlineLyricTap:) forControlEvents:UIControlEventTouchUpInside];
+        [rows addObject:row];
+    }
+    self.lyricRows = rows;
+    self.lyricPreviewContainer = [UIView new];
+    self.lyricPreviewContainer.backgroundColor = UIColor.clearColor;
+    self.lyricPreviewContainer.clipsToBounds = YES;
 
-    self.lyricPreviewLabel = [SCTypography labelWithFont:[SCTypography scaledFontOfSize:14 weight:UIFontWeightMedium]
-                                                   color:[UIColor colorWithWhite:1.0 alpha:0.42]
-                                                   lines:1];
-    self.lyricPreviewLabel.text = @"Loading lyrics…";
-    self.lyricPreviewLabel.userInteractionEnabled = NO;
-
-    self.lyricChevron = [[UIImageView alloc] initWithImage:[SCIcon symbolNamed:@"chevron.right"
-                                                                     pointSize:11
-                                                                        weight:UIImageSymbolWeightSemibold]];
-    self.lyricChevron.tintColor = SCColor.textMuted;
-    self.lyricChevron.contentMode = UIViewContentModeScaleAspectFit;
-    self.lyricChevron.userInteractionEnabled = NO;
-    [_lyricPreviewButton addSubview:self.lyricPreviewLabel];
-    [_lyricPreviewButton addSubview:self.lyricChevron];
+    self.lyricPreviewStack = [[UIStackView alloc] initWithArrangedSubviews:rows];
+    self.lyricPreviewStack.axis = UILayoutConstraintAxisVertical;
+    self.lyricPreviewStack.spacing = 4;
+    self.lyricPreviewStack.backgroundColor = UIColor.clearColor;
+    [self.lyricPreviewContainer addSubview:self.lyricPreviewStack];
+    [self renderLyricLines:@[] activeIndex:NSNotFound timed:NO progress:0.0 statusText:@"正在加载歌词…"];
 
     _progressView = [SCPlayerProgressView new];
     _controlsView = [SCPlayerControlsView new];
@@ -241,7 +361,7 @@
              self.titleLabel,
              self.artistLabel,
              self.favoriteButton,
-             self.lyricPreviewButton,
+             self.lyricPreviewContainer,
              self.progressView,
              self.controlsView,
              self.deviceButton,
@@ -296,10 +416,10 @@
         make.width.equalTo(SCGuideAttribute(self.scrollView.frameLayoutGuide, NSLayoutAttributeWidth));
     }];
     [self.artworkShadow mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.top.equalTo(self.body).offset(SCSpacingMD);
+        make.top.equalTo(self.body).offset(SCSpacingSM);
         make.centerX.equalTo(self.body);
         make.width.lessThanOrEqualTo(self.body.mas_width).offset(-48);
-        make.width.lessThanOrEqualTo(self.scrollView.mas_height).multipliedBy(0.46);
+        make.width.lessThanOrEqualTo(self.scrollView.mas_height).multipliedBy(0.41);
         make.width.mas_equalTo(420).priorityHigh();
         make.height.equalTo(self.artworkShadow.mas_width);
     }];
@@ -314,32 +434,28 @@
     [self.titleLabel mas_makeConstraints:^(MASConstraintMaker *make) {
         make.leading.equalTo(self.body).offset(SCSpacingXL);
         make.trailing.equalTo(self.favoriteButton.mas_leading).offset(-SCSpacingXS);
-        make.top.equalTo(self.artworkShadow.mas_bottom).offset(SCSpacingXL);
+        make.top.equalTo(self.artworkShadow.mas_bottom).offset(SCSpacingLG);
     }];
     [self.artistLabel mas_makeConstraints:^(MASConstraintMaker *make) {
         make.leading.trailing.equalTo(self.titleLabel);
         make.top.equalTo(self.titleLabel.mas_bottom).offset(4);
     }];
-    [self.lyricPreviewButton mas_makeConstraints:^(MASConstraintMaker *make) {
+    [self.lyricPreviewContainer mas_makeConstraints:^(MASConstraintMaker *make) {
         make.leading.equalTo(self.body).offset(SCSpacingXL);
         make.trailing.equalTo(self.body).offset(-SCSpacingXL);
         make.top.equalTo(self.artistLabel.mas_bottom).offset(SCSpacingSM);
-        make.height.mas_equalTo(36);
+        self.lyricContainerHeightConstraint = make.height.mas_equalTo([self reservedLyricPreviewHeight]);
     }];
-    [self.lyricChevron mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.trailing.equalTo(self.lyricPreviewButton).offset(-SCSpacingSM);
-        make.centerY.equalTo(self.lyricPreviewButton);
-        make.size.mas_equalTo(CGSizeMake(10, 14));
-    }];
-    [self.lyricPreviewLabel mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.leading.equalTo(self.lyricPreviewButton).offset(SCSpacingSM);
-        make.trailing.equalTo(self.lyricChevron.mas_leading).offset(-SCSpacingXS);
-        make.centerY.equalTo(self.lyricPreviewButton);
+    [self.lyricPreviewStack mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.leading.trailing.equalTo(self.lyricPreviewContainer);
+        make.centerY.equalTo(self.lyricPreviewContainer);
+        make.top.greaterThanOrEqualTo(self.lyricPreviewContainer);
+        make.bottom.lessThanOrEqualTo(self.lyricPreviewContainer);
     }];
     [self.progressView mas_makeConstraints:^(MASConstraintMaker *make) {
         make.leading.equalTo(self.body).offset(SCSpacingXL);
         make.trailing.equalTo(self.body).offset(-SCSpacingXL);
-        make.top.equalTo(self.lyricPreviewButton.mas_bottom).offset(SCSpacingSM);
+        make.top.equalTo(self.lyricPreviewContainer.mas_bottom).offset(SCSpacingSM);
     }];
     [self.controlsView mas_makeConstraints:^(MASConstraintMaker *make) {
         make.leading.trailing.equalTo(self.progressView);
@@ -348,8 +464,8 @@
     }];
     [self.deviceButton mas_makeConstraints:^(MASConstraintMaker *make) {
         make.leading.equalTo(self.controlsView);
-        make.top.greaterThanOrEqualTo(self.controlsView.mas_bottom).offset(SCSpacingMD);
-        make.top.equalTo(self.controlsView.mas_bottom).offset(SCSpacingLG).priority(100);
+        make.top.greaterThanOrEqualTo(self.controlsView.mas_bottom).offset(SCSpacingSM);
+        make.top.equalTo(self.controlsView.mas_bottom).offset(SCSpacingMD).priority(100);
         make.size.mas_equalTo(CGSizeMake(44, 44));
         make.bottom.equalTo(self.body).offset(-SCSpacingSM);
     }];
@@ -367,17 +483,27 @@
 
 #pragma mark - Actions
 
-- (void)lyricPressDown {
-    self.lyricPreviewButton.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.12];
-    [SCAnimation animatePressOnView:self.lyricPreviewButton pressed:YES];
-}
-
-- (void)lyricPressUp {
-    self.lyricPreviewButton.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
-    [SCAnimation animatePressOnView:self.lyricPreviewButton pressed:NO];
+- (void)handleInlineLyricTap:(SCPlayerInlineLyricRow *)row {
+    [SCAnimation impactLight];
+    if (row.seekable && !row.currentLine) {
+        if (self.seekLyricAction) {
+            self.seekLyricAction(row.startTime);
+        }
+        return;
+    }
+    if (self.openLyricsAction) {
+        self.openLyricsAction();
+    }
 }
 
 #pragma mark - Private Methods
+
+- (CGFloat)reservedLyricPreviewHeight {
+    UIFont *activeFont = [SCTypography scaledFontOfSize:16 weight:UIFontWeightBold];
+    UIFont *inactiveFont = [SCTypography scaledFontOfSize:14 weight:UIFontWeightMedium];
+    // Reserve stable space for 1 single inactive line + 1 up-to-two-line active line + 1 single inactive line.
+    return ceil(activeFont.lineHeight * 2.0 + inactiveFont.lineHeight * 2.0 + 20.0);
+}
 
 - (void)updateArtworkPlayingScale:(BOOL)playing animated:(BOOL)animated {
     CGAffineTransform target = playing ? CGAffineTransformIdentity : CGAffineTransformMakeScale(0.94, 0.94);

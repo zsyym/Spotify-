@@ -109,6 +109,7 @@
 		CFB1A666D1C337AACE2612BB /* SCLibraryView.m in Sources */ = {isa = PBXBuildFile; fileRef = CCE87CD2BB6266A32B61DB54 /* SCLibraryView.m */; };
 		D1A4B2012026112900000003 /* SCScrubberView.m in Sources */ = {isa = PBXBuildFile; fileRef = D1A4B2012026112900000002 /* SCScrubberView.m */; };
 		D1A4B2012026112900000006 /* SCLyricsLineCell.m in Sources */ = {isa = PBXBuildFile; fileRef = D1A4B2012026112900000005 /* SCLyricsLineCell.m */; };
+		E1A4B201C3D44E5F90020008 /* SCKaraokeLyricLabel.m in Sources */ = {isa = PBXBuildFile; fileRef = E1A4B201C3D44E5F90010008 /* SCKaraokeLyricLabel.m */; };
 		D8964F80E56EF1C46DCD5C6E /* SCHomeSectionHeaderView.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D1BC337BB71C657F604CB01 /* SCHomeSectionHeaderView.m */; };
 		D904BEFCEBB4972E8B64E67F /* SCSearchView.m in Sources */ = {isa = PBXBuildFile; fileRef = 46F98AF39D8240BCBBF56E7D /* SCSearchView.m */; };
 		DBF79A73E573C0FBE70AB822 /* ViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = F83B32D00D09A0C015506EB6 /* ViewController.m */; };
@@ -310,6 +311,8 @@
 		D1A4B2012026112900000002 /* SCScrubberView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCScrubberView.m; sourceTree = "<group>"; };
 		D1A4B2012026112900000004 /* SCLyricsLineCell.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCLyricsLineCell.h; sourceTree = "<group>"; };
 		D1A4B2012026112900000005 /* SCLyricsLineCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCLyricsLineCell.m; sourceTree = "<group>"; };
+		E1A4B201C3D44E5F90010007 /* SCKaraokeLyricLabel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCKaraokeLyricLabel.h; sourceTree = "<group>"; };
+		E1A4B201C3D44E5F90010008 /* SCKaraokeLyricLabel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCKaraokeLyricLabel.m; sourceTree = "<group>"; };
 		D2CA11AD5DB241592858CEF5 /* SCMainTabBarController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCMainTabBarController.m; sourceTree = "<group>"; };
 		D385A070A8C7279C2EBBE0F2 /* SCHomeShortcutCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCHomeShortcutCell.m; sourceTree = "<group>"; };
 		D3A5593549F3C9D0790E8535 /* SCMiniPlayerView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCMiniPlayerView.m; sourceTree = "<group>"; };
@@ -676,6 +679,8 @@
 				6763A60329294752AF2D0C6D /* SCLyricsView.m */,
 				D1A4B2012026112900000004 /* SCLyricsLineCell.h */,
 				D1A4B2012026112900000005 /* SCLyricsLineCell.m */,
+				E1A4B201C3D44E5F90010007 /* SCKaraokeLyricLabel.h */,
+				E1A4B201C3D44E5F90010008 /* SCKaraokeLyricLabel.m */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -1278,6 +1283,7 @@
 				1C1A6D66C5EC9EA820076E08 /* SCMainTabBarController.m in Sources */,
 				E835887FB58F4519A8E2D231 /* SCLyricsView.m in Sources */,
 				D1A4B2012026112900000006 /* SCLyricsLineCell.m in Sources */,
+				E1A4B201C3D44E5F90020008 /* SCKaraokeLyricLabel.m in Sources */,
 				D1A4B2012026112900000003 /* SCScrubberView.m in Sources */,
 				F7069D768A34442197EB60A6 /* SCLyricsViewController.m in Sources */,
 				C7DC371680CA4DC198C1CF6E /* SCLyricsTimeline.m in Sources */,

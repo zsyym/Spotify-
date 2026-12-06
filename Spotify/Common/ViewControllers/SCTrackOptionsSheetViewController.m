@@ -307,18 +307,56 @@ typedef NS_ENUM(NSInteger, SCTrackSheetActionKind) {
         case SCTrackSheetActionOpenAlbum: {
             SCAlbum *album = [self resolvedAlbum];
             if (album && presenter) {
-                [SCMusicNavigation openItem:album from:presenter];
+                [self navigateToItem:album from:presenter];
             }
             break;
         }
         case SCTrackSheetActionOpenArtist: {
             SCArtist *artist = [self resolvedArtist];
             if (artist && presenter) {
-                [SCMusicNavigation openItem:artist from:presenter];
+                [self navigateToItem:artist from:presenter];
             }
             break;
         }
     }
+}
+
+- (void)navigateToItem:(id<SCMusicItem>)item from:(UIViewController *)presenter {
+    if (presenter.navigationController) {
+        [SCMusicNavigation openItem:item from:presenter];
+        return;
+    }
+    UIViewController *root = presenter.presentingViewController;
+    UINavigationController *navigation = [self activeNavigationControllerFrom:root];
+    if (!navigation) {
+        return;
+    }
+    [presenter dismissViewControllerAnimated:![SCAnimation reduceMotionEnabled]
+                                  completion:^{
+                                      UIViewController *top = navigation.topViewController;
+                                      if (top) {
+                                          [SCMusicNavigation openItem:item from:top];
+                                      }
+                                  }];
+}
+
+- (nullable UINavigationController *)activeNavigationControllerFrom:(nullable UIViewController *)controller {
+    if (!controller) {
+        return nil;
+    }
+    if ([controller isKindOfClass:UINavigationController.class]) {
+        return (UINavigationController *)controller;
+    }
+    if ([controller isKindOfClass:UITabBarController.class]) {
+        return [self activeNavigationControllerFrom:((UITabBarController *)controller).selectedViewController];
+    }
+    for (UIViewController *child in controller.childViewControllers) {
+        UINavigationController *found = [self activeNavigationControllerFrom:child];
+        if (found) {
+            return found;
+        }
+    }
+    return nil;
 }
 
 - (void)showPlaylistPickerForTrack:(SCTrack *)track from:(UIViewController *)presenter {

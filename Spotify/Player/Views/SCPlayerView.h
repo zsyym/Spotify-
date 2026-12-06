@@ -1,4 +1,5 @@
 #import <UIKit/UIKit.h>
+#import "SCLyricsModel.h"
 #import "SCPlaybackResource.h"
 #import "SCPlaybackSnapshot.h"
 #import "SCPlayerControlsView.h"
@@ -10,17 +11,23 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, strong, readonly) UIButton *closeButton;
 @property (nonatomic, strong, readonly) UIButton *favoriteButton;
-@property (nonatomic, strong, readonly) UIControl *lyricPreviewButton;
 @property (nonatomic, strong, readonly) UIButton *deviceButton;
 @property (nonatomic, strong, readonly) UIButton *shareButton;
 @property (nonatomic, strong, readonly) UIButton *moreButton;
 @property (nonatomic, strong, readonly) UIButton *queueButton;
 @property (nonatomic, strong, readonly) SCPlayerProgressView *progressView;
 @property (nonatomic, strong, readonly) SCPlayerControlsView *controlsView;
+@property (nonatomic, copy, nullable) void (^openLyricsAction)(void);
+@property (nonatomic, copy, nullable) void (^seekLyricAction)(NSTimeInterval startTime);
 
 - (void)render:(SCPlaybackSnapshot *)state;
 - (void)renderAudioQuality:(SCPlaybackSnapshot *)resource;
-- (void)renderLyricPreview:(nullable NSString *)text active:(BOOL)active;
+- (void)renderLyricLines:(NSArray<SCLyricLine *> *)lines
+             activeIndex:(NSInteger)activeIndex
+                   timed:(BOOL)timed
+                progress:(CGFloat)progress
+              statusText:(nullable NSString *)statusText;
+- (void)updateInlineLyricProgress:(CGFloat)progress;
 
 @end
 

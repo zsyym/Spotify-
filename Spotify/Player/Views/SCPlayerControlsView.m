@@ -1,12 +1,11 @@
 #import "SCPlayerControlsView.h"
-#import "SCPlayerStyle.h"
 #import "SCPlaybackQueueManager.h"
+#import "SCPlayerStyle.h"
 
 @interface SCPlayerControlsView ()
 
 @property (nonatomic, strong) UIView *playShadow;
-@property (nonatomic, strong) UIView *shuffleDot;
-@property (nonatomic, strong) UIView *repeatDot;
+@property (nonatomic, strong) UIView *modeDot;
 
 @end
 
@@ -37,19 +36,22 @@
                   onButton:self.playButton
         accessibilityLabel:(state.wantsPlayback ? @"Pause" : @"Play")animated:YES];
 
-    BOOL shuffleActive = state.queueSnapshot.shuffleEnabled;
-    BOOL repeatActive = state.queueSnapshot.repeatMode != SCRepeatModeOff;
-    self.shuffleButton.tintColor = shuffleActive ? SCColor.primaryGreen : SCColor.textSecondary;
-    self.shuffleDot.hidden = !shuffleActive;
-    self.shuffleButton.accessibilityValue = shuffleActive ? @"On" : @"Off";
-
-    self.repeatButton.tintColor = repeatActive ? SCColor.primaryGreen : SCColor.textSecondary;
-    self.repeatDot.hidden = !repeatActive;
-    [SCIcon setSymbol:(state.queueSnapshot.repeatMode == SCRepeatModeOne ? @"repeat.1" : @"repeat")
-                  onButton:self.repeatButton
-        accessibilityLabel:@"Repeat"
-                  animated:YES];
-    self.repeatButton.accessibilityValue = @[ @"Off", @"Queue", @"One" ][state.queueSnapshot.repeatMode];
+    NSString *modeSymbol = @"repeat";
+    NSString *modeLabel = @"顺序播放";
+    BOOL modeHighlighted = NO;
+    if (state.queueSnapshot.repeatMode == SCRepeatModeOne) {
+        modeSymbol = @"repeat.1";
+        modeLabel = @"单曲循环";
+        modeHighlighted = YES;
+    } else if (state.queueSnapshot.shuffleEnabled) {
+        modeSymbol = @"shuffle";
+        modeLabel = @"随机播放";
+        modeHighlighted = YES;
+    }
+    [SCIcon setSymbol:modeSymbol onButton:self.modeButton accessibilityLabel:modeLabel animated:YES];
+    self.modeButton.tintColor = modeHighlighted ? SCColor.primaryGreen : SCColor.textSecondary;
+    self.modeButton.accessibilityValue = modeLabel;
+    self.modeDot.hidden = !modeHighlighted;
 
     BOOL canPrevious = state.track && (state.queueSnapshot.canGoBack || state.progress > 3);
     BOOL canNext = state.track &&
@@ -64,11 +66,11 @@
 #pragma mark - UI Setup
 
 - (void)setupUI {
-    _shuffleButton = [SCIcon iconButtonWithSymbol:@"shuffle"
-                                        pointSize:19
-                                           weight:UIImageSymbolWeightMedium
-                                        tintColor:SCColor.textSecondary
-                               accessibilityLabel:@"Shuffle"];
+    _modeButton = [SCIcon iconButtonWithSymbol:@"repeat"
+                                     pointSize:19
+                                        weight:UIImageSymbolWeightMedium
+                                     tintColor:SCColor.textSecondary
+                            accessibilityLabel:@"顺序播放"];
     _previousButton = [SCIcon iconButtonWithSymbol:@"backward.end.fill"
                                          pointSize:26
                                             weight:UIImageSymbolWeightSemibold
@@ -79,11 +81,11 @@
                                         weight:UIImageSymbolWeightSemibold
                                      tintColor:SCColor.textPrimary
                             accessibilityLabel:@"Next track"];
-    _repeatButton = [SCIcon iconButtonWithSymbol:@"repeat"
+    _lyricsButton = [SCIcon iconButtonWithSymbol:@"quote.bubble"
                                        pointSize:19
                                           weight:UIImageSymbolWeightMedium
                                        tintColor:SCColor.textSecondary
-                              accessibilityLabel:@"Repeat"];
+                              accessibilityLabel:@"Lyrics"];
 
     self.playShadow = [UIView new];
     self.playShadow.layer.shadowColor = UIColor.blackColor.CGColor;
@@ -100,24 +102,22 @@
     self.playButton.layer.cornerRadius = 34;
     [self.playShadow addSubview:self.playButton];
 
-    self.shuffleDot = [self activeIndicatorDot];
-    self.repeatDot = [self activeIndicatorDot];
+    self.modeDot = [self activeIndicatorDot];
 
     for (UIButton *button in
-         @[ self.shuffleButton, self.previousButton, self.playButton, self.nextButton, self.repeatButton ]) {
+         @[ self.modeButton, self.previousButton, self.playButton, self.nextButton, self.lyricsButton ]) {
         [button addTarget:self action:@selector(pressDown:) forControlEvents:UIControlEventTouchDown];
         [button addTarget:self
                       action:@selector(pressUp:)
             forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
     }
 
-    [self addSubview:self.shuffleButton];
-    [self addSubview:self.shuffleDot];
+    [self addSubview:self.modeButton];
+    [self addSubview:self.modeDot];
     [self addSubview:self.previousButton];
     [self addSubview:self.playShadow];
     [self addSubview:self.nextButton];
-    [self addSubview:self.repeatButton];
-    [self addSubview:self.repeatDot];
+    [self addSubview:self.lyricsButton];
 }
 
 #pragma mark - Constraints
@@ -140,24 +140,19 @@
         make.centerY.equalTo(self);
         make.size.mas_equalTo(CGSizeMake(48, 48));
     }];
-    [self.shuffleButton mas_makeConstraints:^(MASConstraintMaker *make) {
+    [self.modeButton mas_makeConstraints:^(MASConstraintMaker *make) {
         make.leading.equalTo(self);
         make.centerY.equalTo(self);
         make.size.mas_equalTo(CGSizeMake(44, 44));
     }];
-    [self.repeatButton mas_makeConstraints:^(MASConstraintMaker *make) {
+    [self.lyricsButton mas_makeConstraints:^(MASConstraintMaker *make) {
         make.trailing.equalTo(self);
         make.centerY.equalTo(self);
         make.size.mas_equalTo(CGSizeMake(44, 44));
     }];
-    [self.shuffleDot mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.centerX.equalTo(self.shuffleButton);
-        make.top.equalTo(self.shuffleButton.mas_bottom).offset(-6);
-        make.size.mas_equalTo(CGSizeMake(4, 4));
-    }];
-    [self.repeatDot mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.centerX.equalTo(self.repeatButton);
-        make.top.equalTo(self.repeatButton.mas_bottom).offset(-6);
+    [self.modeDot mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.centerX.equalTo(self.modeButton);
+        make.top.equalTo(self.modeButton.mas_bottom).offset(-6);
         make.size.mas_equalTo(CGSizeMake(4, 4));
     }];
 }
