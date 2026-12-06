@@ -153,6 +153,8 @@
 }
 
 - (void)playbackChanged:(NSNotification *)notification {
+    if (!self.viewIfLoaded.window)
+        return;
     [self refreshPlaybackHighlight];
 }
 

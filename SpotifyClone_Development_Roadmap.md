@@ -132,6 +132,7 @@ Task 7.5 真机调试补充：已实现 SDK 条件地址、忽略的 Local.xccon
 | Task 11.5 · 封面图片迁移 | SDWebImage 5.21.7、按尺寸降采样、独立缓存与存储统计已接入。模拟器缓存和播放链路通过，远端首页推荐接口超时，真机视觉与性能待验。[实现、测试与面试复盘](docs/learning/11.5-SDWebImage-Architecture.md) |
 | Task 12 · 播放队列管理 | 2026-12-02 已开发并完成本地自动化验证：独立 UUID 条目队列、Fisher-Yates 周期、随机×循环组合、历史/优先 FIFO、编辑、JSON 保存与暂停恢复。52 项 XCTest、原 Music 回归、UIKit 编辑检查、SDWebImage cold/warm、本地 WAV AVPlayer 通过；模拟器 Debug 与 iPhoneOS Release 未签名构建通过。远端音频前置校验失败且本地 API 探测超时，实体机与完整手势/联网入口待验；未自动跳过坏歌，历史前进分支期间暂禁拖动。详见[开发验收报告](docs/qa/Task-12-Playback-Queue.md)及[算法学习、15 图与 35 题](docs/learning/12-Playback-Queue-and-Shuffle-Algorithm.md)。 |
 | Task 12.5 · 全项目真实数据接入与 Mock 清理 | 2026-12-02 已完成代码及本地自动化验证：首页多接口、四类搜索/热搜建议、真实专辑/歌手/歌单、真实本地收藏历史、歌词与中性封面；Mock目录/LRC隔离到Tests。35项真实数据、52项队列、3项歌词XCTest及原Music、模拟器在线UIKit/真实AVPlayer、封面冷暖缓存通过；Simulator Debug/iPhoneOS Release未签名构建通过。实体机、手势与视觉待验；旧无类型收藏保留但不盲目迁移。未开发Task13，未自动提交/push。见[中文开发报告](docs/qa/Task-12.5-Real-Data-Integration.md)、[实测证据](docs/qa/Task-12.5-Validation.txt)和[架构图与24题](docs/learning/12.5-Real-Data-Integration.md)。 |
+| Task 13 · 全局播放器联动与界面状态同步 | 2026-12-06 已实现：快照订阅与差异、真实缓冲与seek交互、多页面/队列模式同步、共享封面与百分比交互关闭。新增20项同步及原35/52/3项XCTest、UIKit、在线API/真实音频、Simulator Debug和iPhoneOS Release未签名构建通过；实际跨Tab、暂停/seek、正常打开关闭通过。完整下滑手势矩阵、真机与Memory Graph待验。见[开发报告](docs/qa/Task-13-Global-Player-Synchronization.md)、[验证记录](docs/qa/Task-13-Validation.txt)、[17图与40题](docs/learning/13-Global-Player-Synchronization.md)。未开发Task14/15，未提交或push。 |
 
 | 后续编号 | 缓存与性能工作的范围 |
 |---|---|

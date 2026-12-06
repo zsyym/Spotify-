@@ -50,4 +50,11 @@ FOUNDATION_EXPORT NSNotificationName const SCPlaybackProgressDidChange;
 - (void)toggleFavorite;
 @end
 
+// 只在主线程创建/取消；先注册再立即交付当前快照。调用方持有 token，回调弱引用页面。
+@interface SCPlaybackObservation : NSObject
+- (instancetype)initWithManager:(SCPlaybackManager *)manager
+                        handler:(void (^)(SCPlaybackSnapshot *state, SCPlaybackChanges changes))handler;
+- (void)invalidate;
+@end
+
 NS_ASSUME_NONNULL_END

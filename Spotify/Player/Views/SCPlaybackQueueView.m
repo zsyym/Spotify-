@@ -44,6 +44,9 @@
     self.emptyLabel.textAlignment = NSTextAlignmentCenter;
     [self addSubview:self.clearButton];
     [self addSubview:self.emptyLabel];
+    _modeLabel = [SCTypography labelWithFont:SCTypography.caption color:SCColor.textSecondary lines:1];
+    self.modeLabel.textAlignment = NSTextAlignmentRight;
+    [self addSubview:self.modeLabel];
     self.divider = [UIView new];
     self.divider.backgroundColor = SCColor.hairline;
 
@@ -69,6 +72,11 @@
         make.top.equalTo(self.closeButton.mas_bottom).offset(8);
         make.leading.equalTo(self).offset(SCSpacingLG);
         make.height.mas_equalTo(36);
+    }];
+    [self.modeLabel mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.centerY.equalTo(self.clearButton);
+        make.leading.greaterThanOrEqualTo(self.clearButton.mas_trailing).offset(SCSpacingXS);
+        make.right.equalTo(self.mas_safeAreaLayoutGuideRight).offset(-SCSpacingLG);
     }];
     [self.emptyLabel mas_makeConstraints:^(MASConstraintMaker *make) {
         make.center.equalTo(self);

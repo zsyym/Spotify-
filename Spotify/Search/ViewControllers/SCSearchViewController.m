@@ -127,6 +127,8 @@ typedef NS_ENUM(NSUInteger, SCSearchState) {
 }
 
 - (void)playbackChanged:(NSNotification *)notification {
+    if (!self.viewIfLoaded.window)
+        return;
     [self refreshVisibleResultStates];
 }
 

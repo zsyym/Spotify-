@@ -2,6 +2,7 @@
 #import "SCHomeViewController.h"
 #import "SCHomeSectionModel.h"
 #import "SCHomeView.h"
+#import "SCHomeThreeRowColumnCell.h"
 #import "SCPlaylistHeaderView.h"
 #import "SCSearchViewController.h"
 #import "SCSearchDataProvider.h"
@@ -258,8 +259,19 @@ int main(void) {
             SCHomeSectionModel *section = sections[i];
             if (section.kind == SCHomeSectionKindTracks && section.items.count &&
                 ![section.title isEqual:@"Recently Played"]) {
-                [(id<UICollectionViewDelegate>)home collectionView:((SCHomeView *)home.view).collectionView
-                                          didSelectItemAtIndexPath:[NSIndexPath indexPathForItem:0 inSection:i]];
+                // 让 UICollectionView 自己请求并管理 cell，不能在数据源回调外直接 dequeue。
+                home.view.frame = CGRectMake(0, 0, 393, 852);
+                [home.view layoutIfNeeded];
+                UICollectionView *collection = ((SCHomeView *)home.view).collectionView;
+                NSIndexPath *columnPath = [NSIndexPath indexPathForItem:0 inSection:i];
+                [collection scrollToItemAtIndexPath:columnPath
+                                   atScrollPosition:UICollectionViewScrollPositionTop
+                                           animated:NO];
+                [collection layoutIfNeeded];
+                SCHomeThreeRowColumnCell *column = (id)[collection cellForItemAtIndexPath:columnPath];
+                NSCAssert([column isKindOfClass:SCHomeThreeRowColumnCell.class], @"真实首页三行单元格可见");
+                UITableView *rows = [column valueForKey:@"tableView"];
+                [rows.delegate tableView:rows didSelectRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:0]];
                 NSCAssert([entryManager.snapshot.track.identifier isEqual:section.items[0].identifier],
                           @"首页歌曲入队身份");
                 [entryManager pause];

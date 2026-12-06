@@ -12,6 +12,10 @@ NSNotificationName const SCPlaybackDidChangeNotification = @"SCPlaybackDidChange
 
 NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidChange";
 
+@interface SCPlaybackSnapshot (SCBufferConstruction)
+- (void)setBufferedTime:(NSTimeInterval)value;
+@end
+
 @interface SCPlaybackManager () <SCAudioEngineDelegate>
 @property (nonatomic, strong) id<SCResourceProviding> resourceProvider;
 @property (nonatomic, strong) NSURLSessionTask *resourceTask;
@@ -28,7 +32,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 @property (nonatomic) NSUInteger sessionID, version, seekVersion, intentVersion;
 @property (nonatomic) BOOL seeking, seekFailed, draining;
 @property (nonatomic, strong) NSMutableArray<dispatch_block_t> *events;
-@property (nonatomic) NSTimeInterval mediaDuration;
+@property (nonatomic) NSTimeInterval mediaDuration, bufferedTime;
 @property (nonatomic, strong) id<SCAudioEngine> engine;
 @property (nonatomic, assign) SCPlaybackMode mode;
 @property (nonatomic, strong) SCPlaybackQueueManager *queueManager;
@@ -123,6 +127,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
     if (index >= self.queue.count)
         return;
     self.index = index;
+    self.bufferedTime = 0;
     self.progress = 0;
     self.requestedQuality = SCAudioQualityStandard;
     [self apply:SCSelectTrack];
@@ -290,6 +295,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
     [_resourceTask cancel];
     _engine.delegate = nil;
     [_engine stop];
+    [NSNotificationCenter.defaultCenter removeObserver:self];
 }
 
 - (void)toggleShuffle {
@@ -495,6 +501,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
                                                      mode:self.mode
                                                  favorite:favorite
                                             queueSnapshot:self.queueSnapshot];
+    [_snapshot setBufferedTime:self.bufferedTime];
 }
 
 - (NSString *)statusMessage {
@@ -560,6 +567,20 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 }
 
 #pragma mark - Audio Engine Delegate
+
+- (void)session:(NSUInteger)attempt updatedBuffer:(NSTimeInterval)end {
+    [self enqueue:^{
+        if (attempt != self.resourceGeneration || !isfinite(end) || end < 0 || self.state < SCPlaybackPreparing ||
+            self.state > SCPlaybackBuffering)
+            return;
+        NSTimeInterval value = self.mediaDuration > 0 ? MIN(end, self.mediaDuration) : end;
+        if (self.bufferedTime == value)
+            return;
+        self.bufferedTime = value;
+        [self refreshSnapshot];
+        [NSNotificationCenter.defaultCenter postNotificationName:SCPlaybackProgressDidChange object:self];
+    }];
+}
 
 - (void)session:(NSUInteger)attempt updatedTime:(NSTimeInterval)time duration:(NSTimeInterval)duration {
     [self enqueue:^{
@@ -705,6 +726,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
             self.seeking = NO;
             self.seekFailed = NO;
             self.mediaDuration = 0;
+            self.bufferedTime = 0;
             self.resourceError = nil;
             if (self.refreshedResource)
                 [self.resourceProvider invalidateTrack:self.currentResource.trackID quality:self.requestedQuality];
@@ -733,6 +755,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
             [self.engine pause];
             break;
         case SCStopItem:
+            self.bufferedTime = 0;
             self.seeking = NO;
             self.seekFailed = NO;
             [self.resourceTask cancel];
@@ -807,4 +830,53 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
     [[NSNotificationCenter defaultCenter] postNotificationName:SCPlaybackDidChangeNotification object:self];
 }
 
+@end
+
+@interface SCPlaybackObservation ()
+@property (nonatomic, copy) void (^handler)(SCPlaybackSnapshot *, SCPlaybackChanges);
+@property (nonatomic, strong) SCPlaybackSnapshot *previous;
+@property (nonatomic, strong) NSMutableArray *tokens;
+@end
+
+@implementation SCPlaybackObservation
+- (instancetype)initWithManager:(SCPlaybackManager *)manager
+                        handler:(void (^)(SCPlaybackSnapshot *, SCPlaybackChanges))handler {
+    NSAssert(NSThread.isMainThread, @"主线程订阅播放快照");
+    if ((self = [super init])) {
+        _handler = [handler copy];
+        _tokens = [NSMutableArray new];
+        __weak typeof(self) weakSelf = self;
+        for (NSString *name in @[ SCPlaybackDidChangeNotification, SCPlaybackProgressDidChange ]) {
+            id token = [NSNotificationCenter.defaultCenter addObserverForName:name
+                                                                       object:manager
+                                                                        queue:nil
+                                                                   usingBlock:^(NSNotification *note) {
+                                                                       [weakSelf deliver:[note.object snapshot]];
+                                                                   }];
+            [_tokens addObject:token];
+        }
+        [self deliver:manager.snapshot];
+    }
+    return self;
+}
+- (void)deliver:(SCPlaybackSnapshot *)state {
+    NSAssert(NSThread.isMainThread, @"主线程交付播放快照");
+    if (!self.handler || (self.previous && state.version <= self.previous.version))
+        return;
+    SCPlaybackChanges changes = SCPlaybackChangesBetween(self.previous, state);
+    self.previous = state;  // 先提交版本，回调可以取消或重入播放器命令。
+    if (changes)
+        self.handler(state, changes);
+}
+- (void)invalidate {
+    NSAssert(NSThread.isMainThread, @"主线程取消播放订阅");
+    for (id token in self.tokens)
+        [NSNotificationCenter.defaultCenter removeObserver:token];
+    [self.tokens removeAllObjects];
+    self.handler = nil;
+}
+- (void)dealloc {
+    for (id token in _tokens)
+        [NSNotificationCenter.defaultCenter removeObserver:token];
+}
 @end

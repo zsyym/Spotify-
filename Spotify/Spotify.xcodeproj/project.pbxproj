@@ -391,6 +391,7 @@
 			path = DesignSystem;
 			sourceTree = "<group>";
 		};
+		D01300000000000000000001 /* Presentation */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Presentation; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -503,6 +504,7 @@
 		2AC92541E57B32128572CAB1 /* Player */ = {
 			isa = PBXGroup;
 			children = (
+				D01300000000000000000001 /* Presentation */,
 				DDB793C209DF403295FC176C /* Lyrics */,
 				CE8856E908A44242B45C2A40 /* Services */,
 				75D08D4EE6F4B005E999CBEA /* Models */,
@@ -1151,6 +1153,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				D01300000000000000000001 /* Presentation */,
 				D01038EF30B7109A00CE7582 /* Core */,
 				D01038F830B7285D00CE7582 /* Services */,
 				D01038FA30B7290000CE7582 /* DesignSystem */,

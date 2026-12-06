@@ -5,6 +5,7 @@
 
 @property (nonatomic, strong) UIView *trackContainer;
 @property (nonatomic, strong) CALayer *fillLayer;
+@property (nonatomic, strong) CALayer *bufferLayer;
 @property (nonatomic, strong) UIView *thumbView;
 @property (nonatomic, assign) BOOL scrubbing;
 
@@ -45,8 +46,17 @@
     [self updateTrackGeometryAnimated:NO];
 }
 
+- (void)setBufferedFraction:(CGFloat)value {
+    _bufferedFraction = isfinite(value) ? MAX(0, MIN(1, value)) : 0;
+    [self updateTrackGeometryAnimated:NO];
+}
+
+- (void)cancelScrubbing {
+    [self finishScrubbing];
+}
+
 - (BOOL)isTracking {
-    return self.scrubbing || [super isTracking];
+    return self.scrubbing;
 }
 
 #pragma mark - UI Setup
@@ -62,6 +72,9 @@
     self.trackContainer.clipsToBounds = YES;
     self.trackContainer.userInteractionEnabled = NO;
 
+    self.bufferLayer = [CALayer layer];
+    self.bufferLayer.backgroundColor = [UIColor colorWithWhite:1 alpha:0.3].CGColor;
+    [self.trackContainer.layer addSublayer:self.bufferLayer];
     self.fillLayer = [CALayer layer];
     self.fillLayer.backgroundColor = UIColor.whiteColor.CGColor;
     self.fillLayer.cornerRadius = 2.0;
@@ -111,11 +124,15 @@
 }
 
 - (BOOL)continueTrackingWithTouch:(UITouch *)touch withEvent:(UIEvent *)event {
+    if (!self.scrubbing)
+        return NO;
     [self updateValueForTouch:touch];
     return YES;
 }
 
 - (void)endTrackingWithTouch:(UITouch *)touch withEvent:(UIEvent *)event {
+    if (!self.scrubbing)
+        return;
     if (touch)
         [self updateValueForTouch:touch];
     [self sendActionsForControlEvents:UIControlEventValueChanged];
@@ -160,6 +177,8 @@
     CGPoint point = [touch locationInView:self.trackContainer];
     CGFloat fraction = MAX(0.0, MIN(1.0, point.x / width));
     self.value = (float)(fraction * self.maximumValue);
+    if (self.previewChanged)
+        self.previewChanged(self.value);
 }
 
 - (void)updateScrubbingAppearance:(BOOL)active {
@@ -194,6 +213,7 @@
     CGFloat fillWidth = width * fraction;
     [CATransaction begin];
     [CATransaction setDisableActions:!animated];
+    self.bufferLayer.frame = (CGRect){CGPointZero, CGSizeMake(width * self.bufferedFraction, height)};
     self.fillLayer.frame = (CGRect){CGPointZero, CGSizeMake(fillWidth, height)};
     self.fillLayer.cornerRadius = height * 0.5;
     [CATransaction commit];

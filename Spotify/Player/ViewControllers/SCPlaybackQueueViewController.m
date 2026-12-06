@@ -66,6 +66,13 @@
 
 - (void)playbackChanged:(NSNotification *)notification {
     SCPlaybackQueueSnapshot *next = self.playbackManager.queueSnapshot;
+    self.queueView.modeLabel.text =
+        [NSString stringWithFormat:@"%@ · %@",
+                                   next.shuffleEnabled ? @"随机" : @"顺序",
+                                   @[ @"不循环", @"列表循环", @"单曲循环" ][next.repeatMode]];
+    SCPlaybackQueueCell *current = [self.queueView.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0
+                                                                                                      inSection:0]];
+    [current renderPlaybackState:self.playbackManager.snapshot];
     if (next == self.state)
         return;
     NSArray *oldIDs = [self.state.upcomingItems valueForKey:@"queueItemID"];
@@ -105,6 +112,10 @@
 }
 
 - (void)updateEmptyState {
+    self.queueView.modeLabel.text =
+        [NSString stringWithFormat:@"%@ · %@",
+                                   self.state.shuffleEnabled ? @"随机" : @"顺序",
+                                   @[ @"不循环", @"列表循环", @"单曲循环" ][self.state.repeatMode]];
     self.queueView.emptyLabel.hidden = self.state.currentItem != nil;
     self.queueView.clearButton.enabled = self.state.upcomingItems.count > 0;
 }
@@ -177,6 +188,8 @@
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path {
     SCPlaybackQueueCell *cell = [tableView dequeueReusableCellWithIdentifier:@"track" forIndexPath:path];
     [cell configureWithTrack:[self itemForPath:path].track current:path.section == 0];
+    if (path.section == 0)
+        [cell renderPlaybackState:self.playbackManager.snapshot];
     __weak typeof(self) weakSelf = self;
     cell.moreAction = ^(SCPlaybackTrack *track) {
         [weakSelf showTrackInfo:track];
@@ -214,6 +227,12 @@
 }
 
 - (void)tableView:(UITableView *)tableView moveRowAtIndexPath:(NSIndexPath *)source toIndexPath:(NSIndexPath *)target {
+    if (self.state.version != self.playbackManager.queueSnapshot.version) {
+        self.state = self.playbackManager.queueSnapshot;
+        [self updateDisplayItems];
+        [tableView reloadData];
+        return;
+    }
     self.applyingMove = YES;
     NSArray *items = [self itemsForSection:source.section];
     if (source.row == target.row) {

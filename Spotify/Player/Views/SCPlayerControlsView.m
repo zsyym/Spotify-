@@ -48,6 +48,10 @@
         modeLabel = @"随机播放";
         modeHighlighted = YES;
     }
+    if (state.queueSnapshot.repeatMode == SCRepeatModeAll) {
+        modeLabel = state.queueSnapshot.shuffleEnabled ? @"随机播放 · 列表循环" : @"列表循环";
+        modeHighlighted = YES;
+    }
     [SCIcon setSymbol:modeSymbol onButton:self.modeButton accessibilityLabel:modeLabel animated:YES];
     self.modeButton.tintColor = modeHighlighted ? SCColor.primaryGreen : SCColor.textSecondary;
     self.modeButton.accessibilityValue = modeLabel;

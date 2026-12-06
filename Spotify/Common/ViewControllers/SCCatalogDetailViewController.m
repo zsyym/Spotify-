@@ -60,6 +60,10 @@
     [self refresh];
 }
 
+- (void)dealloc {
+    [NSNotificationCenter.defaultCenter removeObserver:self];
+}
+
 #pragma mark - Public Methods
 
 - (void)updateItem:(id<SCMusicItem>)item tracks:(NSArray<SCTrack *> *)tracks {
@@ -117,6 +121,8 @@
 }
 
 - (void)changed:(NSNotification *)notification {
+    if (!self.viewIfLoaded.window)
+        return;
     [self refresh];
 }
 

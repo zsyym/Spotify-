@@ -35,6 +35,17 @@ typedef NS_ENUM(NSUInteger, SCPlaybackIssue) {
 - (instancetype)initWithTrack:(SCTrack *)track;
 @end
 
+typedef NS_OPTIONS(NSUInteger, SCPlaybackChanges) {
+    SCPlaybackChangeTrack = 1 << 0,
+    SCPlaybackChangeControls = 1 << 1,
+    SCPlaybackChangeProgress = 1 << 2,
+    SCPlaybackChangeQueue = 1 << 3,
+    SCPlaybackChangeQuality = 1 << 4,
+    SCPlaybackChangeFavorite = 1 << 5,
+    SCPlaybackChangeBuffer = 1 << 6,
+    SCPlaybackChangeAll = (1 << 7) - 1
+};
+
 @class SCPlaybackQueueSnapshot;
 
 @interface SCPlaybackSnapshot : NSObject
@@ -48,6 +59,7 @@ typedef NS_ENUM(NSUInteger, SCPlaybackIssue) {
 @property (nonatomic, copy, readonly, nullable) NSString *statusMessage;
 @property (nonatomic, assign, readonly) NSTimeInterval progress;
 @property (nonatomic, assign, readonly) NSTimeInterval duration;
+@property (nonatomic, assign, readonly) NSTimeInterval bufferedTime;
 @property (nonatomic, assign, readonly) SCPlaybackMode mode;
 @property (nonatomic, assign, readonly) BOOL favorite;
 @property (nonatomic, readonly) SCPlaybackState state;
@@ -76,5 +88,8 @@ typedef NS_ENUM(NSUInteger, SCPlaybackIssue) {
                      favorite:(BOOL)favorite
                 queueSnapshot:(nullable SCPlaybackQueueSnapshot *)queueSnapshot;
 @end
+
+FOUNDATION_EXPORT SCPlaybackChanges SCPlaybackChangesBetween(SCPlaybackSnapshot *_Nullable oldState,
+                                                             SCPlaybackSnapshot *state);
 
 NS_ASSUME_NONNULL_END

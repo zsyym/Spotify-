@@ -5,6 +5,7 @@
 #import "SCMusicStyle.h"
 #import "SCPlaybackManager.h"
 #import "SCPlayerViewController.h"
+#import "SCPlayerPresentationCoordinator.h"
 #import "SCRemoteHomeProvider.h"
 #import "SCSearchDataProvider.h"
 #import "SCSearchViewController.h"
@@ -12,7 +13,10 @@
 @interface SCMainTabBarController ()
 
 @property (nonatomic, strong) SCMiniPlayerView *miniPlayer;
-@property (nonatomic, strong) SCPlayerViewController *playerController;
+@property (nonatomic, strong) SCPlayerPresentationCoordinator *playerPresentation;
+@property (nonatomic, strong) SCPlaybackObservation *playbackObservation;
+@property (nonatomic) CGFloat reservedBottom;
+@property (nonatomic) BOOL lastTabBarHidden;
 
 @end
 
@@ -45,6 +49,22 @@
     [self setupMiniPlayer];
 }
 
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    if (@available(iOS 26.0, *))
+        return;
+    if (self.lastTabBarHidden != self.tabBar.hidden) {
+        self.lastTabBarHidden = self.tabBar.hidden;
+        [self.miniPlayer mas_remakeConstraints:^(MASConstraintMaker *make) {
+            make.bottom.equalTo(self.tabBar.hidden ? self.view.mas_safeAreaLayoutGuideBottom : self.tabBar.mas_top)
+                .offset(-6);
+            make.left.equalTo(self.view.mas_safeAreaLayoutGuideLeft).offset(SCSpacingXS);
+            make.right.equalTo(self.view.mas_safeAreaLayoutGuideRight).offset(-SCSpacingXS);
+            make.height.mas_equalTo(58);
+        }];
+    }
+}
+
 - (void)dealloc {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
@@ -75,10 +95,20 @@
             make.height.mas_equalTo(58);
         }];
     }
-    NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
-    [center addObserver:self selector:@selector(playbackChanged:) name:SCPlaybackDidChangeNotification object:manager];
-    [center addObserver:self selector:@selector(progressChanged:) name:SCPlaybackProgressDidChange object:manager];
-    [self updateMiniPlayer];
+    self.playerPresentation = [SCPlayerPresentationCoordinator new];
+    __weak typeof(self) weakSelf = self;
+    self.playbackObservation =
+        [[SCPlaybackObservation alloc] initWithManager:manager
+                                               handler:^(SCPlaybackSnapshot *state, SCPlaybackChanges changes) {
+                                                   if (changes & ~(SCPlaybackChangeProgress | SCPlaybackChangeBuffer))
+                                                       [weakSelf updateMiniPlayer];
+                                                   else if (weakSelf.view.window)
+                                                       [weakSelf.miniPlayer updateProgress:state];
+                                               }];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(keyboardChanged:)
+                                               name:UIKeyboardWillChangeFrameNotification
+                                             object:nil];
 }
 
 #pragma mark - Actions
@@ -88,12 +118,21 @@
         return;
     }
     [SCAnimation impactLight];
-    if (!self.playerController) {
-        self.playerController = [SCPlayerViewController new];
-        self.playerController.modalPresentationStyle = UIModalPresentationFullScreen;
-        self.playerController.modalTransitionStyle = UIModalTransitionStyleCoverVertical;
-    }
-    [self presentViewController:self.playerController animated:![SCAnimation reduceMotionEnabled] completion:nil];
+    [self.playerPresentation presentFrom:self sourceView:self.miniPlayer.transitionArtworkView];
+}
+
+- (void)keyboardChanged:(NSNotification *)notification {
+    CGRect screenFrame = [notification.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
+    CGRect frame = [self.view convertRect:screenFrame fromView:nil];
+    BOOL covers = CGRectGetMinY(frame) < CGRectGetMaxY(self.view.bounds) - self.view.safeAreaInsets.bottom &&
+                  frame.size.height > 0;
+    self.miniPlayer.alpha = covers ? 0 : 1;
+    self.miniPlayer.userInteractionEnabled = !covers;
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    [self updateMiniPlayer];
 }
 
 - (void)togglePlayback {
@@ -104,14 +143,6 @@
 - (void)nextTrack {
     [SCAnimation impactLight];
     [SCPlaybackManager.sharedManager skipBy:1];
-}
-
-- (void)playbackChanged:(NSNotification *)notification {
-    [self updateMiniPlayer];
-}
-
-- (void)progressChanged:(NSNotification *)notification {
-    [self.miniPlayer updateProgress:SCPlaybackManager.sharedManager.snapshot];
 }
 
 #pragma mark - Private Methods
@@ -128,13 +159,15 @@
         }
     } else {
         self.miniPlayer.hidden = !visible;
+        CGFloat reserve = visible ? 58 + 12 : 0;
         for (UIViewController *child in self.viewControllers) {
             UIEdgeInsets insets = child.additionalSafeAreaInsets;
-            insets.bottom = visible ? 68 : 0;
+            insets.bottom += reserve - self.reservedBottom;
             if (!UIEdgeInsetsEqualToEdgeInsets(child.additionalSafeAreaInsets, insets)) {
                 child.additionalSafeAreaInsets = insets;
             }
         }
+        self.reservedBottom = reserve;
     }
 }
 

@@ -1,4 +1,5 @@
 #import "SCPlayerViewController.h"
+#import "SCPlayerPresentationCoordinator.h"
 #import "SCAlbum.h"
 #import "SCArtist.h"
 #import "SCKaraokeLyricLabel.h"
@@ -47,6 +48,7 @@
 @interface SCPlayerViewController () <UIGestureRecognizerDelegate>
 
 @property (nonatomic, strong) SCPlayerView *playerView;
+@property (nonatomic, strong) SCPlaybackObservation *playbackObservation;
 @property (nonatomic, strong) SCLyricsModel *lyrics;
 @property (nonatomic, copy) NSString *lyricsTrackID;
 @property (nonatomic, assign) NSUInteger lyricsGeneration;
@@ -77,9 +79,6 @@
     SCPlayerControlsView *controls = self.playerView.controlsView;
 
     [controls.playButton addTarget:self action:@selector(togglePlayback) forControlEvents:UIControlEventTouchUpInside];
-    [controls.modeButton addTarget:self
-                            action:@selector(cyclePlaybackMode)
-                  forControlEvents:UIControlEventTouchUpInside];
     [controls.lyricsButton addTarget:self action:@selector(openLyrics) forControlEvents:UIControlEventTouchUpInside];
     [controls.nextButton addTarget:self action:@selector(nextTrack) forControlEvents:UIControlEventTouchUpInside];
     [controls.previousButton addTarget:self
@@ -97,10 +96,10 @@
         if (!self) {
             return;
         }
-        self.anchorProgress = startTime;
+        self.anchorProgress = SCPlaybackManager.sharedManager.snapshot.progress;
         self.anchorTimestamp = CACurrentMediaTime();
         [SCPlaybackManager.sharedManager seekTo:startTime];
-        [self syncInlineLyricAtTime:startTime duration:SCPlaybackManager.sharedManager.snapshot.duration force:YES];
+        [self stopDisplayLink];
     };
     [self.playerView.progressView.slider addTarget:self
                                             action:@selector(seek:)
@@ -126,23 +125,52 @@
                                                                                  action:@selector(handleDismissPan:)];
     dismissPan.delegate = self;
     [self.playerView addGestureRecognizer:dismissPan];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(applicationChanged:)
+                                               name:UIApplicationWillResignActiveNotification
+                                             object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(applicationChanged:)
+                                               name:UIApplicationDidBecomeActiveNotification
+                                             object:nil];
+}
 
-    NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
-    [center addObserver:self selector:@selector(playbackChanged:) name:SCPlaybackDidChangeNotification object:manager];
-    [center addObserver:self selector:@selector(progressChanged:) name:SCPlaybackProgressDidChange object:manager];
-
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
     [self syncAllFromManager];
 }
 
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
     self.viewVisible = YES;
+    __weak typeof(self) weakSelf = self;
+    self.playbackObservation = [[SCPlaybackObservation alloc]
+        initWithManager:SCPlaybackManager.sharedManager
+                handler:^(SCPlaybackSnapshot *state, SCPlaybackChanges changes) {
+                    __strong typeof(weakSelf) self = weakSelf;
+                    if (!self)
+                        return;
+                    self.anchorProgress = state.progress;
+                    self.anchorTimestamp = CACurrentMediaTime();
+                    [self.playerView render:state changes:changes];
+                    if (changes & (SCPlaybackChangeQueue | SCPlaybackChangeControls))
+                        [self updateModeMenu];
+                    if (changes & (SCPlaybackChangeTrack | SCPlaybackChangeQuality))
+                        [self.playerView renderAudioQuality:state];
+                    if (changes & SCPlaybackChangeTrack)
+                        [self loadLyricsIfNeededForTrack:state.track snapshot:state];
+                    else
+                        [self syncInlineLyricAtTime:state.progress duration:state.duration force:NO];
+                    [self updateDisplayLinkState];
+                }];
     [self updateDisplayLinkState];
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
     self.viewVisible = NO;
+    [self.playbackObservation invalidate];
+    self.playbackObservation = nil;
     [self stopDisplayLink];
 }
 
@@ -157,34 +185,45 @@
 
 #pragma mark - Actions
 
+- (void)applicationChanged:(NSNotification *)note {
+    if ([note.name isEqual:UIApplicationWillResignActiveNotification])
+        [self stopDisplayLink];
+    else if (self.viewVisible)
+        [self syncAllFromManager];
+}
+
 - (void)togglePlayback {
     [SCAnimation impactMedium];
     [SCPlaybackManager.sharedManager togglePlayback];
 }
 
-- (void)cyclePlaybackMode {
-    [SCAnimation selectionChanged];
-    SCPlaybackManager *manager = SCPlaybackManager.sharedManager;
-    SCPlaybackQueueSnapshot *queue = manager.snapshot.queueSnapshot;
-    if (queue.repeatMode == SCRepeatModeOne) {
-        // 单曲循环 -> 顺序播放
-        if (queue.shuffleEnabled) {
-            [manager toggleShuffle];
-        }
-        [manager cycleRepeatMode];
-    } else if (queue.shuffleEnabled) {
-        // 随机播放 -> 单曲循环
-        [manager toggleShuffle];
-        if (queue.repeatMode == SCRepeatModeOff) {
-            [manager cycleRepeatMode];
-            [manager cycleRepeatMode];
-        } else if (queue.repeatMode == SCRepeatModeAll) {
-            [manager cycleRepeatMode];
-        }
-    } else {
-        // 顺序播放 -> 随机播放
-        [manager toggleShuffle];
+- (void)updateModeMenu {
+    SCPlaybackQueueSnapshot *queue = SCPlaybackManager.sharedManager.queueSnapshot;
+    NSMutableArray *actions = [NSMutableArray new];
+    UIAction *shuffle = [UIAction actionWithTitle:@"随机播放"
+                                            image:[UIImage systemImageNamed:@"shuffle"]
+                                       identifier:nil
+                                          handler:^(UIAction *action) {
+                                              [SCPlaybackManager.sharedManager toggleShuffle];
+                                          }];
+    shuffle.state = queue.shuffleEnabled ? UIMenuElementStateOn : UIMenuElementStateOff;
+    [actions addObject:shuffle];
+    NSArray *titles = @[ @"不循环", @"列表循环", @"单曲循环" ];
+    for (NSUInteger mode = 0; mode < titles.count; mode++) {
+        UIAction *action = [UIAction
+            actionWithTitle:titles[mode]
+                      image:nil
+                 identifier:nil
+                    handler:^(UIAction *action) {
+                        SCPlaybackManager *manager = SCPlaybackManager.sharedManager;
+                        for (NSUInteger step = 0; step < 3 && manager.queueSnapshot.repeatMode != mode; step++)
+                            [manager cycleRepeatMode];
+                    }];
+        action.state = queue.repeatMode == mode ? UIMenuElementStateOn : UIMenuElementStateOff;
+        [actions addObject:action];
     }
+    self.playerView.controlsView.modeButton.menu = [UIMenu menuWithTitle:@"播放模式" children:actions];
+    self.playerView.controlsView.modeButton.showsMenuAsPrimaryAction = YES;
 }
 
 - (void)toggleFavorite {
@@ -208,26 +247,10 @@
 }
 
 - (void)seek:(SCScrubberView *)slider {
-    self.anchorProgress = slider.value;
+    self.anchorProgress = SCPlaybackManager.sharedManager.snapshot.progress;
     self.anchorTimestamp = CACurrentMediaTime();
     [SCPlaybackManager.sharedManager seekTo:slider.value];
-    [self syncInlineLyricAtTime:slider.value duration:SCPlaybackManager.sharedManager.snapshot.duration force:YES];
-}
-
-- (void)playbackChanged:(NSNotification *)notification {
-    [self syncAllFromManager];
-}
-
-- (void)progressChanged:(NSNotification *)notification {
-    SCPlaybackSnapshot *snapshot = SCPlaybackManager.sharedManager.snapshot;
-    self.anchorProgress = snapshot.progress;
-    self.anchorTimestamp = CACurrentMediaTime();
-    [self.playerView.progressView render:snapshot];
-    BOOL canPrevious = snapshot.track && (snapshot.queueSnapshot.canGoBack || snapshot.progress > 3);
-    if (self.playerView.controlsView.previousButton.enabled != canPrevious) {
-        [self.playerView.controlsView render:snapshot];
-    }
-    [self syncInlineLyricAtTime:snapshot.progress duration:snapshot.duration force:NO];
+    [self stopDisplayLink];
 }
 
 - (void)openLyrics {
@@ -310,32 +333,8 @@
 }
 
 - (void)handleDismissPan:(UIPanGestureRecognizer *)pan {
-    CGFloat translationY = MAX(0.0, [pan translationInView:self.view].y);
-    if (pan.state == UIGestureRecognizerStateChanged) {
-        if (![SCAnimation reduceMotionEnabled]) {
-            self.view.transform = CGAffineTransformMakeTranslation(0, translationY);
-        }
-    } else if (pan.state == UIGestureRecognizerStateEnded) {
-        CGFloat velocityY = [pan velocityInView:self.view].y;
-        if (translationY > 120.0 || velocityY > 800.0) {
-            [self dismissViewControllerAnimated:![SCAnimation reduceMotionEnabled]
-                                     completion:^{
-                                         self.view.transform = CGAffineTransformIdentity;
-                                     }];
-        } else {
-            [UIView animateWithDuration:SCAnimationDurationStandard
-                                  delay:0
-                 usingSpringWithDamping:0.86
-                  initialSpringVelocity:0.3
-                                options:UIViewAnimationOptionAllowUserInteraction
-                             animations:^{
-                                 self.view.transform = CGAffineTransformIdentity;
-                             }
-                             completion:nil];
-        }
-    } else if (pan.state == UIGestureRecognizerStateCancelled || pan.state == UIGestureRecognizerStateFailed) {
-        self.view.transform = CGAffineTransformIdentity;
-    }
+    if ([self.transitioningDelegate isKindOfClass:SCPlayerPresentationCoordinator.class])
+        [(SCPlayerPresentationCoordinator *)self.transitioningDelegate handleDismissPan:pan from:self];
 }
 
 #pragma mark - Delegate / DataSource
@@ -346,10 +345,9 @@
     }
     UIPanGestureRecognizer *pan = (UIPanGestureRecognizer *)gestureRecognizer;
     CGPoint location = [pan locationInView:self.playerView];
-    if (CGRectContainsPoint(self.playerView.progressView.frame,
-                            [self.playerView convertPoint:location toView:self.playerView.progressView.superview])) {
+    if (![self.playerView canBeginDismissAtPoint:location] || self.presentedViewController || self.isBeingPresented ||
+        self.isBeingDismissed)
         return NO;
-    }
     CGPoint velocity = [pan velocityInView:self.view];
     return velocity.y > fabs(velocity.x) && velocity.y > 0;
 }
@@ -362,6 +360,7 @@
     self.anchorProgress = snapshot.progress;
     self.anchorTimestamp = CACurrentMediaTime();
     [self.playerView render:snapshot];
+    [self updateModeMenu];
     [self.playerView renderAudioQuality:snapshot];
     [self loadLyricsIfNeededForTrack:snapshot.track snapshot:snapshot];
     [self updateDisplayLinkState];
@@ -446,8 +445,9 @@
 
 - (void)updateDisplayLinkState {
     SCPlaybackSnapshot *snapshot = SCPlaybackManager.sharedManager.snapshot;
-    BOOL shouldRun =
-        self.viewVisible && snapshot.playing && self.lyrics.kind == SCLyricsTimed && self.lyrics.lines.count > 0;
+    BOOL shouldRun = self.viewVisible && UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
+                     !snapshot.seeking && snapshot.playing && self.lyrics.kind == SCLyricsTimed &&
+                     self.lyrics.lines.count > 0;
     if (shouldRun && !self.lyricDisplayLink) {
         SCPlayerDisplayLinkProxy *proxy = [[SCPlayerDisplayLinkProxy alloc] initWithTarget:self
                                                                                   selector:@selector(handleLyricTick:)];
@@ -466,11 +466,11 @@
 
 - (void)handleLyricTick:(CADisplayLink *)link {
     SCPlaybackSnapshot *snapshot = SCPlaybackManager.sharedManager.snapshot;
-    if (!snapshot.playing || self.lyrics.kind != SCLyricsTimed) {
+    if (!self.viewVisible || snapshot.seeking || !snapshot.playing || self.lyrics.kind != SCLyricsTimed) {
         [self stopDisplayLink];
         return;
     }
-    NSTimeInterval elapsed = MAX(0.0, CACurrentMediaTime() - self.anchorTimestamp);
+    NSTimeInterval elapsed = MIN(0.25, MAX(0.0, CACurrentMediaTime() - self.anchorTimestamp));
     NSTimeInterval interpolated = self.anchorProgress + elapsed;
     if (snapshot.duration > 0) {
         interpolated = MIN(snapshot.duration, interpolated);

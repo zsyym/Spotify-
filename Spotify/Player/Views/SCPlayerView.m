@@ -121,7 +121,26 @@
 
 #pragma mark - Public Methods
 
+- (UIView *)transitionArtworkView {
+    return self.artwork;
+}
+
 - (void)render:(SCPlaybackSnapshot *)state {
+    [self render:state changes:SCPlaybackChangeAll];
+}
+
+- (BOOL)canBeginDismissAtPoint:(CGPoint)point {
+    CGPoint local = [self convertPoint:point toView:self.progressView];
+    if (CGRectContainsPoint(self.progressView.bounds, local) || self.progressView.slider.isTracking)
+        return NO;
+    return self.scrollView.contentOffset.y <= -self.scrollView.adjustedContentInset.top + 1;
+}
+
+- (void)render:(SCPlaybackSnapshot *)state changes:(SCPlaybackChanges)changes {
+    if (!(changes & ~(SCPlaybackChangeProgress | SCPlaybackChangeBuffer))) {
+        [self.progressView render:state];
+        return;
+    }
     SCPlaybackTrack *track = state.track;
     BOOL trackChanged = ![self.currentTrackID isEqualToString:track.identifier];
     self.currentTrackID = track.identifier;

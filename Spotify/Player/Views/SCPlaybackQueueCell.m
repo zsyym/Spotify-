@@ -49,6 +49,16 @@
     self.moreButton.accessibilityLabel = [NSString stringWithFormat:@"More options for %@", track.title];
 }
 
+- (void)renderPlaybackState:(SCPlaybackSnapshot *)state {
+    NSString *symbol = state.playing ? @"waveform" : @"pause.fill";
+    if (state.state == SCPlaybackPreparing || state.state == SCPlaybackResolving || state.state == SCPlaybackBuffering)
+        symbol = @"hourglass";
+    if (state.state == SCPlaybackFailed)
+        symbol = @"exclamationmark";
+    self.currentIcon.image = [SCIcon symbolNamed:symbol pointSize:16 weight:UIImageSymbolWeightBold];
+    self.accessibilityValue = state.statusMessage ?: (state.playing ? @"Playing" : @"Paused");
+}
+
 #pragma mark - UI Setup
 
 - (void)setupUI {

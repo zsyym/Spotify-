@@ -1,5 +1,6 @@
 #import "SCPlaybackSnapshot.h"
 #import "SCAlbum.h"
+#import "SCPlaybackQueueManager.h"
 
 @implementation SCPlaybackTrack
 + (BOOL)accessInstanceVariablesDirectly {
@@ -28,6 +29,10 @@
         return artist;
     return artist.length ? [artist stringByAppendingFormat:@" · %@", self.albumTitle] : self.albumTitle;
 }
+@end
+
+@interface SCPlaybackSnapshot ()
+@property (nonatomic, assign, readwrite) NSTimeInterval bufferedTime;
 @end
 
 @implementation SCPlaybackSnapshot
@@ -82,3 +87,33 @@
 }
 
 @end
+
+static BOOL SCEqual(id a, id b) {
+    return a == b || [a isEqual:b];
+}
+
+SCPlaybackChanges SCPlaybackChangesBetween(SCPlaybackSnapshot *old, SCPlaybackSnapshot *state) {
+    if (!old)
+        return SCPlaybackChangeAll;
+    if (old == state)
+        return 0;
+    SCPlaybackChanges changes = 0;
+    if (old.sessionID != state.sessionID || old.track != state.track)
+        changes |= SCPlaybackChangeTrack;
+    if (old.state != state.state || old.wantsPlayback != state.wantsPlayback || old.seeking != state.seeking ||
+        old.issue != state.issue || old.mode != state.mode || (old.progress > 3) != (state.progress > 3) ||
+        !SCEqual(old.statusMessage, state.statusMessage) || !SCEqual(old.source, state.source))
+        changes |= SCPlaybackChangeControls;
+    if (old.progress != state.progress || old.duration != state.duration)
+        changes |= SCPlaybackChangeProgress;
+    if (old.bufferedTime != state.bufferedTime)
+        changes |= SCPlaybackChangeBuffer;
+    if (old.queueSnapshot.version != state.queueSnapshot.version)
+        changes |= SCPlaybackChangeQueue | SCPlaybackChangeControls;
+    if (old.hasResource != state.hasResource || old.actualQuality != state.actualQuality ||
+        old.access != state.access || !SCEqual(old.bitrate, state.bitrate))
+        changes |= SCPlaybackChangeQuality;
+    if (old.favorite != state.favorite)
+        changes |= SCPlaybackChangeFavorite;
+    return changes;
+}

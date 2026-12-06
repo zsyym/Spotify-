@@ -20,7 +20,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, nullable) void (^openLyricsAction)(void);
 @property (nonatomic, copy, nullable) void (^seekLyricAction)(NSTimeInterval startTime);
 
+@property (nonatomic, strong, readonly) UIView *transitionArtworkView;
 - (void)render:(SCPlaybackSnapshot *)state;
+- (void)render:(SCPlaybackSnapshot *)state changes:(SCPlaybackChanges)changes;
+- (BOOL)canBeginDismissAtPoint:(CGPoint)point;
 - (void)renderAudioQuality:(SCPlaybackSnapshot *)resource;
 - (void)renderLyricLines:(NSArray<SCLyricLine *> *)lines
              activeIndex:(NSInteger)activeIndex

@@ -73,7 +73,7 @@
     self.page.seekLine = ^(NSTimeInterval time) {
         __strong typeof(weakSelf) self = weakSelf;
         if (self) {
-            self.anchorProgress = time;
+            self.anchorProgress = manager.snapshot.progress;
             self.anchorTimestamp = CACurrentMediaTime();
         }
         [manager seekTo:time];
@@ -86,6 +86,14 @@
                                            selector:@selector(advanced:)
                                                name:SCPlaybackProgressDidChange
                                              object:manager];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(applicationChanged:)
+                                               name:UIApplicationWillResignActiveNotification
+                                             object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(applicationChanged:)
+                                               name:UIApplicationDidBecomeActiveNotification
+                                             object:nil];
     [self updated:nil];
 }
 
@@ -115,6 +123,13 @@
 - (void)togglePlayback {
     [SCAnimation impactMedium];
     [SCPlaybackManager.sharedManager togglePlayback];
+}
+
+- (void)applicationChanged:(NSNotification *)note {
+    if ([note.name isEqual:UIApplicationWillResignActiveNotification])
+        [self stopDisplayLink];
+    else if (self.viewVisible)
+        [self updated:nil];
 }
 
 - (void)close {
@@ -175,6 +190,8 @@
     SCPlaybackSnapshot *state = SCPlaybackManager.sharedManager.snapshot;
     self.anchorProgress = state.progress;
     self.anchorTimestamp = CACurrentMediaTime();
+    if (!self.viewVisible)
+        return;
     [self syncAtTime:state.progress duration:state.duration];
 }
 
@@ -202,8 +219,9 @@
 
 - (void)updateDisplayLinkState {
     SCPlaybackSnapshot *state = SCPlaybackManager.sharedManager.snapshot;
-    BOOL shouldRun =
-        self.viewVisible && state.playing && self.lyrics.kind == SCLyricsTimed && self.lyrics.lines.count > 0;
+    BOOL shouldRun = self.viewVisible && UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
+                     !state.seeking && state.playing && self.lyrics.kind == SCLyricsTimed &&
+                     self.lyrics.lines.count > 0;
     if (shouldRun && !self.displayLink) {
         SCLyricsDisplayLinkProxy *proxy = [[SCLyricsDisplayLinkProxy alloc] initWithTarget:self
                                                                                   selector:@selector(handleTick:)];
@@ -222,11 +240,11 @@
 
 - (void)handleTick:(CADisplayLink *)link {
     SCPlaybackSnapshot *state = SCPlaybackManager.sharedManager.snapshot;
-    if (!state.playing || self.lyrics.kind != SCLyricsTimed) {
+    if (!self.viewVisible || state.seeking || !state.playing || self.lyrics.kind != SCLyricsTimed) {
         [self stopDisplayLink];
         return;
     }
-    NSTimeInterval elapsed = MAX(0.0, CACurrentMediaTime() - self.anchorTimestamp);
+    NSTimeInterval elapsed = MIN(0.25, MAX(0.0, CACurrentMediaTime() - self.anchorTimestamp));
     NSTimeInterval interpolated = self.anchorProgress + elapsed;
     if (state.duration > 0) {
         interpolated = MIN(state.duration, interpolated);

@@ -4,6 +4,7 @@
 #import "SCLibraryStore.h"
 #import "SCLibraryView.h"
 #import "SCMusicNavigation.h"
+#import "SCPlaybackManager.h"
 #import "SCRootContainerViewController.h"
 
 @interface SCLibraryViewController () <UICollectionViewDelegateFlowLayout,
@@ -50,6 +51,10 @@
                                              selector:@selector(libraryChanged:)
                                                  name:SCLibraryDidChange
                                                object:SCLibraryStore.sharedStore];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(playbackChanged:)
+                                               name:SCPlaybackDidChangeNotification
+                                             object:SCPlaybackManager.sharedManager];
     [self refresh];
 }
 
@@ -73,6 +78,25 @@
 - (void)libraryChanged:(NSNotification *)notification {
     if (notification.userInfo[@"savedIdentifier"] || [self.sort isEqual:@"Recently Played"]) {
         [self refresh];
+    }
+}
+
+- (void)playbackChanged:(NSNotification *)notification {
+    if (!self.viewIfLoaded.window)
+        return;
+    SCPlaybackSnapshot *state = SCPlaybackManager.sharedManager.snapshot;
+    for (NSIndexPath *path in self.page.collection.indexPathsForVisibleItems) {
+        if (path.item >= self.items.count)
+            continue;
+        SCLibraryItemCell *cell = (id)[self.page.collection cellForItemAtIndexPath:path];
+        SCLibraryItemModel *row = self.items[path.item];
+        BOOL current =
+            [(NSObject *)row.item isKindOfClass:SCTrack.class] && [row.item.identifier isEqual:state.track.identifier];
+        [cell showItem:row.item
+                detail:[SCMusicNavigation descriptionForItem:row.item]
+                  grid:self.grid
+               current:current
+               playing:state.playing];
     }
 }
 
@@ -170,7 +194,10 @@
     if (row.downloaded) {
         detail = [detail stringByAppendingString:@" · Local"];
     }
-    [cell showItem:row.item detail:detail grid:self.grid];
+    SCPlaybackSnapshot *state = SCPlaybackManager.sharedManager.snapshot;
+    BOOL current =
+        [(NSObject *)row.item isKindOfClass:SCTrack.class] && [row.item.identifier isEqual:state.track.identifier];
+    [cell showItem:row.item detail:detail grid:self.grid current:current playing:state.playing];
     __weak typeof(self) weakSelf = self;
     cell.moreAction = ^(id<SCMusicItem> selected) {
         [SCMusicNavigation showOptionsFor:selected from:weakSelf];

@@ -98,6 +98,8 @@ typedef NS_ENUM(NSInteger, SCHomeRecommendationState) {
 #pragma mark - Actions
 
 - (void)playbackChanged:(NSNotification *)notification {
+    if (!self.viewIfLoaded.window)
+        return;
     [self refreshVisibleTracks];
 }
 

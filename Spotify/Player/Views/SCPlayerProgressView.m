@@ -4,6 +4,7 @@
 @interface SCPlayerProgressView ()
 
 @property (nonatomic, strong) UILabel *elapsed;
+@property (nonatomic, strong) SCPlaybackSnapshot *state;
 @property (nonatomic, strong) UILabel *remaining;
 
 @end
@@ -23,15 +24,20 @@
 #pragma mark - Public Methods
 
 - (void)render:(SCPlaybackSnapshot *)state {
-    self.slider.maximumValue = (float)MAX(1.0, state.duration);
-    self.slider.enabled = state.duration > 0;
+    if (self.state && state.sessionID != self.state.sessionID)
+        [self.slider cancelScrubbing];
+    self.state = state;
+    self.slider.maximumValue = (float)(isfinite(state.duration) && state.duration > 0 ? state.duration : 1);
+    self.slider.bufferedFraction = state.duration > 0 ? state.bufferedTime / state.duration : 0;
+    self.slider.enabled =
+        isfinite(state.duration) && state.duration > 0 && state.hasResource && state.state != SCPlaybackFailed;
     NSTimeInterval displayTime = self.slider.isTracking ? self.slider.value : state.progress;
     if (!self.slider.isTracking) {
-        self.slider.value = (float)state.progress;
+        self.slider.value = state.duration > 0 ? (float)state.progress : 0;
     }
     NSTimeInterval left = MAX(0.0, state.duration - displayTime);
     self.elapsed.text = [self timeLabel:displayTime];
-    self.remaining.text = [@"-" stringByAppendingString:[self timeLabel:left]];
+    self.remaining.text = state.duration > 0 ? [@"-" stringByAppendingString:[self timeLabel:left]] : @"--:--";
     self.slider.accessibilityValue = self.elapsed.text;
 }
 
@@ -71,10 +77,17 @@
     _slider = [SCScrubberView new];
     self.slider.accessibilityLabel = @"Playback position";
     __weak typeof(self) weakSelf = self;
+    self.slider.previewChanged = ^(float value) {
+        weakSelf.elapsed.text = [weakSelf timeLabel:value];
+        weakSelf.remaining.text =
+            [@"-" stringByAppendingString:[weakSelf timeLabel:MAX(0, weakSelf.state.duration - value)]];
+    };
     self.slider.scrubbingStateChanged = ^(BOOL scrubbing) {
         UIColor *target = scrubbing ? SCColor.textPrimary : SCColor.textTertiary;
         weakSelf.elapsed.textColor = target;
         weakSelf.remaining.textColor = target;
+        if (!scrubbing && weakSelf.state)
+            [weakSelf render:weakSelf.state];
     };
 
     self.elapsed = [SCTypography labelWithFont:SCTypography.tabularTime color:SCColor.textTertiary lines:1];

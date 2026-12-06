@@ -9,6 +9,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, readonly) UIButton *nextButton;
 @property (nonatomic, strong, readonly) UIButton *openButton;
 
+@property (nonatomic, strong, readonly) UIView *transitionArtworkView;
 - (void)render:(SCPlaybackSnapshot *)state;
 - (void)updateProgress:(SCPlaybackSnapshot *)state;
 

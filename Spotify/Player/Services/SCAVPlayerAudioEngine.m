@@ -209,6 +209,18 @@ static double SCSeconds(CMTime time) {
 - (void)reportTime {
     double duration = [self duration];
     double position = MAX(0, SCSeconds(self.player.currentTime) - self.mediaOffset);
+    if ([self.delegate respondsToSelector:@selector(session:updatedBuffer:)]) {
+        double end = position;
+        // 只合并与当前位置相接的已加载区间；试听偏移转换为播放器局部时间。
+        for (NSValue *value in self.item.loadedTimeRanges) {
+            CMTimeRange range = value.CMTimeRangeValue;
+            double begin = SCSeconds(range.start) - self.mediaOffset;
+            double finish = SCSeconds(CMTimeRangeGetEnd(range)) - self.mediaOffset;
+            if (begin <= end + 0.1 && finish >= position)
+                end = MAX(end, finish);
+        }
+        [self.delegate session:self.session updatedBuffer:MAX(0, duration > 0 ? MIN(end, duration) : end)];
+    }
     [self.delegate session:self.session
                updatedTime:duration > 0 ? MIN(position, duration) : position
                   duration:duration];

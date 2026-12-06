@@ -37,6 +37,10 @@
 
 #pragma mark - Public Methods
 
+- (UIView *)transitionArtworkView {
+    return self.artwork;
+}
+
 - (void)render:(SCPlaybackSnapshot *)state {
     SCPlaybackTrack *track = state.track;
     BOOL trackChanged = ![self.currentTrackID isEqualToString:track.identifier];
