@@ -6,6 +6,7 @@
 #import "SCLyricsModel.h"
 #import "SCLyricsProvider.h"
 #import "SCLyricsTimeline.h"
+#import "SCLyricsCoordinator.h"
 #import "SCLyricsViewController.h"
 #import "SCMusicStyle.h"
 #import "SCPlaybackManager.h"
@@ -13,52 +14,13 @@
 #import "SCPlayerView.h"
 #import "SCTrackOptionsSheetViewController.h"
 
-@interface SCPlayerDisplayLinkProxy : NSObject
-
-@property (nonatomic, weak) id target;
-@property (nonatomic, assign) SEL selector;
-
-- (instancetype)initWithTarget:(id)target selector:(SEL)selector;
-
-@end
-
-@implementation SCPlayerDisplayLinkProxy
-
-- (instancetype)initWithTarget:(id)target selector:(SEL)selector {
-    if ((self = [super init])) {
-        _target = target;
-        _selector = selector;
-    }
-    return self;
-}
-
-- (void)tick:(CADisplayLink *)link {
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Warc-performSelector-leaks"
-    if ([self.target respondsToSelector:self.selector]) {
-        [self.target performSelector:self.selector withObject:link];
-    } else {
-        [link invalidate];
-    }
-#pragma clang diagnostic pop
-}
-
-@end
-
 @interface SCPlayerViewController () <UIGestureRecognizerDelegate>
 
 @property (nonatomic, strong) SCPlayerView *playerView;
 @property (nonatomic, strong) SCPlaybackObservation *playbackObservation;
-@property (nonatomic, strong) SCLyricsModel *lyrics;
-@property (nonatomic, copy) NSString *lyricsTrackID;
-@property (nonatomic, assign) NSUInteger lyricsGeneration;
+@property (nonatomic, strong) SCLyricsCoordinator *lyricsCoordinator;
+@property (nonatomic, strong) SCLyricsModel *displayedDocument;
 @property (nonatomic, assign) NSInteger lastLyricIndex;
-@property (nonatomic, assign) NSInteger cachedDurationLineIndex;
-@property (nonatomic, assign) NSTimeInterval cachedLineDuration;
-@property (nonatomic, strong, nullable) CADisplayLink *lyricDisplayLink;
-@property (nonatomic, assign) NSTimeInterval anchorProgress;
-@property (nonatomic, assign) CFTimeInterval anchorTimestamp;
-@property (nonatomic, assign) BOOL viewVisible;
 
 @end
 
@@ -74,8 +36,9 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.lastLyricIndex = NSNotFound;
-    self.cachedDurationLineIndex = NSNotFound;
     SCPlaybackManager *manager = SCPlaybackManager.sharedManager;
+    self.lyricsCoordinator = [[SCLyricsCoordinator alloc] initWithManager:manager
+                                                                 provider:SCLyricsProvider.sharedProvider];
     SCPlayerControlsView *controls = self.playerView.controlsView;
 
     [controls.playButton addTarget:self action:@selector(togglePlayback) forControlEvents:UIControlEventTouchUpInside];
@@ -96,10 +59,9 @@
         if (!self) {
             return;
         }
-        self.anchorProgress = SCPlaybackManager.sharedManager.snapshot.progress;
-        self.anchorTimestamp = CACurrentMediaTime();
-        [SCPlaybackManager.sharedManager seekTo:startTime];
-        [self stopDisplayLink];
+        int64_t milliseconds;
+        if (SCLyricsMilliseconds(startTime, &milliseconds))
+            [self.lyricsCoordinator seekToLineTimeMs:milliseconds];
     };
     [self.playerView.progressView.slider addTarget:self
                                             action:@selector(seek:)
@@ -125,14 +87,9 @@
                                                                                  action:@selector(handleDismissPan:)];
     dismissPan.delegate = self;
     [self.playerView addGestureRecognizer:dismissPan];
-    [NSNotificationCenter.defaultCenter addObserver:self
-                                           selector:@selector(applicationChanged:)
-                                               name:UIApplicationWillResignActiveNotification
-                                             object:nil];
-    [NSNotificationCenter.defaultCenter addObserver:self
-                                           selector:@selector(applicationChanged:)
-                                               name:UIApplicationDidBecomeActiveNotification
-                                             object:nil];
+    self.lyricsCoordinator.changed = ^(SCLyricsCoordinator *coordinator) {
+        [weakSelf renderInlineLyrics];
+    };
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -142,40 +99,31 @@
 
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
-    self.viewVisible = YES;
     __weak typeof(self) weakSelf = self;
-    self.playbackObservation = [[SCPlaybackObservation alloc]
-        initWithManager:SCPlaybackManager.sharedManager
-                handler:^(SCPlaybackSnapshot *state, SCPlaybackChanges changes) {
-                    __strong typeof(weakSelf) self = weakSelf;
-                    if (!self)
-                        return;
-                    self.anchorProgress = state.progress;
-                    self.anchorTimestamp = CACurrentMediaTime();
-                    [self.playerView render:state changes:changes];
-                    if (changes & (SCPlaybackChangeQueue | SCPlaybackChangeControls))
-                        [self updateModeMenu];
-                    if (changes & (SCPlaybackChangeTrack | SCPlaybackChangeQuality))
-                        [self.playerView renderAudioQuality:state];
-                    if (changes & SCPlaybackChangeTrack)
-                        [self loadLyricsIfNeededForTrack:state.track snapshot:state];
-                    else
-                        [self syncInlineLyricAtTime:state.progress duration:state.duration force:NO];
-                    [self updateDisplayLinkState];
-                }];
-    [self updateDisplayLinkState];
+    self.playbackObservation =
+        [[SCPlaybackObservation alloc] initWithManager:SCPlaybackManager.sharedManager
+                                               handler:^(SCPlaybackSnapshot *state, SCPlaybackChanges changes) {
+                                                   __strong typeof(weakSelf) self = weakSelf;
+                                                   if (!self)
+                                                       return;
+                                                   [self.playerView render:state changes:changes];
+                                                   if (changes & (SCPlaybackChangeQueue | SCPlaybackChangeControls))
+                                                       [self updateModeMenu];
+                                                   if (changes & (SCPlaybackChangeTrack | SCPlaybackChangeQuality))
+                                                       [self.playerView renderAudioQuality:state];
+                                               }];
+    [self.lyricsCoordinator start];
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
-    self.viewVisible = NO;
     [self.playbackObservation invalidate];
     self.playbackObservation = nil;
-    [self stopDisplayLink];
+    [self.lyricsCoordinator stop];
 }
 
 - (void)dealloc {
-    [self stopDisplayLink];
+    [self.lyricsCoordinator stop];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
@@ -184,13 +132,6 @@
 }
 
 #pragma mark - Actions
-
-- (void)applicationChanged:(NSNotification *)note {
-    if ([note.name isEqual:UIApplicationWillResignActiveNotification])
-        [self stopDisplayLink];
-    else if (self.viewVisible)
-        [self syncAllFromManager];
-}
 
 - (void)togglePlayback {
     [SCAnimation impactMedium];
@@ -247,10 +188,7 @@
 }
 
 - (void)seek:(SCScrubberView *)slider {
-    self.anchorProgress = SCPlaybackManager.sharedManager.snapshot.progress;
-    self.anchorTimestamp = CACurrentMediaTime();
     [SCPlaybackManager.sharedManager seekTo:slider.value];
-    [self stopDisplayLink];
 }
 
 - (void)openLyrics {
@@ -355,127 +293,27 @@
 #pragma mark - Private Methods
 
 - (void)syncAllFromManager {
-    SCPlaybackManager *manager = SCPlaybackManager.sharedManager;
-    SCPlaybackSnapshot *snapshot = manager.snapshot;
-    self.anchorProgress = snapshot.progress;
-    self.anchorTimestamp = CACurrentMediaTime();
+    SCPlaybackSnapshot *snapshot = SCPlaybackManager.sharedManager.snapshot;
     [self.playerView render:snapshot];
     [self updateModeMenu];
     [self.playerView renderAudioQuality:snapshot];
-    [self loadLyricsIfNeededForTrack:snapshot.track snapshot:snapshot];
-    [self updateDisplayLinkState];
 }
 
-- (void)loadLyricsIfNeededForTrack:(SCPlaybackTrack *)track snapshot:(SCPlaybackSnapshot *)snapshot {
-    if ([self.lyricsTrackID isEqualToString:track.identifier]) {
-        [self syncInlineLyricAtTime:snapshot.progress duration:snapshot.duration force:NO];
-        return;
-    }
-    self.lyricsTrackID = track.identifier;
-    self.lyrics = nil;
-    self.lastLyricIndex = NSNotFound;
-    self.cachedDurationLineIndex = NSNotFound;
-    NSUInteger token = ++self.lyricsGeneration;
-    if (!track) {
-        [self.playerView renderLyricLines:@[] activeIndex:NSNotFound timed:NO progress:0.0 statusText:@"暂无歌词"];
-        [self updateDisplayLinkState];
-        return;
-    }
-    [self.playerView renderLyricLines:@[] activeIndex:NSNotFound timed:NO progress:0.0 statusText:@"正在加载歌词…"];
-    __weak typeof(self) weakSelf = self;
-    [SCLyricsProvider loadTrack:track
-                     completion:^(SCLyricsModel *model) {
-                         __strong typeof(weakSelf) self = weakSelf;
-                         if (!self || self.lyricsGeneration != token) {
-                             return;
-                         }
-                         self.lyrics = model;
-                         self.lastLyricIndex = NSNotFound;
-                         self.cachedDurationLineIndex = NSNotFound;
-                         SCPlaybackSnapshot *latest = SCPlaybackManager.sharedManager.snapshot;
-                         self.anchorProgress = latest.progress;
-                         self.anchorTimestamp = CACurrentMediaTime();
-                         [self syncInlineLyricAtTime:latest.progress duration:latest.duration force:YES];
-                         [self updateDisplayLinkState];
-                     }];
-}
-
-- (void)syncInlineLyricAtTime:(NSTimeInterval)time duration:(NSTimeInterval)duration force:(BOOL)force {
-    if (!self.lyrics) {
-        return;
-    }
-    if (self.lyrics.kind == SCLyricsTimed && self.lyrics.lines.count > 0) {
-        NSInteger index = [SCLyricsTimeline indexInLines:self.lyrics.lines atTime:time];
-        CGFloat lineProgress = 0.0;
-        if (index != NSNotFound && index >= 0 && index < (NSInteger)self.lyrics.lines.count) {
-            if (index != self.cachedDurationLineIndex || self.cachedLineDuration <= 0.0) {
-                self.cachedDurationLineIndex = index;
-                self.cachedLineDuration = [SCKaraokeLyricLabel effectiveDurationForLines:self.lyrics.lines
-                                                                                 atIndex:index
-                                                                                duration:duration];
-            }
-            lineProgress = [SCKaraokeLyricLabel progressForStartTime:self.lyrics.lines[index].startTime
-                                                   effectiveDuration:self.cachedLineDuration
-                                                              atTime:time];
-        }
-        if (!force && index == self.lastLyricIndex) {
-            [self.playerView updateInlineLyricProgress:lineProgress];
-            return;
-        }
+- (void)renderInlineLyrics {
+    SCLyricsCoordinator *coordinator = self.lyricsCoordinator;
+    SCLyricsModel *document = coordinator.document;
+    NSInteger index = coordinator.currentIndex;
+    if (self.displayedDocument != document || self.lastLyricIndex != index || !document) {
+        self.displayedDocument = document;
         self.lastLyricIndex = index;
-        [self.playerView renderLyricLines:self.lyrics.lines
+        NSString *status = coordinator.loading ? @"正在加载歌词…" : document.statusMessage;
+        [self.playerView renderLyricLines:document.lines ?: @[]
                               activeIndex:index
-                                    timed:YES
-                                 progress:lineProgress
-                               statusText:nil];
-    } else if (self.lyrics.kind == SCLyricsPlain && self.lyrics.lines.count > 0) {
-        if (force || self.lastLyricIndex != 0) {
-            self.lastLyricIndex = 0;
-            [self.playerView renderLyricLines:self.lyrics.lines
-                                  activeIndex:NSNotFound
-                                        timed:NO
-                                     progress:0.0
-                                   statusText:nil];
-        }
-    } else if (force || self.lastLyricIndex != -2) {
-        self.lastLyricIndex = -2;
-        [self.playerView renderLyricLines:@[] activeIndex:NSNotFound timed:NO progress:0.0 statusText:@"暂无歌词"];
+                                    timed:document.kind == SCLyricsTimed
+                                 progress:1
+                               statusText:status];
     }
-}
-
-- (void)updateDisplayLinkState {
-    SCPlaybackSnapshot *snapshot = SCPlaybackManager.sharedManager.snapshot;
-    BOOL shouldRun = self.viewVisible && UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
-                     !snapshot.seeking && snapshot.playing && self.lyrics.kind == SCLyricsTimed &&
-                     self.lyrics.lines.count > 0;
-    if (shouldRun && !self.lyricDisplayLink) {
-        SCPlayerDisplayLinkProxy *proxy = [[SCPlayerDisplayLinkProxy alloc] initWithTarget:self
-                                                                                  selector:@selector(handleLyricTick:)];
-        self.lyricDisplayLink = [CADisplayLink displayLinkWithTarget:proxy selector:@selector(tick:)];
-        self.lyricDisplayLink.preferredFrameRateRange = CAFrameRateRangeMake(15, 30, 24);
-        [self.lyricDisplayLink addToRunLoop:NSRunLoop.mainRunLoop forMode:NSDefaultRunLoopMode];
-    } else if (!shouldRun && self.lyricDisplayLink) {
-        [self stopDisplayLink];
-    }
-}
-
-- (void)stopDisplayLink {
-    [self.lyricDisplayLink invalidate];
-    self.lyricDisplayLink = nil;
-}
-
-- (void)handleLyricTick:(CADisplayLink *)link {
-    SCPlaybackSnapshot *snapshot = SCPlaybackManager.sharedManager.snapshot;
-    if (!self.viewVisible || snapshot.seeking || !snapshot.playing || self.lyrics.kind != SCLyricsTimed) {
-        [self stopDisplayLink];
-        return;
-    }
-    NSTimeInterval elapsed = MIN(0.25, MAX(0.0, CACurrentMediaTime() - self.anchorTimestamp));
-    NSTimeInterval interpolated = self.anchorProgress + elapsed;
-    if (snapshot.duration > 0) {
-        interpolated = MIN(snapshot.duration, interpolated);
-    }
-    [self syncInlineLyricAtTime:interpolated duration:snapshot.duration force:NO];
+    [self.playerView updateInlineLyricTimeMs:coordinator.currentTimeMs];
 }
 
 - (nullable SCTrack *)trackFromSnapshot:(SCPlaybackSnapshot *)snapshot {

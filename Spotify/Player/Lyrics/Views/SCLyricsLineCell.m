@@ -31,20 +31,20 @@
                  progress:(CGFloat)progress
                  animated:(BOOL)animated {
     self.currentState = state;
+    [self.lyricLabel setTimedLine:line];
     NSString *translation = showTranslation ? line.translatedText : nil;
     self.translationLabel.text = translation;
     self.translationLabel.hidden = translation.length == 0;
 
     BOOL isCurrent = (state == SCLyricLineStateCurrent);
-    UIFont *lyricFont = isCurrent ? SCTypography.lyricActive : SCTypography.lyricInactive;
-    UIFont *transFont = isCurrent ? [SCTypography scaledFontOfSize:16 weight:UIFontWeightMedium]
-                                  : [SCTypography scaledFontOfSize:15 weight:UIFontWeightRegular];
+    UIFont *lyricFont = SCTypography.lyricActive;
+    UIFont *transFont = [SCTypography scaledFontOfSize:16 weight:UIFontWeightMedium];
     CGFloat inactiveAlpha = 0.36;
     CGFloat effectiveProgress = 0.0;
     switch (state) {
         case SCLyricLineStateCurrent:
             inactiveAlpha = 0.36;
-            effectiveProgress = progress;
+            effectiveProgress = 1;
             break;
         case SCLyricLineStatePast:
             inactiveAlpha = 0.30;
@@ -88,6 +88,11 @@
     if (isCurrent) {
         self.accessibilityTraits |= UIAccessibilityTraitSelected;
     }
+}
+
+- (void)updateTimeMs:(int64_t)time {
+    if (self.currentState == SCLyricLineStateCurrent)
+        [self.lyricLabel updateTimeMs:time];
 }
 
 - (void)updateKaraokeProgress:(CGFloat)progress {

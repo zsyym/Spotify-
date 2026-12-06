@@ -59,8 +59,18 @@ typedef void (^SCMusicServiceFailureBlock)(NSError *error);
                                                      NSError *_Nullable error))completion;
 @end
 
-@interface SCNeteaseMusicService
-    : NSObject <SCRecommendedPlaylistProviding, SCPlaylistDetailProviding, SCResourceProviding, SCMusicCatalogProviding>
+@protocol SCMusicLyricsProviding <NSObject>
+- (nullable NSURLSessionTask *)fetchLyricPayload:(NSString *)identifier
+                                          legacy:(BOOL)legacy
+                                      completion:(void (^)(NSDictionary *_Nullable payload,
+                                                           NSError *_Nullable error))completion;
+@end
+
+@interface SCNeteaseMusicService : NSObject <SCRecommendedPlaylistProviding,
+                                             SCPlaylistDetailProviding,
+                                             SCResourceProviding,
+                                             SCMusicCatalogProviding,
+                                             SCMusicLyricsProviding>
 - (nullable NSURLSessionTask *)
     searchKeyword:(NSString *)keyword
              type:(NSInteger)type

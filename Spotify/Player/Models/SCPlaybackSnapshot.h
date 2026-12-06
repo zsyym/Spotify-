@@ -60,6 +60,9 @@ typedef NS_OPTIONS(NSUInteger, SCPlaybackChanges) {
 @property (nonatomic, assign, readonly) NSTimeInterval progress;
 @property (nonatomic, assign, readonly) NSTimeInterval duration;
 @property (nonatomic, assign, readonly) NSTimeInterval bufferedTime;
+@property (nonatomic, readonly) BOOL lyricsMappingKnown;
+@property (nonatomic, readonly) NSTimeInterval lyricsTimeOffset;
+@property (nonatomic, readonly) double playbackRate;
 @property (nonatomic, assign, readonly) SCPlaybackMode mode;
 @property (nonatomic, assign, readonly) BOOL favorite;
 @property (nonatomic, readonly) SCPlaybackState state;

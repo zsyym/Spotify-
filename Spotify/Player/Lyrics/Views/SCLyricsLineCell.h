@@ -18,6 +18,8 @@ typedef NS_ENUM(NSInteger, SCLyricLineState) {
                  progress:(CGFloat)progress
                  animated:(BOOL)animated;
 
+- (void)updateTimeMs:(int64_t)time;
+
 - (void)updateKaraokeProgress:(CGFloat)progress;
 
 @end

@@ -20,7 +20,9 @@ static double SCSeconds(CMTime time) {
 @end
 
 @implementation SCAVPlayerAudioEngine
+
 @synthesize delegate = _delegate;
+
 #pragma mark - Lifecycle
 
 - (instancetype)init {
@@ -208,7 +210,18 @@ static double SCSeconds(CMTime time) {
 
 - (void)reportTime {
     double duration = [self duration];
-    double position = MAX(0, SCSeconds(self.player.currentTime) - self.mediaOffset);
+    CMTime current = self.player.currentTime;
+    if (!CMTIME_IS_NUMERIC(current) || !isfinite(CMTimeGetSeconds(current)))
+        return;
+    double position = MAX(0, CMTimeGetSeconds(current) - self.mediaOffset);
+    if (self.item.status == AVPlayerItemStatusReadyToPlay && (self.trialStart <= 0 || self.limit > 0) &&
+        [self.delegate respondsToSelector:@selector(session:updatedLyricsOffset:rate:)]) {
+        // prepare 已验证完整文件/试听片段；统一局部媒体时间对应完整歌曲的起点。
+        [self.delegate session:self.session
+            updatedLyricsOffset:(self.limit > 0 ? self.trialStart : 0)
+                           rate:self.player.rate];
+    }
+
     if ([self.delegate respondsToSelector:@selector(session:updatedBuffer:)]) {
         double end = position;
         // 只合并与当前位置相接的已加载区间；试听偏移转换为播放器局部时间。
@@ -349,4 +362,5 @@ static double SCSeconds(CMTime time) {
             break;
     }
 }
+
 @end

@@ -30,6 +30,8 @@ NS_ASSUME_NONNULL_BEGIN
                    timed:(BOOL)timed
                 progress:(CGFloat)progress
               statusText:(nullable NSString *)statusText;
+- (void)updateInlineLyricTimeMs:(int64_t)time;
+
 - (void)updateInlineLyricProgress:(CGFloat)progress;
 
 @end

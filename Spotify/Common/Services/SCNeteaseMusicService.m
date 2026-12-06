@@ -30,6 +30,25 @@ static NSError *SCInvalidResponseError(NSString *description) {
                            userInfo:@{NSLocalizedDescriptionKey : description}];
 }
 
+// 仅业务层接触原始 JSON；YYModel 将接口嵌套字段映射成稳定的歌词载荷。
+@interface SCLyricsPayloadDTO : NSObject
+@property (nonatomic, copy) NSString *lrc, *tlyric, *romalrc, *yrc, *ytlrc, *yromalrc;
+@end
+@implementation SCLyricsPayloadDTO
+
++ (NSDictionary *)modelCustomPropertyMapper {
+    return @{
+        @"lrc" : @"lrc.lyric",
+        @"tlyric" : @"tlyric.lyric",
+        @"romalrc" : @"romalrc.lyric",
+        @"yrc" : @"yrc.lyric",
+        @"ytlrc" : @"ytlrc.lyric",
+        @"yromalrc" : @"yromalrc.lyric"
+    };
+}
+
+@end
+
 @implementation SCNeteaseMusicService
 
 #pragma mark - Public Methods
@@ -414,6 +433,34 @@ static NSError *SCInvalidResponseError(NSString *description) {
         }];
 }
 
+- (nullable NSURLSessionTask *)fetchLyricPayload:(NSString *)identifier
+                                          legacy:(BOOL)legacy
+                                      completion:(void (^)(NSDictionary *_Nullable, NSError *_Nullable))completion {
+    if (!SCValidIdentifier(identifier)) {
+        completion(nil, SCInvalidResponseError(@"Invalid lyric song ID"));
+        return nil;
+    }
+    return [self getPath:legacy ? @"lyric" : @"lyric/new"
+        parameters:@{@"id" : identifier}
+        success:^(NSDictionary *json) {
+            SCLyricsPayloadDTO *dto = [SCLyricsPayloadDTO yy_modelWithDictionary:json];
+            NSMutableDictionary *payload = [NSMutableDictionary new];
+            for (NSString *key in @[ @"lrc", @"tlyric", @"romalrc", @"yrc", @"ytlrc", @"yromalrc" ]) {
+                NSDictionary *node = [json[key] isKindOfClass:NSDictionary.class] ? json[key] : nil;
+                NSString *value = [dto valueForKey:key];
+                if ([node[@"lyric"] isKindOfClass:NSString.class] && value)
+                    payload[key] = value;
+            }
+            for (NSString *flag in @[ @"nolyric", @"uncollected" ])
+                if ([json[flag] isKindOfClass:NSNumber.class])
+                    payload[flag] = @([json[flag] boolValue]);
+            completion(payload.copy, nil);
+        }
+        failure:^(NSError *error) {
+            completion(nil, error);
+        }];
+}
+
 - (nullable NSURLSessionTask *)fetchLyrics:(NSString *)identifier
                                 completion:
                                     (void (^)(NSString *_Nullable, NSString *_Nullable, NSError *_Nullable))completion {
@@ -469,5 +516,6 @@ static NSError *SCInvalidResponseError(NSString *description) {
             failure(error);
         }];
 }
+
 @end
 NS_ASSUME_NONNULL_END

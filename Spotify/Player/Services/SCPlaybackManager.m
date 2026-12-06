@@ -14,6 +14,9 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 
 @interface SCPlaybackSnapshot (SCBufferConstruction)
 - (void)setBufferedTime:(NSTimeInterval)value;
+- (void)setLyricsMappingKnown:(BOOL)value;
+- (void)setLyricsTimeOffset:(NSTimeInterval)value;
+- (void)setPlaybackRate:(double)value;
 @end
 
 @interface SCPlaybackManager () <SCAudioEngineDelegate>
@@ -32,7 +35,9 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 @property (nonatomic) NSUInteger sessionID, version, seekVersion, intentVersion;
 @property (nonatomic) BOOL seeking, seekFailed, draining;
 @property (nonatomic, strong) NSMutableArray<dispatch_block_t> *events;
-@property (nonatomic) NSTimeInterval mediaDuration, bufferedTime;
+@property (nonatomic) NSTimeInterval mediaDuration, bufferedTime, lyricsTimeOffset;
+@property (nonatomic) BOOL lyricsMappingKnown;
+@property (nonatomic) double playbackRate;
 @property (nonatomic, strong) id<SCAudioEngine> engine;
 @property (nonatomic, assign) SCPlaybackMode mode;
 @property (nonatomic, strong) SCPlaybackQueueManager *queueManager;
@@ -502,6 +507,9 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
                                                  favorite:favorite
                                             queueSnapshot:self.queueSnapshot];
     [_snapshot setBufferedTime:self.bufferedTime];
+    [_snapshot setLyricsMappingKnown:self.lyricsMappingKnown];
+    [_snapshot setLyricsTimeOffset:self.lyricsTimeOffset];
+    [_snapshot setPlaybackRate:self.playbackRate];
 }
 
 - (NSString *)statusMessage {
@@ -567,6 +575,22 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 }
 
 #pragma mark - Audio Engine Delegate
+
+- (void)session:(NSUInteger)attempt updatedLyricsOffset:(NSTimeInterval)offset rate:(double)rate {
+    [self enqueue:^{
+        if (attempt != self.resourceGeneration || self.state < SCPlaybackPreparing ||
+            self.state > SCPlaybackBuffering || !isfinite(offset) || offset < 0 || offset > 604800 || !isfinite(rate) ||
+            rate < 0 || rate > 16)
+            return;
+        if (self.lyricsMappingKnown && self.lyricsTimeOffset == offset && self.playbackRate == rate)
+            return;
+        self.lyricsMappingKnown = YES;
+        self.lyricsTimeOffset = offset;
+        self.playbackRate = rate;
+        [self refreshSnapshot];
+        [NSNotificationCenter.defaultCenter postNotificationName:SCPlaybackProgressDidChange object:self];
+    }];
+}
 
 - (void)session:(NSUInteger)attempt updatedBuffer:(NSTimeInterval)end {
     [self enqueue:^{
@@ -727,6 +751,8 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
             self.seekFailed = NO;
             self.mediaDuration = 0;
             self.bufferedTime = 0;
+            self.lyricsMappingKnown = NO;
+            self.lyricsTimeOffset = self.playbackRate = 0;
             self.resourceError = nil;
             if (self.refreshedResource)
                 [self.resourceProvider invalidateTrack:self.currentResource.trackID quality:self.requestedQuality];
@@ -756,6 +782,8 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
             break;
         case SCStopItem:
             self.bufferedTime = 0;
+            self.lyricsMappingKnown = NO;
+            self.lyricsTimeOffset = self.playbackRate = 0;
             self.seeking = NO;
             self.seekFailed = NO;
             [self.resourceTask cancel];
@@ -839,6 +867,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 @end
 
 @implementation SCPlaybackObservation
+
 - (instancetype)initWithManager:(SCPlaybackManager *)manager
                         handler:(void (^)(SCPlaybackSnapshot *, SCPlaybackChanges))handler {
     NSAssert(NSThread.isMainThread, @"主线程订阅播放快照");
@@ -859,6 +888,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
     }
     return self;
 }
+
 - (void)deliver:(SCPlaybackSnapshot *)state {
     NSAssert(NSThread.isMainThread, @"主线程交付播放快照");
     if (!self.handler || (self.previous && state.version <= self.previous.version))
@@ -868,6 +898,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
     if (changes)
         self.handler(state, changes);
 }
+
 - (void)invalidate {
     NSAssert(NSThread.isMainThread, @"主线程取消播放订阅");
     for (id token in self.tokens)
@@ -875,8 +906,10 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
     [self.tokens removeAllObjects];
     self.handler = nil;
 }
+
 - (void)dealloc {
     for (id token in _tokens)
         [NSNotificationCenter.defaultCenter removeObserver:token];
 }
+
 @end

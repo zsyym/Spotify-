@@ -252,6 +252,7 @@
         row.seekable = timed;
         row.label.numberOfLines = isCurrent ? 2 : 1;
         row.label.layer.shadowOpacity = isCurrent ? 0.22 : 0.0;
+        [row.label setTimedLine:line];
         [row.label setLyricText:line.text
                            font:(isCurrent ? activeFont : inactiveFont)inactiveColor:grayColor
                     activeColor:UIColor.whiteColor
@@ -262,6 +263,10 @@
             self.activeLyricRow = row;
         }
     }
+}
+
+- (void)updateInlineLyricTimeMs:(int64_t)time {
+    [self.activeLyricRow.label updateTimeMs:time];
 }
 
 - (void)updateInlineLyricProgress:(CGFloat)progress {

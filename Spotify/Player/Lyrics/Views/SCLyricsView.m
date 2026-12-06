@@ -22,6 +22,10 @@
 @property (nonatomic, assign) BOOL follows;
 @property (nonatomic, assign) BOOL translated;
 @property (nonatomic, assign) NSUInteger ambientToken;
+@property (nonatomic, assign) NSUInteger followGeneration;
+@property (nonatomic, assign) int64_t timeMs;
+@property (nonatomic, assign) BOOL romanized;
+@property (nonatomic, strong) UIButton *romanization;
 
 @end
 
@@ -39,8 +43,16 @@
         _follows = YES;
         [self setupUI];
         [self setupConstraints];
+        [NSNotificationCenter.defaultCenter addObserver:self
+                                               selector:@selector(contentSizeChanged:)
+                                                   name:UIContentSizeCategoryDidChangeNotification
+                                                 object:nil];
     }
     return self;
+}
+
+- (void)dealloc {
+    [NSNotificationCenter.defaultCenter removeObserver:self];
 }
 
 - (void)layoutSubviews {
@@ -48,6 +60,10 @@
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
     self.fadeMask.frame = self.tableContainer.bounds;
+    CGFloat inset = MAX(36, self.table.bounds.size.height * 0.42);
+    UIEdgeInsets desired = UIEdgeInsetsMake(inset, 0, inset, 0);
+    if (!UIEdgeInsetsEqualToEdgeInsets(self.table.contentInset, desired))
+        self.table.contentInset = desired;
     self.playShadow.layer.shadowPath = [UIBezierPath bezierPathWithOvalInRect:self.playShadow.bounds].CGPath;
     [CATransaction commit];
 }
@@ -74,20 +90,30 @@
 }
 
 - (void)display:(nullable SCLyricsModel *)model {
+    [self suspendFollowing];
     self.model = model;
     self.current = NSNotFound;
     self.currentProgress = 0.0;
     self.follows = YES;
     self.translated = model.hasTranslation;
     self.translation.hidden = !model.hasTranslation;
+    self.romanization.hidden = !model.hasRomanization;
     [self updateTranslationButtonAppearance];
     self.resume.hidden = YES;
 
     if (model.lines.count > 0) {
         [self.stateView clear];
     } else if (model != nil) {
-        NSString *subtitle = model.kind == SCLyricsInvalid ? @"歌词解析失败。" : @"当前歌曲暂无可用歌词。";
-        [self.stateView showEmptyWithSymbol:@"quote.bubble" title:@"暂无歌词" subtitle:subtitle];
+        if (model.kind == SCLyricsRequestFailed) {
+            __weak typeof(self) weakSelf = self;
+            self.stateView.actionHandler = ^{
+                if (weakSelf.retry)
+                    weakSelf.retry();
+            };
+            [self.stateView showErrorWithTitle:model.statusMessage subtitle:nil actionTitle:@"重试"];
+        } else {
+            [self.stateView showEmptyWithSymbol:@"quote.bubble" title:model.statusMessage subtitle:@""];
+        }
     }
     [self.table setContentOffset:CGPointZero animated:NO];
     [self.table reloadData];
@@ -117,6 +143,20 @@
     if (self.follows) {
         [self scrollToCurrent];
     }
+}
+
+- (void)updateTimeMs:(int64_t)time {
+    self.timeMs = time;
+    if (self.current == NSNotFound)
+        return;
+    SCLyricsLineCell *cell = [self.table cellForRowAtIndexPath:[NSIndexPath indexPathForRow:self.current inSection:0]];
+    [cell updateTimeMs:time];
+}
+
+- (void)suspendFollowing {
+    self.followGeneration++;
+    [self.table.layer removeAllAnimations];
+    [self.table setContentOffset:self.table.contentOffset animated:NO];
 }
 
 - (void)renderPlayback:(SCPlaybackSnapshot *)state {
@@ -160,8 +200,13 @@
     _share = [SCIcon glassCircleButtonWithSymbol:@"square.and.arrow.up" pointSize:14 accessibilityLabel:@"Share track"];
     _back = [SCIcon glassCircleButtonWithSymbol:@"chevron.down" pointSize:14 accessibilityLabel:@"Close lyrics"];
 
-    self.top =
-        [[UIStackView alloc] initWithArrangedSubviews:@[ self.miniArtwork, titles, self.translation, _share, _back ]];
+    self.romanization = [SCIcon glassCircleButtonWithSymbol:@"a.circle" pointSize:14 accessibilityLabel:@"显示罗马音"];
+    self.romanization.hidden = YES;
+    [self.romanization addTarget:self
+                          action:@selector(toggleRomanization)
+                forControlEvents:UIControlEventTouchUpInside];
+    self.top = [[UIStackView alloc]
+        initWithArrangedSubviews:@[ self.miniArtwork, titles, self.translation, self.romanization, _share, _back ]];
     self.top.alignment = UIStackViewAlignmentCenter;
     self.top.spacing = SCSpacingSM;
     [self.top setCustomSpacing:SCSpacingXS afterView:self.translation];
@@ -242,7 +287,7 @@
     [self.miniArtwork mas_makeConstraints:^(MASConstraintMaker *make) {
         make.size.mas_equalTo(CGSizeMake(40, 40));
     }];
-    for (UIButton *button in @[ self.translation, self.share, self.back ]) {
+    for (UIButton *button in @[ self.translation, self.romanization, self.share, self.back ]) {
         [button mas_makeConstraints:^(MASConstraintMaker *make) {
             make.size.mas_equalTo(CGSizeMake(36, 36));
         }];
@@ -280,6 +325,12 @@
 
 #pragma mark - Actions
 
+- (void)contentSizeChanged:(NSNotification *)note {
+    [self.table reloadData];
+    if (self.follows)
+        [self scrollToCurrent];
+}
+
 - (void)playPressDown {
     [SCAnimation animatePressOnView:self.playShadow pressed:YES];
 }
@@ -298,7 +349,16 @@
     }
 }
 
+- (void)toggleRomanization {
+    self.romanized = !self.romanized;
+    self.romanization.tintColor = self.romanized ? SCColor.primaryGreen : SCColor.textPrimary;
+    [self.table reloadData];
+    if (self.follows)
+        [self scrollToCurrent];
+}
+
 - (void)resumeFollowing {
+    [self suspendFollowing];
     [SCAnimation impactLight];
     self.follows = YES;
     self.resume.hidden = YES;
@@ -322,32 +382,60 @@
     if (self.model.kind != SCLyricsTimed) {
         return;
     }
+    [self suspendFollowing];
     [SCAnimation impactLight];
     self.follows = YES;
     self.resume.hidden = YES;
-    if (self.seekLine) {
-        self.seekLine(self.model.lines[path.row].startTime);
+    if (self.seekLine && self.seekLine(self.model.lines[path.row].startTime)) {
+        [self scrollToCurrent];
     }
-    [self highlight:path.row progress:0.0];
+    // 最终高亮由 Seek 完成后的真实快照决定。
 }
 
 - (void)scrollViewWillBeginDragging:(UIScrollView *)view {
+    [self suspendFollowing];
     if (self.model.kind == SCLyricsTimed) {
         self.follows = NO;
         self.resume.hidden = NO;
     }
 }
 
+- (void)scrollViewDidEndDragging:(UIScrollView *)scrollView willDecelerate:(BOOL)decelerate {
+    if (!decelerate)
+        [self scheduleFollowing];
+}
+
+- (void)scrollViewDidEndDecelerating:(UIScrollView *)scrollView {
+    [self scheduleFollowing];
+}
+
+- (void)scheduleFollowing {
+    NSUInteger generation = ++self.followGeneration;
+    SCLyricsModel *document = self.model;
+    __weak typeof(self) weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        typeof(self) self = weakSelf;
+        if (!self || !self.window || self.followGeneration != generation || self.model != document ||
+            self.table.dragging || self.table.decelerating ||
+            UIApplication.sharedApplication.applicationState != UIApplicationStateActive)
+            return;
+        [self resumeFollowing];
+    });
+}
+
 #pragma mark - Private Methods
 
 - (void)scrollToCurrent {
     if (self.current == NSNotFound || self.current < 0 || self.current >= (NSInteger)self.model.lines.count) {
-        [self.table setContentOffset:CGPointZero animated:NO];
         return;
     }
+    [self.table layoutIfNeeded];
+    CGRect target = [self.table rectForRowAtIndexPath:[NSIndexPath indexPathForRow:self.current inSection:0]];
+    BOOL nearby = fabs(CGRectGetMidY(target) - self.table.contentOffset.y - self.table.bounds.size.height / 2) <
+                  self.table.bounds.size.height;
     [self.table scrollToRowAtIndexPath:[NSIndexPath indexPathForRow:self.current inSection:0]
                       atScrollPosition:UITableViewScrollPositionMiddle
-                              animated:![SCAnimation reduceMotionEnabled] && self.window != nil];
+                              animated:nearby && ![SCAnimation reduceMotionEnabled] && self.window != nil];
 }
 
 - (void)configureCell:(SCLyricsLineCell *)cell row:(NSInteger)row animated:(BOOL)animated {
@@ -364,7 +452,23 @@
             state = SCLyricLineStateUpcoming;
         }
     }
-    [cell configureWithLine:line showTranslation:self.translated state:state progress:progress animated:animated];
+    if (self.romanized && line.romanization.length) {
+        NSString *auxiliary = self.translated && line.translatedText.length
+                                  ? [line.translatedText stringByAppendingFormat:@"\n%@", line.romanization]
+                                  : line.romanization;
+        line = [[SCLyricLine alloc] initWithStart:line.startTimeMs
+                                              end:line.endTimeMs
+                                             text:line.text
+                                      translation:auxiliary
+                                     romanization:line.romanization
+                                            words:line.words];
+    }
+    [cell configureWithLine:line
+            showTranslation:(self.translated || self.romanized)
+                      state:state
+                   progress:progress
+                   animated:animated];
+    [cell updateTimeMs:self.timeMs];
 }
 
 - (void)updateTranslationButtonAppearance {

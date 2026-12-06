@@ -3,6 +3,7 @@
 #import "SCPlaybackQueueManager.h"
 
 @implementation SCPlaybackTrack
+
 + (BOOL)accessInstanceVariablesDirectly {
     return NO;
 }
@@ -29,13 +30,18 @@
         return artist;
     return artist.length ? [artist stringByAppendingFormat:@" · %@", self.albumTitle] : self.albumTitle;
 }
+
 @end
 
 @interface SCPlaybackSnapshot ()
 @property (nonatomic, assign, readwrite) NSTimeInterval bufferedTime;
+@property (nonatomic, readwrite) BOOL lyricsMappingKnown;
+@property (nonatomic, readwrite) NSTimeInterval lyricsTimeOffset;
+@property (nonatomic, readwrite) double playbackRate;
 @end
 
 @implementation SCPlaybackSnapshot
+
 + (BOOL)accessInstanceVariablesDirectly {
     return NO;
 }
@@ -104,7 +110,9 @@ SCPlaybackChanges SCPlaybackChangesBetween(SCPlaybackSnapshot *old, SCPlaybackSn
         old.issue != state.issue || old.mode != state.mode || (old.progress > 3) != (state.progress > 3) ||
         !SCEqual(old.statusMessage, state.statusMessage) || !SCEqual(old.source, state.source))
         changes |= SCPlaybackChangeControls;
-    if (old.progress != state.progress || old.duration != state.duration)
+    if (old.progress != state.progress || old.duration != state.duration ||
+        old.lyricsMappingKnown != state.lyricsMappingKnown || old.lyricsTimeOffset != state.lyricsTimeOffset ||
+        old.playbackRate != state.playbackRate)
         changes |= SCPlaybackChangeProgress;
     if (old.bufferedTime != state.bufferedTime)
         changes |= SCPlaybackChangeBuffer;

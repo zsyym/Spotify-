@@ -18,6 +18,7 @@ typedef NS_ENUM(NSInteger, SCAudioEngineState) {
 - (void)session:(NSUInteger)session changedState:(SCAudioEngineState)state error:(nullable NSError *)error;
 - (void)session:(NSUInteger)session updatedTime:(NSTimeInterval)time duration:(NSTimeInterval)duration;
 @optional
+- (void)session:(NSUInteger)session updatedLyricsOffset:(NSTimeInterval)offset rate:(double)rate;
 - (void)session:(NSUInteger)session updatedBuffer:(NSTimeInterval)end;
 @end
 

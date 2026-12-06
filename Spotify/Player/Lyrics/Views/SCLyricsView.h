@@ -9,7 +9,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, readonly) UIButton *back;
 @property (nonatomic, strong, readonly) UIButton *play;
 @property (nonatomic, strong, readonly) UIButton *share;
-@property (nonatomic, copy, nullable) void (^seekLine)(NSTimeInterval time);
+@property (nonatomic, copy, nullable) BOOL (^seekLine)(NSTimeInterval time);
+
+@property (nonatomic, copy, nullable) void (^retry)(void);
+- (void)updateTimeMs:(int64_t)time;
+- (void)suspendFollowing;
 
 - (void)beginTrack:(nullable SCPlaybackTrack *)track;
 - (void)display:(nullable SCLyricsModel *)model;
