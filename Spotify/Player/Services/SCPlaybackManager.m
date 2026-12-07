@@ -33,6 +33,8 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 @property (nonatomic) SCPlaybackState state;
 @property (nonatomic) SCPlaybackIssue issue;
 @property (nonatomic) NSUInteger sessionID, version, seekVersion, intentVersion;
+@property (nonatomic) BOOL systemInterrupted, interruptionWanted;
+@property (nonatomic) NSUInteger interruptionSession, interruptionIntent;
 @property (nonatomic) BOOL seeking, seekFailed, draining;
 @property (nonatomic, strong) NSMutableArray<dispatch_block_t> *events;
 @property (nonatomic) NSTimeInterval mediaDuration, bufferedTime, lyricsTimeOffset;
@@ -303,6 +305,75 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
     [NSNotificationCenter.defaultCenter removeObserver:self];
 }
 
+- (void)beginSystemInterruption {
+    [self enqueue:^{
+        if (self.systemInterrupted)
+            return;
+        self.systemInterrupted = YES;
+        self.interruptionWanted = self.wantsPlayback;
+        self.interruptionSession = self.sessionID;
+        [self apply:SCRequestPause];
+        self.interruptionIntent = self.intentVersion;
+    }];
+}
+
+- (void)endSystemInterruptionShouldResume:(BOOL)resume {
+    [self enqueue:^{
+        if (!self.systemInterrupted)
+            return;
+        BOOL allowed = resume && self.interruptionWanted && self.sessionID == self.interruptionSession &&
+                       self.intentVersion == self.interruptionIntent;
+        self.systemInterrupted = NO;
+        if (allowed)
+            [self apply:SCRequestPlay];
+        else
+            [self apply:SCRequestPause];
+    }];
+}
+
+- (void)resetSystemMediaServices {
+    [self enqueue:^{
+        self.systemInterrupted = NO;
+        [self apply:SCRequestPause];
+        self.resourceGeneration++;
+        self.seekVersion++;
+        [self.resourceTask cancel];
+        self.resourceTask = nil;
+        [self.engine stop];
+        if ([self.engine respondsToSelector:@selector(resetMediaServices)])
+            [self.engine resetMediaServices];
+        self.currentResource = nil;
+        self.seeking = NO;
+        self.lyricsMappingKnown = NO;
+        self.playbackRate = 0;
+        self.restoredQueue = self.queue.count > 0;
+        self.state = self.restoredQueue ? SCPlaybackPaused : SCPlaybackIdle;
+        self.resourceError =
+            [NSError errorWithDomain:@"SCSystemMedia"
+                                code:1
+                            userInfo:@{NSLocalizedDescriptionKey : @"系统媒体服务已重置，请点击播放重试"}];
+        [self publish];
+    }];
+}
+
+- (void)setSystemShuffleEnabled:(BOOL)enabled {
+    [self enqueue:^{
+        [self.queueManager setShuffleEnabled:enabled];
+        [self synchronizeQueue];
+        [self publish];
+    }];
+}
+
+- (void)setSystemRepeatMode:(NSUInteger)mode {
+    if (mode > SCRepeatModeOne)
+        return;
+    [self enqueue:^{
+        [self.queueManager setRepeatMode:mode];
+        [self synchronizeQueue];
+        [self publish];
+    }];
+}
+
 - (void)toggleShuffle {
     [self enqueue:^{
         [self.queueManager setShuffleEnabled:!self.queueSnapshot.shuffleEnabled];
@@ -398,6 +469,9 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
             self.source = [saved[@"source"] isKindOfClass:NSString.class] ? saved[@"source"] : @"";
             self->_sourceIdentifier =
                 [saved[@"sourceID"] isKindOfClass:NSString.class] ? [saved[@"sourceID"] copy] : nil;
+            NSNumber *quality = saved[@"quality"];
+            if ([quality isKindOfClass:NSNumber.class] && SCQualityParameter(quality.unsignedIntegerValue))
+                self.requestedQuality = quality.unsignedIntegerValue;
             self.restoredQueue = self.queue.count > 0;
             self.state = self.restoredQueue ? SCPlaybackPaused : SCPlaybackIdle;
             [self publish];
@@ -433,6 +507,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
         @"progress" : @(self.progress),
         @"source" : self.source ?: @"",
         @"sourceID" : self.sourceIdentifier ?: @"",
+        @"quality" : @(self.requestedQuality),
         @"savedAt" : @(NSDate.date.timeIntervalSince1970)
     }];
 }
@@ -513,6 +588,8 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 }
 
 - (NSString *)statusMessage {
+    if ([self.resourceError.domain isEqual:@"SCSystemMedia"])
+        return self.resourceError.localizedDescription;
     if ((self.state == SCPlaybackPreparing || self.state == SCPlaybackResolving) && self.wantsPlayback)
         return @"Preparing audio…";
     if (self.state == SCPlaybackBuffering && self.wantsPlayback)
@@ -702,6 +779,10 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 }
 
 - (void)apply:(SCPlaybackEvent)event {
+    if (self.systemInterrupted && event == SCRequestPause)
+        self.intentVersion++;
+    if (self.systemInterrupted && event == SCRequestPlay)
+        return;
     // 恢复时只有队列元数据，首次用户播放必须解析资源，不能直接 play 空引擎。
     if (self.restoredQueue && (event == SCRequestPlay || event == SCResolveAgain)) {
         if (event == SCRequestPlay)
@@ -771,11 +852,12 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
                 durationLimit:self.currentResource.trialEnd.doubleValue - self.currentResource.trialStart.doubleValue
                     startTime:self.progress
                       session:self.resourceGeneration];
-            if (self.wantsPlayback)
+            if (self.wantsPlayback && !self.systemInterrupted)
                 [self.engine play];
             break;
         case SCPlayItem:
-            [self.engine play];
+            if (!self.systemInterrupted)
+                [self.engine play];
             break;
         case SCPauseItem:
             [self.engine pause];
@@ -884,6 +966,16 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
                                                                    }];
             [_tokens addObject:token];
         }
+#if TARGET_OS_IOS
+        id foreground = [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification
+                                                                        object:nil
+                                                                         queue:NSOperationQueue.mainQueue
+                                                                    usingBlock:^(NSNotification *note) {
+                                                                        weakSelf.previous = nil;
+                                                                        [weakSelf deliver:manager.snapshot];
+                                                                    }];
+        [_tokens addObject:foreground];
+#endif
         [self deliver:manager.snapshot];
     }
     return self;
@@ -891,6 +983,10 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 
 - (void)deliver:(SCPlaybackSnapshot *)state {
     NSAssert(NSThread.isMainThread, @"主线程交付播放快照");
+#if TARGET_OS_IOS
+    if (!self.deliversInBackground && UIApplication.sharedApplication.applicationState != UIApplicationStateActive)
+        return;
+#endif
     if (!self.handler || (self.previous && state.version <= self.previous.version))
         return;
     SCPlaybackChanges changes = SCPlaybackChangesBetween(self.previous, state);

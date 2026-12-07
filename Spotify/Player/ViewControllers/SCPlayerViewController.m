@@ -76,9 +76,7 @@
     [self.playerView.queueButton addTarget:self
                                     action:@selector(openQueue)
                           forControlEvents:UIControlEventTouchUpInside];
-    [self.playerView.deviceButton addTarget:self
-                                     action:@selector(showDevices)
-                           forControlEvents:UIControlEventTouchUpInside];
+
     [self.playerView.shareButton addTarget:self
                                     action:@selector(shareTrack)
                           forControlEvents:UIControlEventTouchUpInside];
@@ -227,10 +225,6 @@
     share.popoverPresentationController.sourceView = self.playerView.shareButton;
     share.popoverPresentationController.sourceRect = self.playerView.shareButton.bounds;
     [self presentViewController:share animated:![SCAnimation reduceMotionEnabled] completion:nil];
-}
-
-- (void)showDevices {
-    [self showNotice:@"Audio output" message:@"Device selection is unavailable for local preview tracks."];
 }
 
 - (void)showQualityOptions {

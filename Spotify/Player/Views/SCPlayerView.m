@@ -1,4 +1,5 @@
 #import "SCPlayerView.h"
+#import <AVKit/AVKit.h>
 #import "SCArtworkImageView.h"
 #import "SCKaraokeLyricLabel.h"
 #import "SCPlayerStyle.h"
@@ -73,6 +74,7 @@
 @property (nonatomic, strong) SCArtworkImageView *artwork;
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, strong) UILabel *artistLabel;
+@property (nonatomic, strong) AVRoutePickerView *routePicker;
 @property (nonatomic, strong) UIView *lyricPreviewContainer;
 @property (nonatomic, strong) UIStackView *lyricPreviewStack;
 @property (nonatomic, strong) MASConstraint *lyricContainerHeightConstraint;
@@ -364,6 +366,12 @@
                                           weight:UIImageSymbolWeightMedium
                                        tintColor:SCColor.textSecondary
                               accessibilityLabel:@"Audio output"];
+    [self.deviceButton setImage:nil forState:UIControlStateNormal];
+    self.deviceButton.isAccessibilityElement = NO;
+    self.routePicker = [AVRoutePickerView new];
+    self.routePicker.tintColor = UIColor.whiteColor;
+    self.routePicker.activeTintColor = SCColor.primaryGreen;
+    [self.deviceButton addSubview:self.routePicker];
     _shareButton = [SCIcon iconButtonWithSymbol:@"square.and.arrow.up"
                                       pointSize:18
                                          weight:UIImageSymbolWeightMedium
@@ -485,6 +493,9 @@
         make.leading.trailing.equalTo(self.progressView);
         make.top.equalTo(self.progressView.mas_bottom).offset(SCSpacingSM);
         make.height.mas_equalTo(76);
+    }];
+    [self.routePicker mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.edges.equalTo(self.deviceButton);
     }];
     [self.deviceButton mas_makeConstraints:^(MASConstraintMaker *make) {
         make.leading.equalTo(self.controlsView);

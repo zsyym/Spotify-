@@ -48,10 +48,16 @@ FOUNDATION_EXPORT NSNotificationName const SCPlaybackProgressDidChange;
 - (void)toggleShuffle;
 - (void)cycleRepeatMode;
 - (void)toggleFavorite;
+- (void)beginSystemInterruption;
+- (void)endSystemInterruptionShouldResume:(BOOL)resume;
+- (void)resetSystemMediaServices;
+- (void)setSystemShuffleEnabled:(BOOL)enabled;
+- (void)setSystemRepeatMode:(NSUInteger)mode;
 @end
 
 // 只在主线程创建/取消；先注册再立即交付当前快照。调用方持有 token，回调弱引用页面。
 @interface SCPlaybackObservation : NSObject
+@property (nonatomic) BOOL deliversInBackground;
 - (instancetype)initWithManager:(SCPlaybackManager *)manager
                         handler:(void (^)(SCPlaybackSnapshot *state, SCPlaybackChanges changes))handler;
 - (void)invalidate;

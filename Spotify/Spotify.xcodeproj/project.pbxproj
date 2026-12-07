@@ -393,6 +393,7 @@
 		};
 		D01300000000000000000001 /* Presentation */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Presentation; sourceTree = "<group>"; };
 		D01400000000000000000001 /* Coordination */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Coordination; sourceTree = "<group>"; };
+D01500000000000000000001 /* System */ = {isa = PBXFileSystemSynchronizedRootGroup; path = System; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -505,6 +506,7 @@
 		2AC92541E57B32128572CAB1 /* Player */ = {
 			isa = PBXGroup;
 			children = (
+ D01500000000000000000001 /* System */,
 				D01300000000000000000001 /* Presentation */,
 				DDB793C209DF403295FC176C /* Lyrics */,
 				CE8856E908A44242B45C2A40 /* Services */,
@@ -1155,6 +1157,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+ D01500000000000000000001 /* System */,
 				D01400000000000000000001 /* Coordination */,
 				D01300000000000000000001 /* Presentation */,
 				D01038EF30B7109A00CE7582 /* Core */,
@@ -1174,6 +1177,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 2620;
+TargetAttributes = {34A04005BCAF206EEC990BD9 = {SystemCapabilities = {com.apple.BackgroundModes = {enabled = 1;};};};};
 			};
 			buildConfigurationList = 76F8DEC3DFE0BDB465198890 /* Build configuration list for PBXProject "Spotify" */;
 			developmentRegion = en;

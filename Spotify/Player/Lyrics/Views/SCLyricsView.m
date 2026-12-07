@@ -44,6 +44,10 @@
         [self setupUI];
         [self setupConstraints];
         [NSNotificationCenter.defaultCenter addObserver:self
+                                               selector:@selector(suspendFollowing)
+                                                   name:UIApplicationWillResignActiveNotification
+                                                 object:nil];
+        [NSNotificationCenter.defaultCenter addObserver:self
                                                selector:@selector(contentSizeChanged:)
                                                    name:UIContentSizeCategoryDidChangeNotification
                                                  object:nil];

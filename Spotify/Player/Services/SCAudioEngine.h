@@ -23,6 +23,9 @@ typedef NS_ENUM(NSInteger, SCAudioEngineState) {
 @end
 
 @protocol SCAudioEngine <NSObject>
+@optional
+- (void)resetMediaServices;
+@required
 @property (nonatomic, weak, nullable) id<SCAudioEngineDelegate> delegate;
 - (void)prepareURL:(NSURL *)url
         trialStart:(NSTimeInterval)trialStart

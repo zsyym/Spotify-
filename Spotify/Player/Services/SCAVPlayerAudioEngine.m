@@ -13,6 +13,7 @@ static double SCSeconds(CMTime time) {
 @property (nonatomic, strong) AVPlayer *player;
 @property (nonatomic, strong) AVPlayerItem *item;
 @property (nonatomic, strong) id timeObserver;
+@property (nonatomic, strong) NSError *lastSessionError;
 @property (nonatomic) NSUInteger session, seekGeneration;
 @property (nonatomic) SCAudioEngineState state;
 @property (nonatomic) BOOL wantsPlayback, started, seeking, sessionActive;
@@ -40,6 +41,14 @@ static double SCSeconds(CMTime time) {
 }
 
 #pragma mark - Public Methods
+
+- (void)resetMediaServices {
+    [self stop];
+    [self.player removeObserver:self forKeyPath:@"timeControlStatus" context:&SCPlayerContext];
+    self.player = [AVPlayer new];
+    self.player.automaticallyWaitsToMinimizeStalling = YES;
+    [self.player addObserver:self forKeyPath:@"timeControlStatus" options:0 context:&SCPlayerContext];
+}
 
 - (void)prepareURL:(NSURL *)url
         trialStart:(NSTimeInterval)trialStart
@@ -278,9 +287,13 @@ static double SCSeconds(CMTime time) {
 - (void)deactivateSession {
 #if TARGET_OS_IOS
     if (self.sessionActive) {
+        NSError *error = nil;
         [AVAudioSession.sharedInstance setActive:NO
                                      withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
-                                           error:nil];
+                                           error:&error];
+        self.lastSessionError = error;
+        if (error)
+            NSLog(@"[AudioSession] 停用失败：%@", error.localizedDescription);
         self.sessionActive = NO;
     }
 #endif
@@ -333,8 +346,11 @@ static double SCSeconds(CMTime time) {
 #if TARGET_OS_IOS
         NSError *error = nil;
         AVAudioSession *audio = AVAudioSession.sharedInstance;
-        if (![audio setCategory:AVAudioSessionCategoryPlayback mode:AVAudioSessionModeDefault options:0 error:&error] ||
-            ![audio setActive:YES error:&error]) {
+        if (!self.sessionActive && (![audio setCategory:AVAudioSessionCategoryPlayback
+                                                   mode:AVAudioSessionModeDefault
+                                                options:0
+                                                  error:&error] ||
+                                    ![audio setActive:YES error:&error])) {
             [self fail:[NSError errorWithDomain:@"SCAudioSession"
                                            code:error.code
                                        userInfo:error ? @{NSUnderlyingErrorKey : error} : nil]];
