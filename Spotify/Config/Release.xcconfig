@@ -1,0 +1,2 @@
+#include "../Pods/Target Support Files/Pods-Spotify/Pods-Spotify.release.xcconfig"
+SC_API_BASE_URL = https:/$()/msapi.awup.cn/

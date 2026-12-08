@@ -1,10 +1,12 @@
 #import "SCSidebarViewController.h"
-#import "SCSidebarItemCell.h"
 #import "SCMusicStyle.h"
+#import "SCSidebarItemCell.h"
 
 @interface SCSidebarViewController ()
+
 @property (nonatomic, copy) NSArray<NSString *> *titles;
 @property (nonatomic, copy) NSArray<NSString *> *symbols;
+
 @end
 
 @implementation SCSidebarViewController
@@ -13,10 +15,14 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.titles = @[ @"Spotify Preview", @"Add account", @"Listening history", @"What’s new", @"Settings and privacy" ];
+    self.titles = @[ @"Guest", @"Add account", @"Listening history", @"What’s new", @"Settings and privacy" ];
     self.symbols = @[ @"person.crop.circle.fill", @"person.badge.plus", @"clock", @"bell", @"gearshape" ];
-    self.tableView.backgroundColor = SCMusicColor(SCColorSurface);
-    self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    self.tableView.backgroundColor = [SCColor.surface colorWithAlphaComponent:0.94];
+    UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterialDark];
+    self.tableView.backgroundView = [[UIVisualEffectView alloc] initWithEffect:blur];
+    self.tableView.separatorStyle = UITableViewCellSeparatorStyleSingleLine;
+    self.tableView.separatorColor = SCColor.hairline;
+    self.tableView.separatorInset = UIEdgeInsetsMake(0, SCSpacingLG, 0, SCSpacingLG);
     self.tableView.accessibilityViewIsModal = YES;
     [self.tableView registerClass:SCSidebarItemCell.class forCellReuseIdentifier:@"row"];
 }
@@ -28,7 +34,7 @@
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)path {
-    return path.row == SCSidebarProfile ? 100 : 58;
+    return path.row == SCSidebarProfile ? 96 : 56;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path {
@@ -38,8 +44,10 @@
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path {
-    [tableView deselectRowAtIndexPath:path animated:NO];
-    if (self.selection)
+    [tableView deselectRowAtIndexPath:path animated:YES];
+    if (self.selection) {
         self.selection(path.row, self.titles[path.row]);
+    }
 }
+
 @end

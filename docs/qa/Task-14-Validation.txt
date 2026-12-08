@@ -1,0 +1,300 @@
+Task14 2026-12-06 final validation (Asia/Shanghai)
+Environment: Xcode Apple clang-format 17.0.0; iPhone17 Pro / iOS26.3 simulator; macOS XCTest standalone bundles.
+No Git commit/push; no Task15 implementation; existing API configuration preserved.
+
+=== Formatting and Masonry scan ===
+clang-format --dry-run --Werror: exit 0 on all modified/new Objective-C files in scope.
+git diff --check: exit 0.
+Forbidden layout token scan: 1 hit(s); inspected below:
+Spotify/Player/Lyrics/Views/SCLyricsView.m:62: self.fadeMask.frame = self.tableContainer.bounds;
+Only hit is existing CAGradientLayer mask geometry, not UIView business layout.
+
+=== Lyrics algorithm XCTest ===
+Command: bash Tests/Lyrics/run-tests.sh
+Test Suite 'All tests' started at 2026-12-06 22:22:21.244.
+Test Suite 'SCLyricsTests.xctest' started at 2026-12-06 22:22:21.251.
+Test Suite 'SCLyricsAlgorithmTests' started at 2026-12-06 22:22:21.251.
+Test Case '-[SCLyricsAlgorithmTests testBlankTimestampEndsPreviousLine]' started.
+Test Case '-[SCLyricsAlgorithmTests testBlankTimestampEndsPreviousLine]' passed (0.003 seconds).
+Test Case '-[SCLyricsAlgorithmTests testBOMUnicodeAndNewlines]' started.
+Test Case '-[SCLyricsAlgorithmTests testBOMUnicodeAndNewlines]' passed (0.001 seconds).
+Test Case '-[SCLyricsAlgorithmTests testCursorAndSeekBothDirections]' started.
+Test Case '-[SCLyricsAlgorithmTests testCursorAndSeekBothDirections]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testDuplicateTranslationAndRomanization]' started.
+Test Case '-[SCLyricsAlgorithmTests testDuplicateTranslationAndRomanization]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testExplicitGapsAndKnownDuration]' started.
+Test Case '-[SCLyricsAlgorithmTests testExplicitGapsAndKnownDuration]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testImmutableCopies]' started.
+Test Case '-[SCLyricsAlgorithmTests testImmutableCopies]' passed (0.001 seconds).
+Test Case '-[SCLyricsAlgorithmTests testInputLimits]' started.
+Test Case '-[SCLyricsAlgorithmTests testInputLimits]' passed (0.016 seconds).
+Test Case '-[SCLyricsAlgorithmTests testInstrumentalAndMissingFlags]' started.
+Test Case '-[SCLyricsAlgorithmTests testInstrumentalAndMissingFlags]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testInvalidLinesDoNotDiscardValidLines]' started.
+Test Case '-[SCLyricsAlgorithmTests testInvalidLinesDoNotDiscardValidLines]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testLargeInputAndLookupTimings]' started.
+Test Case '-[SCLyricsAlgorithmTests testLargeInputAndLookupTimings]' passed (1.975 seconds).
+Test Case '-[SCLyricsAlgorithmTests testMalformedWordLyricsFallBack]' started.
+Test Case '-[SCLyricsAlgorithmTests testMalformedWordLyricsFallBack]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testMalformedWordOnlyIsParseFailure]' started.
+Test Case '-[SCLyricsAlgorithmTests testMalformedWordOnlyIsParseFailure]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testMetadataOnlyBlankAndStatic]' started.
+Test Case '-[SCLyricsAlgorithmTests testMetadataOnlyBlankAndStatic]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testMultipleTagsMixedMetadata]' started.
+Test Case '-[SCLyricsAlgorithmTests testMultipleTagsMixedMetadata]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testNegativeOffsetAndClamping]' started.
+Test Case '-[SCLyricsAlgorithmTests testNegativeOffsetAndClamping]' passed (0.001 seconds).
+Test Case '-[SCLyricsAlgorithmTests testOffsetAppliedExactlyOnce]' started.
+Test Case '-[SCLyricsAlgorithmTests testOffsetAppliedExactlyOnce]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testRandomizedBinaryAndCursorAgainstLinearOracle]' started.
+Test Case '-[SCLyricsAlgorithmTests testRandomizedBinaryAndCursorAgainstLinearOracle]' passed (0.110 seconds).
+Test Case '-[SCLyricsAlgorithmTests testSafeMediaConversion]' started.
+Test Case '-[SCLyricsAlgorithmTests testSafeMediaConversion]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testStableDuplicateGrouping]' started.
+Test Case '-[SCLyricsAlgorithmTests testStableDuplicateGrouping]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testTimestampPrecision]' started.
+Test Case '-[SCLyricsAlgorithmTests testTimestampPrecision]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testTranslationExactBeforeTolerance]' started.
+Test Case '-[SCLyricsAlgorithmTests testTranslationExactBeforeTolerance]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testTranslationToleranceBoundAndNoReuse]' started.
+Test Case '-[SCLyricsAlgorithmTests testTranslationToleranceBoundAndNoReuse]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testWordAxisDoesNotReuseLRCTagOffset]' started.
+Test Case '-[SCLyricsAlgorithmTests testWordAxisDoesNotReuseLRCTagOffset]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testWordTimelineAndUTF16Ranges]' started.
+Test Case '-[SCLyricsAlgorithmTests testWordTimelineAndUTF16Ranges]' passed (0.000 seconds).
+Test Case '-[SCLyricsAlgorithmTests testZeroWordDuration]' started.
+Test Case '-[SCLyricsAlgorithmTests testZeroWordDuration]' passed (0.000 seconds).
+Test Suite 'SCLyricsAlgorithmTests' passed at 2026-12-06 22:22:23.364.
+	 Executed 25 tests, with 0 failures (0 unexpected) in 2.110 (2.113) seconds
+Test Suite 'SCLyricsTests' started at 2026-12-06 22:22:23.364.
+Test Case '-[SCLyricsTests testFallbacks]' started.
+Test Case '-[SCLyricsTests testFallbacks]' passed (0.000 seconds).
+Test Case '-[SCLyricsTests testParsingAndTranslation]' started.
+Test Case '-[SCLyricsTests testParsingAndTranslation]' passed (0.000 seconds).
+Test Case '-[SCLyricsTests testRandomAccess]' started.
+Test Case '-[SCLyricsTests testRandomAccess]' passed (0.000 seconds).
+Test Suite 'SCLyricsTests' passed at 2026-12-06 22:22:23.365.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'SCLyricsTests.xctest' passed at 2026-12-06 22:22:23.365.
+	 Executed 28 tests, with 0 failures (0 unexpected) in 2.111 (2.114) seconds
+Test Suite 'All tests' passed at 2026-12-06 22:22:23.365.
+	 Executed 28 tests, with 0 failures (0 unexpected) in 2.111 (2.121) seconds
+TASK14_BENCH lines=10000 queries=20000 parse_ms=40.281 linear_ms=1918.759 binary_ms=6.861 cursor_ms=2.359 cursor_hits=19999 sink=199
+
+
+=== Lyrics async/synchronization XCTest ===
+Command: bash Tests/Lyrics/run-integration-tests.sh
+Spotify/Player/Services/SCPlaybackManager.m:882:90: warning: incompatible pointer types sending 'NSKeyValueSharedObserversSnapshot * _Nullable' to parameter of type 'SCPlaybackSnapshot *' [-Wincompatible-pointer-types]
+  882 |                                                                        [weakSelf deliver:[note.object snapshot]];
+      |                                                                                          ^~~~~~~~~~~~~~~~~~~~~~
+Spotify/Player/Services/SCPlaybackManager.m:890:39: note: passing argument to parameter 'state' here
+  890 | - (void)deliver:(SCPlaybackSnapshot *)state {
+      |                                       ^
+1 warning generated.
+In file included from Spotify/Search/Models/SCSearchDataProvider.m:1:
+Spotify/Search/Models/SCSearchDataProvider.h:5:21: warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified) [-Wnullability-completeness]
+    5 | - (NSURLSessionTask *)loadQuery:(NSString *)query
+      |                     ^
+Spotify/Search/Models/SCSearchDataProvider.h:5:21: note: insert '_Nullable' if the pointer may be null
+    5 | - (NSURLSessionTask *)loadQuery:(NSString *)query
+      |                     ^
+      |                      _Nullable
+Spotify/Search/Models/SCSearchDataProvider.h:5:21: note: insert '_Nonnull' if the pointer should never be null
+    5 | - (NSURLSessionTask *)loadQuery:(NSString *)query
+      |                     ^
+      |                      _Nonnull
+Spotify/Search/Models/SCSearchDataProvider.h:11:69: warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified) [-Wnullability-completeness]
+   11 |                            completion:(void (^)(NSArray<NSString *> *words, NSError *error))completion;
+      |                                                                     ^
+Spotify/Search/Models/SCSearchDataProvider.h:11:69: note: insert '_Nullable' if the pointer may be null
+   11 |                            completion:(void (^)(NSArray<NSString *> *words, NSError *error))completion;
+      |                                                                     ^
+      |                                                                       _Nullable
+Spotify/Search/Models/SCSearchDataProvider.h:11:69: note: insert '_Nonnull' if the pointer should never be null
+   11 |                            completion:(void (^)(NSArray<NSString *> *words, NSError *error))completion;
+      |                                                                     ^
+      |                                                                       _Nonnull
+Spotify/Search/Models/SCSearchDataProvider.h:11:85: warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified) [-Wnullability-completeness]
+   11 |                            completion:(void (^)(NSArray<NSString *> *words, NSError *error))completion;
+      |                                                                                     ^
+Spotify/Search/Models/SCSearchDataProvider.h:11:85: note: insert '_Nullable' if the pointer may be null
+   11 |                            completion:(void (^)(NSArray<NSString *> *words, NSError *error))completion;
+      |                                                                                     ^
+      |                                                                                       _Nullable
+Spotify/Search/Models/SCSearchDataProvider.h:11:85: note: insert '_Nonnull' if the pointer should never be null
+   11 |                            completion:(void (^)(NSArray<NSString *> *words, NSError *error))completion;
+      |                                                                                     ^
+      |                                                                                       _Nonnull
+Spotify/Search/Models/SCSearchDataProvider.h:11:46: warning: block pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified) [-Wnullability-completeness]
+   11 |                            completion:(void (^)(NSArray<NSString *> *words, NSError *error))completion;
+      |                                              ^
+Spotify/Search/Models/SCSearchDataProvider.h:11:46: note: insert '_Nullable' if the block pointer may be null
+   11 |                            completion:(void (^)(NSArray<NSString *> *words, NSError *error))completion;
+      |                                              ^
+      |                                               _Nullable
+Spotify/Search/Models/SCSearchDataProvider.h:11:46: note: insert '_Nonnull' if the block pointer should never be null
+   11 |                            completion:(void (^)(NSArray<NSString *> *words, NSError *error))completion;
+      |                                              ^
+      |                                               _Nonnull
+Spotify/Search/Models/SCSearchDataProvider.h:14:60: warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified) [-Wnullability-completeness]
+   14 | @property (class, nonatomic, readonly) NSArray<NSString *> *categories;
+      |                                                            ^
+Spotify/Search/Models/SCSearchDataProvider.h:14:60: note: insert '_Nullable' if the pointer may be null
+   14 | @property (class, nonatomic, readonly) NSArray<NSString *> *categories;
+      |                                                            ^
+      |                                                              _Nullable
+Spotify/Search/Models/SCSearchDataProvider.h:14:60: note: insert '_Nonnull' if the pointer should never be null
+   14 | @property (class, nonatomic, readonly) NSArray<NSString *> *categories;
+      |                                                            ^
+      |                                                              _Nonnull
+Spotify/Search/Models/SCSearchDataProvider.h:20:24: warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified) [-Wnullability-completeness]
+   20 | + (NSArray<NSString *> *)entries;
+      |                        ^
+Spotify/Search/Models/SCSearchDataProvider.h:20:24: note: insert '_Nullable' if the pointer may be null
+   20 | + (NSArray<NSString *> *)entries;
+      |                        ^
+      |                         _Nullable
+Spotify/Search/Models/SCSearchDataProvider.h:20:24: note: insert '_Nonnull' if the pointer should never be null
+   20 | + (NSArray<NSString *> *)entries;
+      |                        ^
+      |                         _Nonnull
+Spotify/Search/Models/SCSearchDataProvider.h:21:27: warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified) [-Wnullability-completeness]
+   21 | + (void)confirm:(NSString *)query;
+      |                           ^
+Spotify/Search/Models/SCSearchDataProvider.h:21:27: note: insert '_Nullable' if the pointer may be null
+   21 | + (void)confirm:(NSString *)query;
+      |                           ^
+      |                            _Nullable
+Spotify/Search/Models/SCSearchDataProvider.h:21:27: note: insert '_Nonnull' if the pointer should never be null
+   21 | + (void)confirm:(NSString *)query;
+      |                           ^
+      |                            _Nonnull
+Spotify/Search/Models/SCSearchDataProvider.h:22:26: warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified) [-Wnullability-completeness]
+   22 | + (void)remove:(NSString *)query;
+      |                          ^
+Spotify/Search/Models/SCSearchDataProvider.h:22:26: note: insert '_Nullable' if the pointer may be null
+   22 | + (void)remove:(NSString *)query;
+      |                          ^
+      |                           _Nullable
+Spotify/Search/Models/SCSearchDataProvider.h:22:26: note: insert '_Nonnull' if the pointer should never be null
+   22 | + (void)remove:(NSString *)query;
+      |                          ^
+      |                           _Nonnull
+8 warnings generated.
+Test Suite 'All tests' started at 2026-12-06 22:22:26.423.
+Test Suite 'RealDataTests.xctest' started at 2026-12-06 22:22:26.426.
+Test Suite 'SCLyricsRaceTests' started at 2026-12-06 22:22:26.426.
+Test Case '-[SCLyricsRaceTests testClosingDropsLateResultAndCanRestart]' started.
+Test Case '-[SCLyricsRaceTests testClosingDropsLateResultAndCanRestart]' passed (0.013 seconds).
+Test Case '-[SCLyricsRaceTests testCoordinatorReleasedWhileRequestOutstanding]' started.
+Test Case '-[SCLyricsRaceTests testCoordinatorReleasedWhileRequestOutstanding]' passed (0.000 seconds).
+Test Case '-[SCLyricsRaceTests testLoadedDocumentReusedAcrossQualityAndReplay]' started.
+Test Case '-[SCLyricsRaceTests testLoadedDocumentReusedAcrossQualityAndReplay]' passed (0.000 seconds).
+Test Case '-[SCLyricsRaceTests testOldMediaMappingSessionIsIgnored]' started.
+Test Case '-[SCLyricsRaceTests testOldMediaMappingSessionIsIgnored]' passed (0.000 seconds).
+Test Case '-[SCLyricsRaceTests testProgressPauseBufferAndBidirectionalSeek]' started.
+Test Case '-[SCLyricsRaceTests testProgressPauseBufferAndBidirectionalSeek]' passed (0.000 seconds).
+Test Case '-[SCLyricsRaceTests testProviderCacheReuseAndClear]' started.
+Test Case '-[SCLyricsRaceTests testProviderCacheReuseAndClear]' passed (0.001 seconds).
+Test Case '-[SCLyricsRaceTests testProviderCancellationDuringQueuedParseAndMainThreadDelivery]' started.
+Test Case '-[SCLyricsRaceTests testProviderCancellationDuringQueuedParseAndMainThreadDelivery]' passed (0.000 seconds).
+Test Case '-[SCLyricsRaceTests testProviderDropsAlreadyParsedResultBeforeMainDelivery]' started.
+Test Case '-[SCLyricsRaceTests testProviderDropsAlreadyParsedResultBeforeMainDelivery]' passed (0.000 seconds).
+Test Case '-[SCLyricsRaceTests testProviderFailureDoesNotFailAudio]' started.
+Test Case '-[SCLyricsRaceTests testProviderFailureDoesNotFailAudio]' passed (0.000 seconds).
+Test Case '-[SCLyricsRaceTests testProviderIgnoresCancelledNetworkCallback]' started.
+Test Case '-[SCLyricsRaceTests testProviderIgnoresCancelledNetworkCallback]' passed (0.000 seconds).
+Test Case '-[SCLyricsRaceTests testRetryInvalidatesPreviousRequest]' started.
+Test Case '-[SCLyricsRaceTests testRetryInvalidatesPreviousRequest]' passed (0.000 seconds).
+Test Case '-[SCLyricsRaceTests testSameSongDifferentSessionDropsOldResponse]' started.
+Test Case '-[SCLyricsRaceTests testSameSongDifferentSessionDropsOldResponse]' passed (0.000 seconds).
+Test Case '-[SCLyricsRaceTests testThreeTracksLateResponsesCannotOverwrite]' started.
+Test Case '-[SCLyricsRaceTests testThreeTracksLateResponsesCannotOverwrite]' passed (0.000 seconds).
+Test Case '-[SCLyricsRaceTests testTrialMappingAndSeekInverse]' started.
+Test Case '-[SCLyricsRaceTests testTrialMappingAndSeekInverse]' passed (0.000 seconds).
+Test Case '-[SCLyricsRaceTests testUnknownDurationDisablesSeek]' started.
+Test Case '-[SCLyricsRaceTests testUnknownDurationDisablesSeek]' passed (0.000 seconds).
+Test Case '-[SCLyricsRaceTests testUnknownMappingDoesNotGuessTrialStart]' started.
+Test Case '-[SCLyricsRaceTests testUnknownMappingDoesNotGuessTrialStart]' passed (0.000 seconds).
+Test Case '-[SCLyricsRaceTests testUserOffsetAndRapidClicksUseManagerSeekVersions]' started.
+Test Case '-[SCLyricsRaceTests testUserOffsetAndRapidClicksUseManagerSeekVersions]' passed (0.000 seconds).
+Test Case '-[SCLyricsRaceTests testWrongDocumentIdentityIsRejected]' started.
+Test Case '-[SCLyricsRaceTests testWrongDocumentIdentityIsRejected]' passed (0.000 seconds).
+Test Suite 'SCLyricsRaceTests' passed at 2026-12-06 22:22:26.447.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 0.018 (0.021) seconds
+Test Suite 'RealDataTests.xctest' passed at 2026-12-06 22:22:26.447.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 0.018 (0.021) seconds
+Test Suite 'All tests' passed at 2026-12-06 22:22:26.447.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 0.018 (0.024) seconds
+
+
+=== Existing real-data and Task13 tests ===
+Command: bash Tests/Presentation/run-tests.sh
+/tmp/task14-regression.log
+Test Suite 'All tests' started at 2026-12-06 21:34:22.062.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 0.019 (0.023) seconds
+	 Executed 35 tests, with 0 failures (0 unexpected) in 0.078 (0.087) seconds
+	 Executed 55 tests, with 0 failures (0 unexpected) in 0.097 (0.110) seconds
+Test Suite 'All tests' passed at 2026-12-06 21:34:22.180.
+	 Executed 55 tests, with 0 failures (0 unexpected) in 0.097 (0.118) seconds
+/tmp/task14-queue.log
+Test Suite 'All tests' started at 2026-12-06 21:43:24.101.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 1.380 (1.395) seconds
+	 Executed 52 tests, with 0 failures (0 unexpected) in 1.380 (1.395) seconds
+Test Suite 'All tests' passed at 2026-12-06 21:43:25.502.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 1.380 (1.401) seconds
+
+=== Simulator Debug build ===
+xcodebuild -workspace Spotify/Spotify.xcworkspace -scheme Spotify -configuration Debug -sdk iphonesimulator -destination 'platform=iOS Simulator,id=FACCDE24-47B8-45E5-9FE7-385BC19D35B9' -derivedDataPath /tmp/spotify-task14-build CODE_SIGNING_ALLOWED=NO build
+** BUILD SUCCEEDED **
+
+=== iPhoneOS Release unsigned build ===
+xcodebuild -workspace Spotify/Spotify.xcworkspace -scheme Spotify -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath /tmp/spotify-task14-device CODE_SIGNING_ALLOWED=NO build
+** BUILD SUCCEEDED **
+Build warnings: existing Pods deployment targets; full clean build also reports existing search nullability/YYModel documentation warnings. Dependencies unchanged.
+
+=== Lyrics UIKit checks ===
+Command: bash Tests/Lyrics/run-ui-checks.sh /tmp/spotify-task14-build
+2026-12-06 22:22:30.336 RealDataChecks[49317:22863641] LookinServer - Will launch. Framework version: 1.2.8
+2026-12-06 22:22:31.400 RealDataChecks[49317:22863641] Requested font not available from file:///Library/Developer/CoreSimulator/Volumes/iOS_23D8133/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2026.3.simruntime/Contents/Resources/RuntimeRoot/System/Library/Fonts/Core/AppleColorEmoji.ttc#postscript-name=.AppleColorEmojiUI (path:/Library/Developer/CoreSimulator/Volumes/iOS_23D8133/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.3.simruntime/Contents/Resources/RuntimeRoot/System/Library/Fonts/Core/AppleColorEmoji.ttc ps:.AppleColorEmojiUI), fallback to LastResort.
+UI screenshot: /tmp/task14-lyrics-ui.png
+TASK14_UI passed: highlight, 1000 updates without reload, manual/resume, seek rejection, translation, romanization, drawing, generation cancellation, 20 page releases.
+
+
+=== Existing Task13 UIKit checks ===
+Command: bash Tests/Presentation/run-ui-checks.sh /tmp/spotify-task14-build
+2026-12-06 21:43:19.594 RealDataChecks[45856:22787072] LookinServer - Will launch. Framework version: 1.2.8
+2026-12-06 21:43:20.334 RealDataChecks[45856:22787072] Requested font not available from file:///Library/Developer/CoreSimulator/Volumes/iOS_23D8133/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2026.3.simruntime/Contents/Resources/RuntimeRoot/System/Library/Fonts/Core/AppleColorEmoji.ttc#postscript-name=.AppleColorEmojiUI (path:/Library/Developer/CoreSimulator/Volumes/iOS_23D8133/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.3.simruntime/Contents/Resources/RuntimeRoot/System/Library/Fonts/Core/AppleColorEmoji.ttc ps:.AppleColorEmojiUI), fallback to LastResort.
+Progress preview, session cancellation and unknown-duration checks passed.
+Transition animator finish/cancel and cleanup checks passed (8 combinations).
+Player deallocation and manager identity checks passed.
+Single mini-player across tabs check passed.
+
+
+=== Real network lyrics and real AVPlayer ===
+Command: bash Tests/Lyrics/run-ui-checks.sh /tmp/spotify-task14-build booted --network
+2026-12-06 22:22:37.613 RealDataChecks[49635:22864533] LookinServer - Will launch. Framework version: 1.2.8
+2026-12-06 22:22:37.629 RealDataChecks[49635:22864533] [Playback] session=0 attempt=0 track=1974443814 event=0 0->1 intent=1 effect=1 accepted error=0
+2026-12-06 22:22:38.298 RealDataChecks[49635:22864533] [SCNetwork] HTTP status=200
+2026-12-06 22:22:38.300 RealDataChecks[49635:22864533] [SCNetwork] HTTP status=200
+2026-12-06 22:22:38.300 RealDataChecks[49635:22864533] [Playback] session=1 attempt=1 track=1974443814 event=2 1->2 intent=1 effect=3 accepted error=0
+2026-12-06 22:22:38.463 RealDataChecks[49635:22864533] [SCNetwork] HTTP status=200
+2026-12-06 22:22:38.872 RealDataChecks[49635:22864533] [Playback] session=1 attempt=1 track=1974443814 event=8 2->3 intent=1 effect=0 accepted error=0
+2026-12-06 22:22:38.877 RealDataChecks[49635:22864533] [Playback] session=1 attempt=1 track=1974443814 event=11 3->6 intent=1 effect=0 accepted error=0
+2026-12-06 22:22:38.879 RealDataChecks[49635:22864533] [Playback] session=1 attempt=1 track=1974443814 event=9 6->4 intent=1 effect=0 accepted error=0
+2026-12-06 22:22:39.480 RealDataChecks[49635:22864533] [Playback] session=1 attempt=1 track=1974443814 event=6 4->4 intent=0 effect=5 accepted error=0
+2026-12-06 22:22:39.481 RealDataChecks[49635:22864533] [Playback] session=1 attempt=1 track=1974443814 event=10 4->5 intent=0 effect=0 accepted error=0
+2026-12-06 22:22:39.524 RealDataChecks[49635:22864533] [Playback] session=1 attempt=1 track=1974443814 event=7 5->0 intent=0 effect=6 accepted error=0
+TASK14_NETWORK realYRC=1 lines=21 media=0.500 offset=0.000 mappedMs=500 index=9223372036854775807 seekAccepted=1 seekFinished=1 postSeekMs=28480
+
+index=9223372036854775807 is NSNotFound on arm64; media 500ms is before first lyric start 28480ms, as expected.
+Network probe selected a lyric within the actual authorized media interval. It did not bypass a trial boundary.
+
+=== Main app launch ===
+simctl install booted /tmp/spotify-task14-build/Build/Products/Debug-iphonesimulator/Spotify.app then simctl launch booted com.scstudy.spotifyclone.app97da8d841631: completed (identifier verified from built Info.plist).
+
+=== Manual/pending checks ===
+No physical-device run, full touch/dismiss gesture matrix, VoiceOver, large Dynamic Type manual matrix, real nonzero-start trial resource, Memory Graph/Allocations or full-song audible alignment measurement. RTL progressive sweep intentionally falls back to line highlighting.
+18 Mermaid diagrams; 45 interview answers; requirement scenarios are mapped in the QA report, not claimed as 88 individual executed XCTest methods.
+
+Final source review: five-axis code-review-and-quality self-review completed; final Objective-C formatting/diff checks and Simulator Debug build passed after method-section/UI setup cleanup. No new dependency or environment configuration changes.

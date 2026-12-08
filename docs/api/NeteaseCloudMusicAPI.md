@@ -65,3 +65,8 @@
 | 首方源码未见 Core/Network 目录、统一 AF 客户端或 YYModel 映射调用 | 使用已安装依赖 | 首次抽象只围绕一个匿名 GET 建立；暂不需要 Repository、全 HTTP 动词集或新的缓存框架 |
 
 第一组 YYModel 练习数据建议使用 detail.json、search.json 和 missing-track.json。预期结果为：同一展示模型从两种封装层取出；时长从毫秒转换到秒；无匹配曲目正常返回空结果。home.json 则能检出 32 位 ID 截断。歌词正文字段可用项目已有原创 LRC 做解析测试。
+
+
+## Task 12.5 补充（2026-12-02）
+
+当前本地 Enhanced API 4.41.1 实测接口参数、状态和脱敏字段投影见 [task-12.5/validation.json](samples/task-12.5/validation.json)。新增 /personalized/newsong、/album/newest、/top/artists、/toplist、/album、/artist/detail、/artist/top/song、/artist/album、/search/hot/detail、/search/suggest 与真实 /lyric 接入。推荐新歌使用旧 artists/album/duration，歌手热门曲使用 ar/al/dt，共享 SCNeteaseTrackDTO 兼容；图片字段在 SCMusicResponseMapper 统一映射。上面的 Phase 0 表为历史审查，不代表当前代码仍使用模拟计时器/本地目录。

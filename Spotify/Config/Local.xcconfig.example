@@ -1,0 +1,3 @@
+// Copy to Local.xcconfig (ignored by Git). Set only the Mac's numeric LAN IP.
+// Do not include a scheme, port, slash, credentials or query parameters.
+SC_DEVICE_API_HOST = 192.168.1.100

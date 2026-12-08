@@ -1,0 +1,62 @@
+{
+  "code": 200,
+  "playlist": {
+    "id": 24381616,
+    "name": "binaryify喜欢的音乐",
+    "coverImgUrl": "https://p1.music.126.net/bOzv41ZWVGMcIf70kiXieA==/109951172158752658.jpg",
+    "trackCount": 1276,
+    "playCount": 23497,
+    "subscribedCount": 13,
+    "description": "描述",
+    "tracks": [
+      {
+        "id": 2755668811,
+        "name": "two",
+        "dt": 135200,
+        "ar": [
+          {
+            "id": 12054171,
+            "name": "bbno$"
+          }
+        ],
+        "al": {
+          "id": 288505539,
+          "name": "bbno$",
+          "picUrl": "http://p4.music.126.net/0oX6_fKL2MNHH8NqpbWFog==/109951172153061909.jpg"
+        }
+      },
+      {
+        "id": 3434308758,
+        "name": "维也纳珠玉奏鸣曲",
+        "dt": 161697,
+        "ar": [
+          {
+            "id": 125302106,
+            "name": "时光乐旅"
+          },
+          {
+            "id": 130441884,
+            "name": "willianbill524"
+          }
+        ],
+        "al": {
+          "id": 397586642,
+          "name": "维也纳珠玉奏鸣曲（正版授权）",
+          "picUrl": "http://p3.music.126.net/2M7PoVgvW3YIhnM0MC7tiQ==/109951174311067848.jpg"
+        }
+      }
+    ],
+    "trackIds": [
+      {
+        "id": 2755668811
+      },
+      {
+        "id": 3434308758
+      }
+    ],
+    "creator": {
+      "nickname": "<已脱敏>",
+      "avatarUrl": "<已移除用户头像地址>"
+    }
+  }
+}

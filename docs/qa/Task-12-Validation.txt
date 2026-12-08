@@ -1,0 +1,62 @@
+Task 12 validation evidence — 2026-12-02
+Baseline Git commit: 97edddfac76cabc7933a7cb0509fa6c94005c688
+No Git commit or push performed.
+
+[Queue XCTest]
+Test Case '-[SCPlaybackQueueTests testStagedPausedNavigationDoesNotAutoplay]' passed (0.001 seconds).
+Test Suite 'SCPlaybackQueueTests' passed at 2026-12-02 00:44:56.154.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 1.348 (1.355) seconds
+Test Suite 'QueueTests.xctest' passed at 2026-12-02 00:44:56.154.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 1.348 (1.355) seconds
+Test Suite 'All tests' passed at 2026-12-02 00:44:56.154.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 1.348 (1.359) seconds
+
+[Original Music regression]
+Search mapping checks passed.
+Playback transition table (21 cases) passed.
+Playback state, immutability, reentrancy and seek checks passed.
+Playback resource checks passed.
+Home provider checks passed.
+Recommended playlist mapping checks passed.
+
+[UIKit simulator checks]
+Queue UIKit data-source, deletion, reorder and empty-state checks passed.
+
+[Real AVPlayer local WAV]
+error domain=SCAudioEngine code=-11828
+Media clock advanced to 0.25s, duration 2.00s
+AVPlayer checks passed.
+
+[SDWebImage simulator cold/warm]
+2026-12-02 00:28:20.243 check[22920:20326736] [Artwork] requests=1 memory=0 disk=0 uncached=0 failed=0 cancelled=1 meanMs=0.8
+2026-12-02 00:28:20.339 check[22920:20326736] [Artwork] diskFiles=2 diskBytes=194133
+2026-12-02 00:28:20.369 check[22920:20326736] Artwork cold checks passed
+2026-12-02 00:28:20.765 check[22925:20326773] [Artwork] requests=1 memory=0 disk=1 uncached=0 failed=0 cancelled=0 meanMs=23.7
+2026-12-02 00:28:20.790 check[22925:20326773] [Artwork] diskFiles=2 diskBytes=194133
+2026-12-02 00:28:20.821 check[22925:20326773] [Artwork] diskFiles=0 diskBytes=0
+2026-12-02 00:28:20.850 check[22925:20326773] Artwork warm checks passed
+
+[build build]
+** BUILD SUCCEEDED **
+
+[device build]
+** BUILD SUCCEEDED **
+
+[Mutation validation: invert natural repeat-one condition; restored afterwards]
+Test Case '-[SCPlaybackQueueTests testRepeatOneManualNext]' failed (0.070 seconds).
+Test Case '-[SCPlaybackQueueTests testShuffleRepeatOne]' failed (0.000 seconds).
+
+[Formatting/layout review]
+Apple clang-format 17.0.0 --dry-run --Werror: 19 scoped Objective-C files passed.
+git diff --check: passed.
+No handwritten native business constraints or UIView frame assignments introduced.
+Existing SCMiniPlayerView CALayer progress geometry remains unchanged.
+
+[Remote audio]
+Existing Tests/Audio/run-tests.sh --network exited 3 before audio preparation.
+Additional 10-second probe of existing localhost:3000 resource endpoint timed out.
+No endpoint/configuration changes made. Real remote music playback remains unverified.
+
+[Documentation]
+15 Mermaid diagrams; 35 interview questions with project-specific answers.
+Physical-device playback, full gesture/VoiceOver and Instruments/TSan: pending.

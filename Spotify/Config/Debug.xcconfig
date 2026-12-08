@@ -1,0 +1,14 @@
+#include "../Pods/Target Support Files/Pods-Spotify/Pods-Spotify.debug.xcconfig"
+
+// Missing device configuration fails explicitly; never falls back to a public API.
+SC_DEVICE_API_HOST = configure-local-api.invalid
+#include? "Local.xcconfig"
+
+SC_API_HTTP_HOST[sdk=iphonesimulator*] = 127.0.0.1
+SC_API_HTTP_HOST[sdk=iphoneos*] = $(SC_DEVICE_API_HOST)
+// $() keeps the URL's double slash from starting an xcconfig comment.
+SC_API_BASE_URL = http:/$()/$(SC_API_HTTP_HOST):3000/
+
+// Info.plist build-setting expansion covers values, not dictionary keys.
+INFOPLIST_PREPROCESS = YES
+INFOPLIST_PREPROCESSOR_DEFINITIONS = $(inherited) SC_LOCAL_ATS_HOST=$(SC_API_HTTP_HOST)

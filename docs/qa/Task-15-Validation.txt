@@ -1,0 +1,114 @@
+Task15 validation / 2026-12-06 / Asia-Shanghai
+No automatic commit or push. No Task16. No signing/network environment/dependency changes.
+SDK: Xcode iOS26.2, simulator runtime iOS26.3; minimum deployment iOS15.
+Commands: bash Tests/System/run-tests.sh; bash Tests/System/run-ui-checks.sh /tmp/spotify-task15-build; bash Tests/Presentation/run-ui-checks.sh /tmp/spotify-task15-build; existing Tests/Lyrics, Tests/Queue and Tests/Audio runners.
+
+=== System + existing synchronization/data XCTest ===
+Test Suite 'All tests' started at 2026-12-06 23:28:46.383.
+Test Suite 'RealDataTests.xctest' started at 2026-12-06 23:28:46.393.
+Test Suite 'SCPlaybackSynchronizationTests' started at 2026-12-06 23:28:46.393.
+Test Suite 'SCPlaybackSynchronizationTests' passed at 2026-12-06 23:28:46.417.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 0.021 (0.024) seconds
+Test Suite 'SCRealDataTests' started at 2026-12-06 23:28:46.417.
+Test Suite 'SCRealDataTests' passed at 2026-12-06 23:28:46.499.
+	 Executed 35 tests, with 0 failures (0 unexpected) in 0.078 (0.083) seconds
+Test Suite 'SCSystemPlaybackTests' started at 2026-12-06 23:28:46.499.
+Test Suite 'SCSystemPlaybackTests' passed at 2026-12-06 23:28:46.505.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.004 (0.006) seconds
+Test Suite 'RealDataTests.xctest' passed at 2026-12-06 23:28:46.505.
+	 Executed 68 tests, with 0 failures (0 unexpected) in 0.104 (0.112) seconds
+Test Suite 'All tests' passed at 2026-12-06 23:28:46.505.
+	 Executed 68 tests, with 0 failures (0 unexpected) in 0.104 (0.123) seconds
+
+=== Lyrics synchronization/races ===
+Test Suite 'All tests' started at 2026-12-06 23:24:02.201.
+Test Suite 'RealDataTests.xctest' started at 2026-12-06 23:24:02.203.
+Test Suite 'SCLyricsRaceTests' started at 2026-12-06 23:24:02.203.
+Test Suite 'SCLyricsRaceTests' passed at 2026-12-06 23:24:02.213.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 0.008 (0.010) seconds
+Test Suite 'RealDataTests.xctest' passed at 2026-12-06 23:24:02.213.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 0.008 (0.010) seconds
+Test Suite 'All tests' passed at 2026-12-06 23:24:02.213.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 0.008 (0.012) seconds
+
+=== Lyrics algorithms ===
+Test Suite 'All tests' started at 2026-12-06 23:24:36.582.
+Test Suite 'SCLyricsTests.xctest' started at 2026-12-06 23:24:36.588.
+Test Suite 'SCLyricsAlgorithmTests' started at 2026-12-06 23:24:36.588.
+Test Suite 'SCLyricsAlgorithmTests' passed at 2026-12-06 23:24:38.610.
+	 Executed 25 tests, with 0 failures (0 unexpected) in 2.019 (2.022) seconds
+Test Suite 'SCLyricsTests' started at 2026-12-06 23:24:38.611.
+Test Suite 'SCLyricsTests' passed at 2026-12-06 23:24:38.611.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'SCLyricsTests.xctest' passed at 2026-12-06 23:24:38.611.
+	 Executed 28 tests, with 0 failures (0 unexpected) in 2.019 (2.023) seconds
+Test Suite 'All tests' passed at 2026-12-06 23:24:38.611.
+	 Executed 28 tests, with 0 failures (0 unexpected) in 2.019 (2.030) seconds
+
+=== Queue regression ===
+Test Suite 'All tests' started at 2026-12-06 23:24:04.567.
+Test Suite 'QueueTests.xctest' started at 2026-12-06 23:24:04.572.
+Test Suite 'SCPlaybackQueueTests' started at 2026-12-06 23:24:04.572.
+Test Suite 'SCPlaybackQueueTests' passed at 2026-12-06 23:24:05.955.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 1.372 (1.383) seconds
+Test Suite 'QueueTests.xctest' passed at 2026-12-06 23:24:05.955.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 1.372 (1.383) seconds
+Test Suite 'All tests' passed at 2026-12-06 23:24:05.955.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 1.372 (1.388) seconds
+
+=== System MediaPlayer simulator probe ===
+2026-12-06 23:31:40.293 RealDataChecks[57430:22938872] LookinServer - Will launch. Framework version: 1.2.8
+TASK15_SYSTEM_UI passed: idempotent 8 handlers, metadata, duration, actual rate, throttling, pause, cleanup and release.
+
+
+=== Existing player presentation probe ===
+2026-12-06 23:30:34.548 RealDataChecks[57189:22937390] LookinServer - Will launch. Framework version: 1.2.8
+2026-12-06 23:30:34.845 RealDataChecks[57189:22937390] Requested font not available from file:///Library/Developer/CoreSimulator/Volumes/iOS_23D8133/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2026.3.simruntime/Contents/Resources/RuntimeRoot/System/Library/Fonts/Core/AppleColorEmoji.ttc#postscript-name=.AppleColorEmojiUI (path:/Library/Developer/CoreSimulator/Volumes/iOS_23D8133/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.3.simruntime/Contents/Resources/RuntimeRoot/System/Library/Fonts/Core/AppleColorEmoji.ttc ps:.AppleColorEmojiUI), fallback to LastResort.
+Progress preview, session cancellation and unknown-duration checks passed.
+Transition animator finish/cancel and cleanup checks passed (8 combinations).
+Player deallocation and manager identity checks passed.
+Single mini-player across tabs check passed.
+
+
+=== Local AVPlayer ===
+error domain=SCAudioEngine code=-11828
+Media clock advanced to 0.25s, duration 2.00s
+AVPlayer checks passed.
+
+
+=== Simulator Debug build ===
+Command: xcodebuild -workspace Spotify/Spotify.xcworkspace -scheme Spotify -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
+** BUILD SUCCEEDED **
+
+=== iPhoneOS Release unsigned build ===
+Command: xcodebuild -workspace Spotify/Spotify.xcworkspace -scheme Spotify -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build
+** BUILD SUCCEEDED **
+
+=== Build artifact and app launch ===
+Simulator UIBackgroundModes=['audio']
+App launch exit=0 com.scstudy.spotifyclone.app97da8d841631: 56791
+Device UIBackgroundModes=['audio']
+
+/tmp/spotify-task15-build/Build/Products/Debug-iphonesimulator: audio only confirmed
+/tmp/spotify-task15-device/Build/Products/Release-iphoneos: audio only confirmed
+
+=== Mutation verification ===
+Changed interruption intent equality to inequality: tests rejected mutation as expected; restored original bytes; subsequent 68-test suite passed.
+
+=== Formatting / architecture checks ===
+Apple clang-format17 --dry-run --Werror: 12 changed/new Objective-C files passed. git diff --check passed.
+Forbidden layout scan: only existing SCLyricsView.m:66 CALayer fadeMask.frame=bounds; graphic layer geometry, not business UIView layout.
+No .swift files or new extension targets, App Intents, realtime activities, ActivityKit/WidgetKit/SwiftUI imports. No new Podfile/xcconfig/signing changes.
+14 Mermaid diagrams and45 interview answers verified.
+
+=== Network audio check ===
+Tests/Audio/run-tests.sh --network: exit3 (resource endpoint preflight failed before AVPlayer playback). Not counted as a successful network audio run. Local audio passed; code -11828 in local log is the intentional /dev/null invalid-media check.
+
+=== Pending hardware and manual checks ===
+Phone/Siri interruption, real activation failure, locked-screen continuous background audio, wired/Bluetooth/AirPods controls, real AirPlay discovery/streaming, native Dynamic Island surfaces and multi-app media switching, true process termination/restoration and Memory Graph remain unverified. Simulator adapter probes are not substitutes.
+
+=== 2026-12-07 follow-up: device API connectivity ===
+Local API was not running. Existing backend launcher defaults to loopback; restarted the existing service with HOST=0.0.0.0 for this process only, without modifying project network configuration.
+Mac loopback and configured LAN endpoint both returned HTTP200 / business code200 / one song. User confirmed iPhone Safari can display the endpoint JSON.
+Debug iPhoneOS unsigned build passed; built plist API host matches local device configuration, ATS host exception is expanded, and local-network usage description exists. Personal LAN address remains only in ignored local configuration and temporary outputs.
+This confirms LAN HTTP reachability, not app authorization, network audio playback, locked-screen playback, or Dynamic Island hardware acceptance. Earlier audio preflight failure remains a historical failed check.

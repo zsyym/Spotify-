@@ -1,0 +1,567 @@
+{
+  "capturedAtUTC": "2026-12-06T14:28:06.145537+00:00",
+  "source": "http://127.0.0.1:3000/",
+  "projectionOnly": true,
+  "samples": [
+    {
+      "sample": "0-lyric-new",
+      "response": {
+        "code": 200,
+        "uncollected": true,
+        "lrc": {
+          "version": 1,
+          "utf16Length": 14,
+          "sha256": "34a62fa5b9db0632e6939327a1875afedf42de3ee20f55f19bfe4be7dee76b6b",
+          "timingSample": [
+            "[00:00.00]"
+          ],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    },
+    {
+      "sample": "0-lyric",
+      "response": {
+        "code": 200,
+        "uncollected": true,
+        "lrc": {
+          "version": 1,
+          "utf16Length": 14,
+          "sha256": "34a62fa5b9db0632e6939327a1875afedf42de3ee20f55f19bfe4be7dee76b6b",
+          "timingSample": [
+            "[00:00.00]"
+          ],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    },
+    {
+      "sample": "1297747-lyric-new",
+      "response": {
+        "code": 200,
+        "lrc": {
+          "version": 7,
+          "utf16Length": 1466,
+          "sha256": "98484ed7e7dfcfc9f564c5c16d1bb5f0004d5f1603f66efe656f260e9b5e8431",
+          "timingSample": [
+            "[00:13.93]",
+            "[00:17.05]",
+            "[00:22.72]",
+            "[00:25.84]",
+            "[00:29.62]",
+            "[00:31.48]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "tlyric": {
+          "version": 8,
+          "utf16Length": 946,
+          "sha256": "707ed3d93f170c07dd39211bf9c3a9b48200fb85e8163bd1550886c19704fc3b",
+          "timingSample": [
+            "[00:13.93]",
+            "[00:17.05]",
+            "[00:22.72]",
+            "[00:25.84]",
+            "[00:29.62]",
+            "[00:31.48]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "romalrc": {
+          "version": 0,
+          "utf16Length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "timingSample": [],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    },
+    {
+      "sample": "1297747-lyric",
+      "response": {
+        "code": 200,
+        "lrc": {
+          "version": 7,
+          "utf16Length": 1466,
+          "sha256": "98484ed7e7dfcfc9f564c5c16d1bb5f0004d5f1603f66efe656f260e9b5e8431",
+          "timingSample": [
+            "[00:13.93]",
+            "[00:17.05]",
+            "[00:22.72]",
+            "[00:25.84]",
+            "[00:29.62]",
+            "[00:31.48]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "tlyric": {
+          "version": 8,
+          "utf16Length": 946,
+          "sha256": "707ed3d93f170c07dd39211bf9c3a9b48200fb85e8163bd1550886c19704fc3b",
+          "timingSample": [
+            "[00:13.93]",
+            "[00:17.05]",
+            "[00:22.72]",
+            "[00:25.84]",
+            "[00:29.62]",
+            "[00:31.48]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "romalrc": {
+          "version": 0,
+          "utf16Length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "timingSample": [],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    },
+    {
+      "sample": "139774-lyric-new",
+      "response": {
+        "code": 200,
+        "lrc": {
+          "version": 1,
+          "utf16Length": 565,
+          "sha256": "c1017b9dc0b70f290451e590abb10c998491a0df765522d7a3451ef3a14a1326",
+          "timingSample": [
+            "[00:05.00]"
+          ],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    },
+    {
+      "sample": "1824020871-lyric-new",
+      "response": {
+        "code": 200,
+        "lrc": {
+          "version": 14,
+          "utf16Length": 2093,
+          "sha256": "a845ac747a9631a1797ae89a7418b8dc1a6fa4bcaed7279348b369c919e27c00",
+          "timingSample": [
+            "[00:18.610]",
+            "[00:20.542]",
+            "[00:22.559]",
+            "[00:24.765]",
+            "[00:26.713]",
+            "[00:29.125]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "tlyric": {
+          "version": 13,
+          "utf16Length": 781,
+          "sha256": "378de819feb377ec1d07d74554ed1d4614187b35239916fec882319424b62341",
+          "timingSample": [
+            "[00:20.542]",
+            "[00:22.559]",
+            "[00:24.765]",
+            "[00:26.713]",
+            "[00:29.125]",
+            "[00:30.973]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "romalrc": {
+          "version": 5,
+          "utf16Length": 1543,
+          "sha256": "e6cdb90ba21f46d8b861639a5d8b380defee85f5f15f279486ba98674f3cd02e",
+          "timingSample": [
+            "[00:18.610]",
+            "[00:20.542]",
+            "[00:22.559]",
+            "[00:24.765]",
+            "[00:26.713]",
+            "[00:29.125]"
+          ],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    },
+    {
+      "sample": "1824020871-lyric",
+      "response": {
+        "code": 200,
+        "lrc": {
+          "version": 14,
+          "utf16Length": 1436,
+          "sha256": "1a429de574eb052b39d8096d25c4a451436f7d49a268c16068e1850cab55ae81",
+          "timingSample": [
+            "[00:00.000]",
+            "[00:01.000]",
+            "[00:02.000]",
+            "[00:03.000]",
+            "[00:18.610]",
+            "[00:20.542]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "tlyric": {
+          "version": 13,
+          "utf16Length": 781,
+          "sha256": "378de819feb377ec1d07d74554ed1d4614187b35239916fec882319424b62341",
+          "timingSample": [
+            "[00:20.542]",
+            "[00:22.559]",
+            "[00:24.765]",
+            "[00:26.713]",
+            "[00:29.125]",
+            "[00:30.973]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "romalrc": {
+          "version": 5,
+          "utf16Length": 1543,
+          "sha256": "e6cdb90ba21f46d8b861639a5d8b380defee85f5f15f279486ba98674f3cd02e",
+          "timingSample": [
+            "[00:18.610]",
+            "[00:20.542]",
+            "[00:22.559]",
+            "[00:24.765]",
+            "[00:26.713]",
+            "[00:29.125]"
+          ],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    },
+    {
+      "sample": "1859245776-lyric-new",
+      "response": {
+        "code": 200,
+        "lrc": {
+          "version": 21,
+          "utf16Length": 3904,
+          "sha256": "a7f5ce755e2c952cd9c47430ac9333aefa2c7007d1a6539e844e16aee84ea4f5",
+          "timingSample": [
+            "[00:11.309]",
+            "[00:11.310]",
+            "[00:13.959]",
+            "[00:16.929]",
+            "[00:19.583]",
+            "[00:22.690]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "tlyric": {
+          "version": 20,
+          "utf16Length": 1108,
+          "sha256": "76fbd48f46d46f3917322f35fac7ac02c644055eb56b18c264ba7486e9861e17",
+          "timingSample": [
+            "[00:11.309]",
+            "[00:11.310]",
+            "[00:13.959]",
+            "[00:16.929]",
+            "[00:19.583]",
+            "[00:22.690]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "romalrc": {
+          "version": 0,
+          "utf16Length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "timingSample": [],
+          "text": "<正文和元数据已省略>"
+        },
+        "yrc": {
+          "version": 8,
+          "utf16Length": 10818,
+          "sha256": "920b7ef4a3b1204f274308ce89244be28f495f35ce8d1ca0e9fc39c87c29ee7e",
+          "timingSample": [
+            "[0,11460]",
+            "(0,10860,0)",
+            "(10860,60,0)",
+            "(10920,240,0)",
+            "(11160,300,0)",
+            "(11460,0,0)"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "ytlrc": {
+          "version": 5,
+          "utf16Length": 854,
+          "sha256": "cd2281487fa80a91904df795f98fffa3044b717831d474132c8695afee6da6b7",
+          "timingSample": [
+            "[00:11.460]",
+            "[00:14.190]",
+            "[00:17.100]",
+            "[00:19.860]",
+            "[00:22.920]",
+            "[00:25.860]"
+          ],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    },
+    {
+      "sample": "186016-lyric-new",
+      "response": {
+        "code": 200,
+        "lrc": {
+          "version": 70,
+          "utf16Length": 2296,
+          "sha256": "ea90daed6270c8ad33979805e64ccd020cd5173d7ccf74c33cab710e045bdc5b",
+          "timingSample": [
+            "[00:28.950]",
+            "[00:32.380]",
+            "[00:35.870]",
+            "[00:39.370]",
+            "[00:42.440]",
+            "[00:45.530]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "tlyric": {
+          "version": 24,
+          "utf16Length": 719,
+          "sha256": "57ad310714a97ba534e3f0ae6a6ebc41983d15f525a89ab23342cd415a836045",
+          "timingSample": [
+            "[00:00.950]",
+            "[00:01.950]",
+            "[00:02.950]",
+            "[00:03.950]",
+            "[00:04.950]",
+            "[00:05.950]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "romalrc": {
+          "version": 0,
+          "utf16Length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "timingSample": [],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    },
+    {
+      "sample": "186016-lyric",
+      "response": {
+        "code": 200,
+        "lrc": {
+          "version": 70,
+          "utf16Length": 1390,
+          "sha256": "e3e6cee17d4c6afc7d48e805a94f33af3d503fba8afe1c86931c4f7ad44f89de",
+          "timingSample": [
+            "[00:00.000]",
+            "[00:01.000]",
+            "[00:02.000]",
+            "[00:03.000]",
+            "[00:04.000]",
+            "[00:05.000]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "tlyric": {
+          "version": 24,
+          "utf16Length": 719,
+          "sha256": "57ad310714a97ba534e3f0ae6a6ebc41983d15f525a89ab23342cd415a836045",
+          "timingSample": [
+            "[00:00.950]",
+            "[00:01.950]",
+            "[00:02.950]",
+            "[00:03.950]",
+            "[00:04.950]",
+            "[00:05.950]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "romalrc": {
+          "version": 0,
+          "utf16Length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "timingSample": [],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    },
+    {
+      "sample": "1901371647-lyric-new",
+      "response": {
+        "code": 200,
+        "lrc": {
+          "version": 23,
+          "utf16Length": 2428,
+          "sha256": "9e1b1bb5b0ffb89536770b148a9829ea248b46b437a144bd437ac91b12687e8c",
+          "timingSample": [
+            "[00:04.630]",
+            "[00:04.780]",
+            "[00:04.920]",
+            "[00:05.000]",
+            "[00:05.070]",
+            "[00:22.290]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "tlyric": {
+          "version": 0,
+          "utf16Length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "timingSample": [],
+          "text": "<正文和元数据已省略>"
+        },
+        "romalrc": {
+          "version": 0,
+          "utf16Length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "timingSample": [],
+          "text": "<正文和元数据已省略>"
+        },
+        "yrc": {
+          "version": 24,
+          "utf16Length": 9869,
+          "sha256": "f1168f8b4777e7ec0a07971b1125ecdf4a272f111b2d329c94bc0132e4737647",
+          "timingSample": [
+            "[1,4890]",
+            "(1,270,0)",
+            "(270,270,0)",
+            "(540,270,0)",
+            "(810,270,0)",
+            "(1080,270,0)"
+          ],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    },
+    {
+      "sample": "1949156282-lyric-new",
+      "response": {
+        "code": 200,
+        "uncollected": true,
+        "lrc": {
+          "version": 1,
+          "utf16Length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "timingSample": [],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    },
+    {
+      "sample": "1974443814-lyric-new",
+      "response": {
+        "code": 200,
+        "lrc": {
+          "version": 2,
+          "utf16Length": 2174,
+          "sha256": "a2c6cbf0c2df57a332acf8e51aaf7fec7dd0c79ea9e3fd09bad9a9ac1fd7a2ef",
+          "timingSample": [
+            "[00:28.15]",
+            "[00:41.78]",
+            "[00:54.05]",
+            "[00:55.87]",
+            "[01:04.13]",
+            "[01:09.20]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "tlyric": {
+          "version": 0,
+          "utf16Length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "timingSample": [],
+          "text": "<正文和元数据已省略>"
+        },
+        "romalrc": {
+          "version": 0,
+          "utf16Length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "timingSample": [],
+          "text": "<正文和元数据已省略>"
+        },
+        "yrc": {
+          "version": 11,
+          "utf16Length": 8500,
+          "sha256": "55ac4fada70681cbda9ccb8c32765b339aa464dffbcc3e975896a9a8801f045b",
+          "timingSample": [
+            "[28480,11820]",
+            "(28480,160,0)",
+            "(28640,420,0)",
+            "(29060,230,0)",
+            "(29290,160,0)",
+            "(29450,290,0)"
+          ],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    },
+    {
+      "sample": "22707008-lyric-new",
+      "response": {
+        "code": 200,
+        "lrc": {
+          "version": 1,
+          "utf16Length": 547,
+          "sha256": "7f88abfa2a2535d625d3008f75d47d457786ee111401ea01c107319f72308485",
+          "timingSample": [
+            "[00:05.00]"
+          ],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    },
+    {
+      "sample": "22707008-lyric",
+      "response": {
+        "code": 200,
+        "lrc": {
+          "version": 1,
+          "utf16Length": 82,
+          "sha256": "4df8546a64185894ab5fb5c5c59e44d61e4cbeb7e7b48c2b9a4e23c2f7d38966",
+          "timingSample": [
+            "[00:00.00]",
+            "[00:01.00]",
+            "[00:02.00]",
+            "[00:05.00]"
+          ],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    },
+    {
+      "sample": "347230-lyric-new",
+      "response": {
+        "code": 200,
+        "lrc": {
+          "version": 12,
+          "utf16Length": 1911,
+          "sha256": "fad8b3883053c7ea26116590a027930a54468a21e3ee44f45d2708c418f3e8b7",
+          "timingSample": [
+            "[00:18.466]",
+            "[00:25.110]",
+            "[00:30.950]",
+            "[00:37.229]",
+            "[00:40.291]",
+            "[00:43.440]"
+          ],
+          "text": "<正文和元数据已省略>"
+        },
+        "tlyric": {
+          "version": 0,
+          "utf16Length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "timingSample": [],
+          "text": "<正文和元数据已省略>"
+        },
+        "romalrc": {
+          "version": 8,
+          "utf16Length": 1734,
+          "sha256": "410b6b167cb3d2fd8ad24dace628ce29a1d3fc14a7eed89f1ebd8cb771bf20c0",
+          "timingSample": [
+            "[00:18.466]",
+            "[00:25.110]",
+            "[00:30.950]",
+            "[00:37.229]",
+            "[00:40.291]",
+            "[00:43.440]"
+          ],
+          "text": "<正文和元数据已省略>"
+        }
+      }
+    }
+  ]
+}
