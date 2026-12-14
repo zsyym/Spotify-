@@ -4,6 +4,7 @@
 #import "SCSettingsPreviewState.h"
 #import "SCStorageUsageView.h"
 #import "SCArtworkCache.h"
+#import "SCGradient.h"
 #import "SCEditProfileViewController.h"
 #import "SCMusicStyle.h"
 
@@ -113,6 +114,7 @@
             return;
         self.clearingArtwork = YES;
         __weak typeof(self) weakSelf = self;
+        [SCGradient clearColorCache];
         [SCArtworkCache clearWithCompletion:^{
             weakSelf.clearingArtwork = NO;
             [weakSelf.storageUsage measure];

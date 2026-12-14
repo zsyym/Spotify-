@@ -1,6 +1,7 @@
 #import "SCGradient.h"
 #import "SCAnimation.h"
 #import "SCColor.h"
+#import "SCMemoryCache.h"
 
 @implementation SCGradient
 
@@ -20,7 +21,7 @@
         completion([self defaultAmbientColor]);
         return;
     }
-    NSCache<NSString *, UIColor *> *cache = [self colorCache];
+    SCMemoryCache<NSString *, UIColor *> *cache = [self colorCache];
     if (cacheKey.length) {
         UIColor *cached = [cache objectForKey:cacheKey];
         if (cached) {
@@ -47,6 +48,14 @@
     });
 }
 
++ (void)clearColorCache {
+    [[self colorCache] removeAllObjects];
+}
+
++ (SCCacheStatistics *)colorCacheStatistics {
+    return [[self colorCache] statisticsSnapshot];
+}
+
 + (void)applyAmbientGradientToLayer:(CAGradientLayer *)layer
                            topColor:(UIColor *)topColor
                         bottomColor:(UIColor *)bottomColor
@@ -68,12 +77,15 @@
 
 #pragma mark - Private Methods
 
-+ (NSCache<NSString *, UIColor *> *)colorCache {
-    static NSCache<NSString *, UIColor *> *cache;
++ (SCMemoryCache<NSString *, UIColor *> *)colorCache {
+    static SCMemoryCache<NSString *, UIColor *> *cache;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        cache = [NSCache new];
-        cache.countLimit = 120;
+        SCMemoryCacheConfiguration *config = [SCMemoryCacheConfiguration defaultConfiguration];
+        config.name = @"com.spotify.cache.ambient-color";
+        config.countLimit = 120;
+        config.shouldRemoveAllObjectsOnMemoryWarning = YES;
+        cache = [[SCMemoryCache alloc] initWithConfiguration:config];
     });
     return cache;
 }

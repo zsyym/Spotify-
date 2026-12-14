@@ -1,5 +1,7 @@
 #import <UIKit/UIKit.h>
 
+@class SCCacheStatistics;
+
 NS_ASSUME_NONNULL_BEGIN
 
 typedef void (^SCAmbientColorCompletion)(UIColor *color);
@@ -11,6 +13,10 @@ typedef void (^SCAmbientColorCompletion)(UIColor *color);
 + (void)extractAmbientColorFromImage:(nullable UIImage *)image
                             cacheKey:(nullable NSString *)cacheKey
                           completion:(SCAmbientColorCompletion)completion;
+
++ (void)clearColorCache;
+
++ (SCCacheStatistics *)colorCacheStatistics;
 
 + (void)applyAmbientGradientToLayer:(CAGradientLayer *)layer
                            topColor:(UIColor *)topColor

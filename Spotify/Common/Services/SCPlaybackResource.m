@@ -1,4 +1,5 @@
 #import "SCPlaybackResource.h"
+#import "SCMemoryCache.h"
 #import <YYModel/YYModel.h>
 NSString *const SCResourceServiceStatusKey = @"SCResourceServiceStatus";
 NSString *const SCResourceErrorDomain = @"SCPlaybackResourceErrorDomain";
@@ -121,14 +122,17 @@ static id SCRejectStatus(NSError **out, SCResourceError code, NSNumber *status, 
 
 @interface SCPlaybackResourceProvider ()
 @property (nonatomic, strong) id<SCResourceProviding> service;
-@property (nonatomic, strong) NSCache *cache;
+@property (nonatomic, strong) SCMemoryCache<NSString *, SCPlaybackResource *> *cache;
 @end
 @implementation SCPlaybackResourceProvider
 - (instancetype)initWithService:(id<SCResourceProviding>)service {
     if ((self = [super init])) {
         _service = service;
-        _cache = [NSCache new];
-        _cache.countLimit = 32;
+        SCMemoryCacheConfiguration *config = [SCMemoryCacheConfiguration defaultConfiguration];
+        config.name = @"com.spotify.cache.playback-resource";
+        config.countLimit = 32;
+        config.shouldRemoveAllObjectsOnMemoryWarning = YES;
+        _cache = [[SCMemoryCache alloc] initWithConfiguration:config];
     }
     return self;
 }
@@ -137,30 +141,37 @@ static id SCRejectStatus(NSError **out, SCResourceError code, NSNumber *status, 
 }
 - (void)clearCache {
     NSAssert(NSThread.isMainThread, @"Main thread only");
-    self.cache = [NSCache new];
-    self.cache.countLimit = 32;
+    [self.cache removeAllObjects];
+}
+- (SCCacheStatistics *)cacheStatistics {
+    return [self.cache statisticsSnapshot];
 }
 - (NSURLSessionTask *)resourceForTrack:(NSString *)trackID
                                quality:(SCAudioQuality)quality
                             completion:(SCResourceCompletion)completion {
     NSAssert(NSThread.isMainThread, @"Main thread only");
     NSString *key = [NSString stringWithFormat:@"%@/%ld", trackID, (long)quality];
-    NSCache *cache = self.cache;
+    SCMemoryCache<NSString *, SCPlaybackResource *> *cache = self.cache;
     SCPlaybackResource *hit = [cache objectForKey:key];
-    if (hit.reuseUntil.timeIntervalSinceNow > 5) {
+    if (hit && hit.reuseUntil.timeIntervalSinceNow > 5) {
 #if DEBUG
         NSLog(@"[Resource] cache hit id=%@ quality=%ld", trackID, (long)quality);
 #endif
         completion(hit, nil);
         return nil;
     }
-    [cache removeObjectForKey:key];
+    if (hit) {
+        [cache removeObjectForKey:key];
+    }
     return [self.service resourceForTrack:trackID
                                   quality:quality
                                completion:^(SCPlaybackResource *resource, NSError *error) {
                                    if (!error && resource.reuseUntil.timeIntervalSinceNow > 5 &&
-                                       [trackID isEqual:resource.trackID] && quality == resource.requestedQuality)
-                                       [cache setObject:resource forKey:key];
+                                       [trackID isEqual:resource.trackID] && quality == resource.requestedQuality) {
+                                       // 预留 5 秒安全余量，将 CDN 绝对截止时间折算为单调时钟有效期。
+                                       NSDate *safeDeadline = [resource.reuseUntil dateByAddingTimeInterval:-5.0];
+                                       [cache setObject:resource forKey:key cost:0 expirationDate:safeDeadline];
+                                   }
                                    completion(resource, error);
                                }];
 }

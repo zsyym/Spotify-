@@ -1,5 +1,6 @@
 #import "SCLyricsProvider.h"
 #import "SCLRCParser.h"
+#import "SCMemoryCache.h"
 
 @interface SCLyricsRequest ()
 @property (atomic, readwrite, getter=isCancelled) BOOL cancelled;
@@ -29,7 +30,7 @@
 @interface SCLyricsProvider ()
 @property (nonatomic, strong) id<SCMusicLyricsProviding> service;
 @property (nonatomic, copy) NSString *source;
-@property (nonatomic, strong) NSCache<NSString *, SCLyricsModel *> *cache;
+@property (nonatomic, strong) SCMemoryCache<NSString *, SCLyricsModel *> *cache;
 @property (nonatomic, strong) dispatch_queue_t parseQueue;
 @property (nonatomic, readwrite) NSUInteger cacheHits, parsedDocuments;
 @end
@@ -52,9 +53,13 @@
     if ((self = [super init])) {
         _service = service;
         _source = source.copy;
-        _cache = [NSCache new];
-        _cache.countLimit = 32;
-        _cache.totalCostLimit = 4 * 1024 * 1024;
+        SCMemoryCacheConfiguration *config = [SCMemoryCacheConfiguration defaultConfiguration];
+        config.name = @"com.spotify.cache.lyrics";
+        config.countLimit = 32;
+        config.costLimit = 4 * 1024 * 1024;
+        config.defaultTTL = 30 * 60;
+        config.shouldRemoveAllObjectsOnMemoryWarning = YES;
+        _cache = [[SCMemoryCache alloc] initWithConfiguration:config];
         _parseQueue = dispatch_queue_create("com.spotify.lyrics.parse", DISPATCH_QUEUE_SERIAL);
     }
     return self;
@@ -164,6 +169,12 @@
             completion(model);
         });
     });
+}
+
+#pragma mark - Getters
+
+- (SCCacheStatistics *)cacheStatistics {
+    return [self.cache statisticsSnapshot];
 }
 
 @end

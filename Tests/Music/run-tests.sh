@@ -7,7 +7,8 @@ models=Spotify/Common/Models
 library=Spotify/Library/Models
 yy=Spotify/Pods/YYModel/YYModel
 xcrun --sdk macosx clang -fobjc-arc -fmodules -isysroot "$(xcrun --sdk macosx --show-sdk-path)" \
-    -I"$models" -I"$library" -ISpotify/Core/Network -ITests/Fixtures -ISpotify/Common/Services -ISpotify/Pods/Headers/Public \
+    -I"$models" -I"$library" -ISpotify/Core/Network -ISpotify/Core/Cache/Memory -ITests/Fixtures -ISpotify/Common/Services -ISpotify/Pods/Headers/Public \
+    Spotify/Core/Cache/Memory/{SCLinkedNode,SCLinkedList,SCMemoryCacheConfiguration,SCCacheStatistics,SCMemoryCache}.m \
     "$yy"/{YYClassInfo,NSObject+YYModel}.m "$models"/{SCPlaylist,SCTrack,SCAlbum,SCArtist}.m Tests/Fixtures/SCLocalMusicCatalog.m \
     "$library"/{SCLibraryStore,SCLibraryItemModel}.m Spotify/Common/Services/{SCNeteaseMusicService,SCPlaybackResource,SCMusicResponseMapper,SCCatalogDetailProvider}.m \
     -ISpotify/Home/Data -ISpotify/Home/Models Spotify/Home/Data/{SCHomeDataProvider,SCRemoteHomeProvider}.m \

@@ -1,5 +1,7 @@
 #import <Foundation/Foundation.h>
 
+@class SCCacheStatistics;
+
 NS_ASSUME_NONNULL_BEGIN
 typedef NS_ENUM(NSInteger, SCAudioQuality) { SCAudioQualityUnknown, SCAudioQualityStandard, SCAudioQualityHigher };
 typedef NS_ENUM(NSInteger, SCResourceAccess) {
@@ -51,6 +53,7 @@ typedef void (^SCResourceCompletion)(SCPlaybackResource *_Nullable resource, NSE
 @end
 
 @interface SCPlaybackResourceProvider : NSObject <SCResourceProviding>
+@property (nonatomic, readonly) SCCacheStatistics *cacheStatistics;
 - (instancetype)initWithService:(id<SCResourceProviding>)service;
 - (void)clearCache;
 @end

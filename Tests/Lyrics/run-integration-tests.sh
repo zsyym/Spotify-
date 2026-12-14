@@ -14,7 +14,8 @@ library=Spotify/Library/Models
 yy=Spotify/Pods/YYModel/YYModel
 xcrun --sdk macosx clang -fobjc-arc -fmodules -fmodules-cache-path=/tmp/task14-modules -bundle \
   -F"$frameworks" -Wl,-rpath,"$frameworks" -isysroot "$(xcrun --sdk macosx --show-sdk-path)" \
-  -I"$models" -I"$library" -ITests/Fixtures -ISpotify/Common/Services -ISpotify/Core/Network -ISpotify/Pods/Headers/Public \
+  -I"$models" -I"$library" -ITests/Fixtures -ISpotify/Common/Services -ISpotify/Core/Network -ISpotify/Core/Cache/Memory -ISpotify/Pods/Headers/Public \
+  Spotify/Core/Cache/Memory/{SCLinkedNode,SCLinkedList,SCMemoryCacheConfiguration,SCCacheStatistics,SCMemoryCache}.m \
   -ISpotify/Player/Models -ISpotify/Player/Services -ISpotify/Player/Queue \
   "$yy"/{YYClassInfo,NSObject+YYModel}.m "$models"/{SCPlaylist,SCTrack,SCAlbum,SCArtist}.m Tests/Fixtures/SCLocalMusicCatalog.m \
   "$library"/{SCLibraryStore,SCLibraryItemModel}.m Spotify/Common/Services/{SCNeteaseMusicService,SCPlaybackResource,SCMusicResponseMapper,SCCatalogDetailProvider}.m \
