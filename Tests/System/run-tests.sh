@@ -13,6 +13,7 @@ models=Spotify/Common/Models
 library=Spotify/Library/Models
 yy=Spotify/Pods/YYModel/YYModel
 xcrun --sdk macosx clang -fobjc-arc -fmodules -fmodules-cache-path=/tmp/task12-module-cache -bundle \
+  -ISpotify/Core/Cache/Audio -ISpotify/Core/Cache/Disk Spotify/Core/Cache/{Audio,Disk}/*.m -lsqlite3 \
   -F"$frameworks" -Wl,-rpath,"$frameworks" -isysroot "$(xcrun --sdk macosx --show-sdk-path)" \
   -I"$models" -I"$library" -ITests/Fixtures -ISpotify/Common/Services -ISpotify/Core/Network -ISpotify/Core/Cache/Memory -ISpotify/Pods/Headers/Public \
   Spotify/Core/Cache/Memory/{SCLinkedNode,SCLinkedList,SCMemoryCacheConfiguration,SCCacheStatistics,SCMemoryCache}.m \

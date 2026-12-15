@@ -3,3 +3,5 @@ SC_API_BASE_URL = https:/$()/msapi.awup.cn/
 
 // Set the independent account server HTTPS origin before distribution.
 SC_SERVER_BASE_URL =
+
+OTHER_LDFLAGS = $(inherited) -lsqlite3

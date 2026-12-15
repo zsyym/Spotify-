@@ -1,5 +1,7 @@
 #import "SCAVPlayerAudioEngine.h"
 #import <AVFoundation/AVFoundation.h>
+#import "SCAudioResourceLoader.h"
+#import "SCPlaybackResource.h"
 
 static char SCItemContext, SCPlayerContext;
 
@@ -11,6 +13,9 @@ static double SCSeconds(CMTime time) {
 @interface SCAVPlayerAudioEngine ()
 
 @property (nonatomic, strong) AVPlayer *player;
+@property (nonatomic, strong) SCAudioResourceLoader *audioLoader;
+@property (nonatomic, copy) NSURL *directURL;
+@property (nonatomic, copy) void (^pendingSeek)(BOOL);
 @property (nonatomic, strong) AVPlayerItem *item;
 @property (nonatomic, strong) id timeObserver;
 @property (nonatomic, strong) NSError *lastSessionError;
@@ -50,57 +55,22 @@ static double SCSeconds(CMTime time) {
     [self.player addObserver:self forKeyPath:@"timeControlStatus" options:0 context:&SCPlayerContext];
 }
 
+- (void)prepareResource:(SCPlaybackResource *)resource startTime:(NSTimeInterval)start session:(NSUInteger)session {
+    NSTimeInterval trialStart = resource.trialStart.doubleValue;
+    [self prepareURL:resource.audioURL
+           trialStart:trialStart
+        durationLimit:resource.trialEnd.doubleValue - trialStart
+            startTime:start
+              session:session
+             resource:resource];
+}
+
 - (void)prepareURL:(NSURL *)url
         trialStart:(NSTimeInterval)trialStart
      durationLimit:(NSTimeInterval)limit
          startTime:(NSTimeInterval)start
            session:(NSUInteger)session {
-    [self stop];
-    if (self.player.status == AVPlayerStatusFailed) {
-        [self.player removeObserver:self forKeyPath:@"timeControlStatus" context:&SCPlayerContext];
-        self.player = [AVPlayer new];
-        [self.player addObserver:self forKeyPath:@"timeControlStatus" options:0 context:&SCPlayerContext];
-    }
-    self.session = session;
-    self.limit = limit;
-    self.trialStart = trialStart;
-    self.mediaOffset = 0;
-    self.startTime = start;
-    // The public music endpoint may return HTTP CDN URLs. Require TLS for remote media.
-    if ([url.scheme.lowercaseString isEqual:@"http"]) {
-        NSURLComponents *components = [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO];
-        components.scheme = @"https";
-        url = components.URL;
-    }
-    if (!(url.isFileURL || ([url.scheme.lowercaseString isEqual:@"https"] && url.host.length))) {
-        [self fail:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorBadURL userInfo:nil]];
-        return;
-    }
-    AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url options:nil];
-    AVPlayerItem *item = [AVPlayerItem playerItemWithAsset:asset];
-    self.item = item;
-    if (limit > 0 && trialStart == 0)
-        item.forwardPlaybackEndTime = CMTimeMakeWithSeconds(limit, 600);
-    [item addObserver:self forKeyPath:@"status" options:0 context:&SCItemContext];
-    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
-    for (NSString *name in @[
-             AVPlayerItemDidPlayToEndTimeNotification,
-             AVPlayerItemFailedToPlayToEndTimeNotification,
-             AVPlayerItemPlaybackStalledNotification
-         ]) {
-        [center addObserver:self selector:@selector(itemEvent:) name:name object:item];
-    }
-    [self.player replaceCurrentItemWithPlayerItem:item];
-    __weak typeof(self) weakSelf = self;
-    self.timeObserver =
-        [self.player addPeriodicTimeObserverForInterval:CMTimeMake(1, 4)
-                                                  queue:dispatch_get_main_queue()
-                                             usingBlock:^(CMTime time) {
-                                                 typeof(self) self = weakSelf;
-                                                 if (self.session == session && self.item && !self.seeking)
-                                                     [self reportTime];
-                                             }];
-    [self transition:SCAudioEnginePreparing error:nil];
+    [self prepareURL:url trialStart:trialStart durationLimit:limit startTime:start session:session resource:nil];
 }
 
 - (void)play {
@@ -118,7 +88,7 @@ static double SCSeconds(CMTime time) {
 
 - (void)seekTo:(NSTimeInterval)seconds {
     [self seekTo:seconds
-        completion:^(BOOL finished){
+        completion:^(__unused BOOL finished){
         }];
 }
 
@@ -130,6 +100,12 @@ static double SCSeconds(CMTime time) {
     }
     NSUInteger generation = ++self.seekGeneration;
     self.seeking = YES;
+    self.pendingSeek = completion;
+    // 分片加载时先冻结旧时间线，最新定位完成后由 reconcile 按当前意图恢复。
+    if (self.audioLoader && self.started) {
+        [self.player pause];
+        self.started = NO;
+    }
     [self.item cancelPendingSeeks];
     CMTime tolerance = CMTimeMake(1, 20);
     __weak typeof(self) weakSelf = self;
@@ -142,6 +118,7 @@ static double SCSeconds(CMTime time) {
                   if (!self || generation != self.seekGeneration)
                       return;
                   self.seeking = NO;
+                  self.pendingSeek = nil;
                   if (!finished && self.mediaOffset > 0 && SCSeconds(self.player.currentTime) < self.mediaOffset) {
                       [self fail:[NSError errorWithDomain:AVFoundationErrorDomain
                                                      code:AVErrorContentIsNotAuthorized
@@ -157,6 +134,10 @@ static double SCSeconds(CMTime time) {
 }
 
 - (void)stop {
+    [self.audioLoader invalidate];
+    self.audioLoader = nil;
+    self.directURL = nil;
+    self.pendingSeek = nil;
     self.seekGeneration++;
     self.session = 0;
     self.seeking = NO;
@@ -179,6 +160,72 @@ static double SCSeconds(CMTime time) {
 }
 
 #pragma mark - Private Methods
+
+- (SCAudioResourceLoader *)loaderForURL:(NSURL *)url identity:(NSString *)identity {
+    return [[SCAudioResourceLoader alloc] initWithURL:url
+                                             identity:identity
+                                                store:SCAudioCache.sharedStore
+                                        configuration:NSURLSessionConfiguration.ephemeralSessionConfiguration];
+}
+
+- (void)prepareURL:(NSURL *)url
+        trialStart:(NSTimeInterval)trialStart
+     durationLimit:(NSTimeInterval)limit
+         startTime:(NSTimeInterval)start
+           session:(NSUInteger)session
+          resource:(SCPlaybackResource *)resource {
+    [self stop];
+    if (self.player.status == AVPlayerStatusFailed) {
+        [self.player removeObserver:self forKeyPath:@"timeControlStatus" context:&SCPlayerContext];
+        self.player = [AVPlayer new];
+        [self.player addObserver:self forKeyPath:@"timeControlStatus" options:0 context:&SCPlayerContext];
+    }
+    self.session = session;
+    self.limit = limit;
+    self.trialStart = trialStart;
+    self.mediaOffset = 0;
+    self.startTime = start;
+    // The public music endpoint may return HTTP CDN URLs. Require TLS for remote media.
+    if ([url.scheme.lowercaseString isEqual:@"http"]) {
+        NSURLComponents *components = [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO];
+        components.scheme = @"https";
+        url = components.URL;
+    }
+    if (!(url.isFileURL || ([url.scheme.lowercaseString isEqual:@"https"] && url.host.length))) {
+        [self fail:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorBadURL userInfo:nil]];
+        return;
+    }
+    NSString *identity = [SCAudioCache identityForResource:resource url:url];
+    if (identity) {
+        self.directURL = url;
+        self.audioLoader = [self loaderForURL:url identity:identity];
+    }
+    AVURLAsset *asset = self.audioLoader.asset ?: [AVURLAsset URLAssetWithURL:url options:nil];
+    AVPlayerItem *item = [AVPlayerItem playerItemWithAsset:asset];
+    self.item = item;
+    if (limit > 0 && trialStart == 0)
+        item.forwardPlaybackEndTime = CMTimeMakeWithSeconds(limit, 600);
+    [item addObserver:self forKeyPath:@"status" options:0 context:&SCItemContext];
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    for (NSString *name in @[
+             AVPlayerItemDidPlayToEndTimeNotification,
+             AVPlayerItemFailedToPlayToEndTimeNotification,
+             AVPlayerItemPlaybackStalledNotification
+         ]) {
+        [center addObserver:self selector:@selector(itemEvent:) name:name object:item];
+    }
+    [self.player replaceCurrentItemWithPlayerItem:item];
+    __weak typeof(self) weakSelf = self;
+    self.timeObserver =
+        [self.player addPeriodicTimeObserverForInterval:CMTimeMake(1, 4)
+                                                  queue:dispatch_get_main_queue()
+                                             usingBlock:^(__unused CMTime time) {
+                                                 typeof(self) self = weakSelf;
+                                                 if (self.session == session && self.item && !self.seeking)
+                                                     [self reportTime];
+                                             }];
+    [self transition:SCAudioEnginePreparing error:nil];
+}
 
 - (void)observeValueForKeyPath:(NSString *)keyPath
                       ofObject:(id)object
@@ -256,6 +303,26 @@ static double SCSeconds(CMTime time) {
 }
 
 - (void)fail:(NSError *)error {
+    // 自定义加载失败时仅回退一次。直连不会重新安装加载器。
+    if (self.audioLoader && ![error.domain isEqual:@"SCAudioSession"]) {
+        NSError *loadingError = self.audioLoader.loadingError;
+        if (loadingError.code == NSURLErrorUserAuthenticationRequired) {
+            error = loadingError;
+        } else if (!([error.domain isEqual:AVFoundationErrorDomain] && error.code == AVErrorContentIsNotAuthorized)) {
+            BOOL playing = self.wantsPlayback;
+            NSTimeInterval position = MAX(self.startTime, SCSeconds(self.player.currentTime));
+            void (^seek)(BOOL) = self.pendingSeek;
+            NSUInteger session = self.session;
+            [self prepareURL:self.directURL trialStart:0 durationLimit:0 startTime:position session:session];
+            if (playing && self.session == session)
+                [self play];
+            if (seek)
+                seek(NO);
+            return;
+        }
+        [self.audioLoader invalidate];
+        self.audioLoader = nil;
+    }
     [self.player pause];
     [self deactivateSession];
     NSError *cause = error ?: [NSError errorWithDomain:AVFoundationErrorDomain code:AVErrorUnknown userInfo:nil];
@@ -279,6 +346,9 @@ static double SCSeconds(CMTime time) {
                                      userInfo:@{
                                          NSLocalizedDescriptionKey : message,
                                          NSUnderlyingErrorKey : cause,
+                                         @"SCPlaybackRefreshRequired" :
+                                             @([cause.domain isEqual:NSURLErrorDomain] &&
+                                               cause.code == NSURLErrorUserAuthenticationRequired),
                                          @"SCPlaybackAccessDenied" : @([cause.domain isEqual:AVFoundationErrorDomain] &&
                                                                        cause.code == AVErrorContentIsNotAuthorized)
                                      }]];

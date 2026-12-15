@@ -6,6 +6,8 @@
 #import "SCSettingsPreviewState.h"
 #import "SCStorageUsageView.h"
 #import "SCArtworkCache.h"
+#import "SCLyricsProvider.h"
+#import "SCAudioCache.h"
 #import "SCGradient.h"
 #import "SCEditProfileViewController.h"
 #import "SCMusicStyle.h"
@@ -13,7 +15,7 @@
 @interface SCSettingsViewController () <UITableViewDataSource, UITableViewDelegate>
 @property (nonatomic, strong) SCSettingsView *page;
 @property (nonatomic, weak) SCStorageUsageView *storageUsage;
-@property (nonatomic, assign) BOOL clearingArtwork;
+@property (nonatomic, assign) BOOL clearingCache;
 @property (nonatomic, copy) NSArray<NSArray<SCSettingsItem *> *> *sections;
 @end
 @implementation SCSettingsViewController
@@ -116,15 +118,28 @@
         return;
     }
     if (item.kind == SCSettingClearArtwork) {
-        if (self.clearingArtwork)
+        if (self.clearingCache)
             return;
-        self.clearingArtwork = YES;
+        self.clearingCache = YES;
         __weak typeof(self) weakSelf = self;
         [SCGradient clearColorCache];
-        [SCArtworkCache clearWithCompletion:^{
-            weakSelf.clearingArtwork = NO;
-            [weakSelf.storageUsage measure];
+        dispatch_group_t clearing = dispatch_group_create();
+        dispatch_group_enter(clearing);
+        [SCLyricsProvider.sharedProvider clearCacheWithCompletion:^(BOOL success) {
+            dispatch_group_leave(clearing);
         }];
+        dispatch_group_enter(clearing);
+        [SCAudioCache.sharedStore clearWithCompletion:^{
+            dispatch_group_leave(clearing);
+        }];
+        dispatch_group_enter(clearing);
+        [SCArtworkCache clearWithCompletion:^{
+            dispatch_group_leave(clearing);
+        }];
+        dispatch_group_notify(clearing, dispatch_get_main_queue(), ^{
+            weakSelf.clearingCache = NO;
+            [weakSelf.storageUsage measure];
+        });
         return;
     }
     if (item.kind == SCSettingChoice) {

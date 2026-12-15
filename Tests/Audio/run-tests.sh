@@ -4,6 +4,7 @@ cd "$(dirname "$0")/../.."
 folder=$(mktemp -d)
 trap 'rm -f "$folder/check" "$folder/tone.wav"; rmdir "$folder"' EXIT
 xcrun --sdk macosx clang -fobjc-arc -fmodules -isysroot "$(xcrun --sdk macosx --show-sdk-path)" \
+  -ISpotify/Core/Cache/Audio -ISpotify/Core/Cache/Disk Spotify/Core/Cache/{Audio,Disk}/*.m -lsqlite3 -ISpotify/Common/Services \
   -ISpotify/Player/Services Tests/Audio/SCAudioChecks.m Spotify/Player/Services/SCAVPlayerAudioEngine.m \
   -framework AVFoundation -framework Foundation -framework CoreMedia -o "$folder/check"
 if [[ "${1:-}" == "--network" ]]; then

@@ -1,5 +1,7 @@
 #import <Foundation/Foundation.h>
 
+@class SCPlaybackResource;
+
 NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_ENUM(NSInteger, SCAudioEngineState) {
@@ -25,6 +27,7 @@ typedef NS_ENUM(NSInteger, SCAudioEngineState) {
 @protocol SCAudioEngine <NSObject>
 @optional
 - (void)resetMediaServices;
+- (void)prepareResource:(SCPlaybackResource *)resource startTime:(NSTimeInterval)startTime session:(NSUInteger)session;
 @required
 @property (nonatomic, weak, nullable) id<SCAudioEngineDelegate> delegate;
 - (void)prepareURL:(NSURL *)url

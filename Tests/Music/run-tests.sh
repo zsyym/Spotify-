@@ -7,6 +7,7 @@ models=Spotify/Common/Models
 library=Spotify/Library/Models
 yy=Spotify/Pods/YYModel/YYModel
 xcrun --sdk macosx clang -fobjc-arc -fmodules -isysroot "$(xcrun --sdk macosx --show-sdk-path)" \
+  -ISpotify/Core/Cache/Audio -ISpotify/Core/Cache/Disk Spotify/Core/Cache/{Audio,Disk}/*.m -lsqlite3 \
     -I"$models" -I"$library" -ISpotify/Core/Network -ISpotify/Core/Cache/Memory -ITests/Fixtures -ISpotify/Common/Services -ISpotify/Pods/Headers/Public \
     Spotify/Core/Cache/Memory/{SCLinkedNode,SCLinkedList,SCMemoryCacheConfiguration,SCCacheStatistics,SCMemoryCache}.m \
     "$yy"/{YYClassInfo,NSObject+YYModel}.m "$models"/{SCPlaylist,SCTrack,SCAlbum,SCArtist}.m Tests/Fixtures/SCLocalMusicCatalog.m \

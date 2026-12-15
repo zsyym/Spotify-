@@ -1,11 +1,31 @@
 #import "SCLyricsProvider.h"
 #import "SCLRCParser.h"
-#import "SCMemoryCache.h"
+#import "SCDataCache.h"
+
+static BOOL SCReusableLyrics(SCLyricsModel *model) {
+    return model.kind == SCLyricsTimed || model.kind == SCLyricsPlain || model.kind == SCLyricsInstrumental;
+}
+
+// 磁盘只接收指定类型的歌词字段，绝不序列化整份响应或播放模型。
+static NSDictionary *SCLyricsFields(NSDictionary *payload) {
+    if (![payload isKindOfClass:NSDictionary.class])
+        return nil;
+    NSMutableDictionary *fields = [NSMutableDictionary new];
+    for (NSString *key in @[ @"lrc", @"yrc", @"tlyric", @"ytlrc", @"romalrc", @"yromalrc" ]) {
+        if ([payload[key] isKindOfClass:NSString.class])
+            fields[key] = payload[key];
+    }
+    if ([payload[@"nolyric"] isKindOfClass:NSNumber.class])
+        fields[@"nolyric"] = payload[@"nolyric"];
+    return fields.count ? fields : nil;
+}
 
 @interface SCLyricsRequest ()
+@property (nonatomic, assign) NSUInteger generation;
 @property (atomic, readwrite, getter=isCancelled) BOOL cancelled;
 @property (nonatomic, strong) NSMutableArray<NSURLSessionTask *> *tasks;
 @end
+
 @implementation SCLyricsRequest
 
 #pragma mark - Lifecycle
@@ -27,13 +47,16 @@
 }
 
 @end
+
 @interface SCLyricsProvider ()
 @property (nonatomic, strong) id<SCMusicLyricsProviding> service;
 @property (nonatomic, copy) NSString *source;
-@property (nonatomic, strong) SCMemoryCache<NSString *, SCLyricsModel *> *cache;
+@property (nonatomic, strong) SCDataCache<SCLyricsModel *> *cache;
+@property (nonatomic, assign) NSUInteger generation;
 @property (nonatomic, strong) dispatch_queue_t parseQueue;
 @property (nonatomic, readwrite) NSUInteger cacheHits, parsedDocuments;
 @end
+
 @implementation SCLyricsProvider
 
 #pragma mark - Lifecycle
@@ -42,14 +65,25 @@
     static SCLyricsProvider *provider;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
+        SCDiskCacheConfiguration *config = [SCDiskCacheConfiguration configurationWithName:@"lyrics"];
+        config.defaultTTL = 24 * 60 * 60;
+        config.sizeLimit = 16 * 1024 * 1024;
+        config.countLimit = 1000;
         provider = [[self alloc]
              initWithService:[SCNeteaseMusicService new]
-            sourceIdentifier:[NSBundle.mainBundle objectForInfoDictionaryKey:@"SCAPIBaseURL"] ?: @"configured-api"];
+            sourceIdentifier:[NSBundle.mainBundle objectForInfoDictionaryKey:@"SCAPIBaseURL"] ?: @"configured-api"
+                   diskCache:[[SCDiskCache alloc] initWithConfiguration:config]];
     });
     return provider;
 }
 
 - (instancetype)initWithService:(id<SCMusicLyricsProviding>)service sourceIdentifier:(NSString *)source {
+    return [self initWithService:service sourceIdentifier:source diskCache:nil];
+}
+
+- (instancetype)initWithService:(id<SCMusicLyricsProviding>)service
+               sourceIdentifier:(NSString *)source
+                      diskCache:(SCDiskCache *)disk {
     if ((self = [super init])) {
         _service = service;
         _source = source.copy;
@@ -59,7 +93,7 @@
         config.costLimit = 4 * 1024 * 1024;
         config.defaultTTL = 30 * 60;
         config.shouldRemoveAllObjectsOnMemoryWarning = YES;
-        _cache = [[SCMemoryCache alloc] initWithConfiguration:config];
+        _cache = [[SCDataCache alloc] initWithMemory:[[SCMemoryCache alloc] initWithConfiguration:config] disk:disk];
         _parseQueue = dispatch_queue_create("com.spotify.lyrics.parse", DISPATCH_QUEUE_SERIAL);
     }
     return self;
@@ -73,7 +107,19 @@
 
 - (void)clearCache {
     NSAssert(NSThread.isMainThread, @"主线程管理歌词缓存");
-    [self.cache removeAllObjects];
+    [self clearCacheWithCompletion:nil];
+}
+
+- (void)clearCacheWithCompletion:(void (^)(BOOL))completion {
+    self.generation++;
+    [self.cache clearWithCompletion:completion];
+}
+
+- (void)measureDiskWithCompletion:(void (^)(NSUInteger, NSUInteger))completion {
+    if (self.cache.disk)
+        [self.cache.disk measureWithCompletion:completion];
+    else
+        completion(0, 0);
 }
 
 - (SCLyricsRequest *)loadTrack:(SCPlaybackTrack *)track completion:(void (^)(SCLyricsModel *))completion {
@@ -81,15 +127,46 @@
     SCLyricsRequest *request = [SCLyricsRequest new];
     NSString *key =
         [NSString stringWithFormat:@"%@|%@|yrc-lrc|v%ld", self.source, track.identifier, (long)SCLyricsParserVersion];
-    SCLyricsModel *cached = [self.cache objectForKey:key];
-    if (cached) {
-        self.cacheHits++;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if (!request.cancelled)
-                completion(cached);
-        });
-        return request;
-    }
+    request.generation = self.generation;
+    NSString *source = self.source;
+    __weak typeof(self) weakSelf = self;
+    [self.cache objectForKey:key
+        decoder:^SCLyricsModel *(NSData *data, NSUInteger *cost) {
+            NSDictionary *payload = SCLyricsFields([NSJSONSerialization JSONObjectWithData:data options:0 error:nil]);
+            if (!payload)
+                return nil;
+            SCLyricsModel *model = [SCLRCParser parsePayload:payload
+                                                     trackID:track.identifier
+                                                       title:track.title
+                                                      artist:track.artistName ?: track.subtitle
+                                                      source:source];
+            if (!SCReusableLyrics(model))
+                return nil;
+            *cost = model.estimatedCost;
+            return model;
+        }
+        completion:^(SCLyricsModel *cached) {
+            typeof(self) self = weakSelf;
+            if (!self || request.cancelled)
+                return;
+            if (!cached) {
+                [self fetchTrack:track request:request completion:completion];
+                return;
+            }
+            self.cacheHits++;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (!request.cancelled)
+                    completion(cached);
+            });
+        }];
+    return request;
+}
+
+#pragma mark - Private Methods
+
+- (void)fetchTrack:(SCPlaybackTrack *)track
+           request:(SCLyricsRequest *)request
+        completion:(void (^)(SCLyricsModel *))completion {
     __weak typeof(self) weakSelf = self;
     NSURLSessionTask *task = [self.service
         fetchLyricPayload:track.identifier
@@ -129,10 +206,7 @@
                }];
     if (task)
         [request.tasks addObject:task];
-    return request;
 }
-
-#pragma mark - Private Methods
 
 - (void)parse:(NSDictionary *)payload
          error:(NSError *)error
@@ -158,13 +232,15 @@
                                                            title:track.title
                                                           artist:track.artistName ?: track.subtitle
                                                           source:source];
+        NSDictionary *fields = SCReusableLyrics(model) && weakSelf.cache.disk ? SCLyricsFields(payload) : nil;
+        NSData *encoded = fields ? [NSJSONSerialization dataWithJSONObject:fields options:0 error:nil] : nil;
         dispatch_async(dispatch_get_main_queue(), ^{
             typeof(self) self = weakSelf;
             if (!self || request.cancelled)
                 return;
             self.parsedDocuments++;
-            if (model.kind == SCLyricsTimed || model.kind == SCLyricsPlain || model.kind == SCLyricsInstrumental)
-                [self.cache setObject:model forKey:model.cacheKey cost:model.estimatedCost];
+            if (request.generation == self.generation && SCReusableLyrics(model))
+                [self.cache setObject:model cost:model.estimatedCost encodedData:encoded forKey:model.cacheKey];
             [request.tasks removeAllObjects];
             completion(model);
         });
@@ -174,7 +250,7 @@
 #pragma mark - Getters
 
 - (SCCacheStatistics *)cacheStatistics {
-    return [self.cache statisticsSnapshot];
+    return [self.cache.memory statisticsSnapshot];
 }
 
 @end

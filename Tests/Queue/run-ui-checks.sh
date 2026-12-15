@@ -15,7 +15,7 @@ pod_libraries=()
 for pod in AFNetworking LookinServer Masonry SDWebImage YYModel; do
     pod_libraries+=("$build/Products/Debug-iphonesimulator/$pod/lib$pod.a")
 done
-xcrun --sdk iphonesimulator clang -fobjc-arc -fmodules -fmodules-cache-path=/tmp/task12-ui-module-cache -ObjC \
+xcrun --sdk iphonesimulator clang -fobjc-arc -fmodules -fmodules-cache-path=/tmp/task12-ui-module-cache -ObjC -lsqlite3 \
     -target "$arch-apple-ios15.0-simulator" -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
     -ISpotify/Player/Services -ISpotify/Player/Models -ISpotify/Player/Queue -ISpotify/Common/Models \
     -ISpotify/Player/ViewControllers -ISpotify/Player/Views -ISpotify/Common/Services \

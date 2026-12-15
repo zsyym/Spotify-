@@ -100,7 +100,7 @@
         add(SCSettingInfo, @"Language", @"English", nil);
     } else if ([page isEqual:@"Storage"]) {
         add(SCSettingUsage, @"Storage usage", nil, nil);
-        add(SCSettingClearArtwork, @"Clear image cache", @"Remove cached artwork from this device.", nil);
+        add(SCSettingClearArtwork, @"Clear cache", @"Remove cached artwork, lyrics and audio from this device.", nil);
     } else if ([page isEqual:@"About"]) {
         NSBundle *bundle = NSBundle.mainBundle;
         add(SCSettingInfo,

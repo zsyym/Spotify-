@@ -22,7 +22,7 @@ with open(sys.argv[1],'rb') as source: original=plistlib.load(source)
 info={'CFBundleIdentifier':'com.spotify.real-data-checks','CFBundleExecutable':'RealDataChecks','CFBundlePackageType':'APPL','SCAPIBaseURL':original['SCAPIBaseURL'],'NSAppTransportSecurity':original.get('NSAppTransportSecurity',{})}
 with open(sys.argv[2],'wb') as target: plistlib.dump(info,target)
 PYINFO
-xcrun --sdk iphonesimulator clang -fobjc-arc -fmodules -fmodules-cache-path=/tmp/task14-ui-modules -ObjC \
+xcrun --sdk iphonesimulator clang -fobjc-arc -fmodules -fmodules-cache-path=/tmp/task14-ui-modules -ObjC -lsqlite3 \
     -target "$arch-apple-ios15.0-simulator" -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
     -ISpotify/Player/Services -ISpotify/Player/Models -ISpotify/Player/Queue -ISpotify/Common/Models \
     -ISpotify/Home/Views -ISpotify/Playlist/Views -ISpotify/Home/Data -ISpotify/Search/Models -ISpotify/Common/DesignSystem -ISpotify/Home/ViewControllers -ISpotify/Home/Models -ISpotify/Search/ViewControllers -ISpotify/Search/Views \

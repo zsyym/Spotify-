@@ -776,7 +776,8 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
                 BOOL expired = self.currentResource.reportedExpiry.doubleValue > 0 &&
                                -self.currentResource.obtainedAt.timeIntervalSinceNow >=
                                    self.currentResource.reportedExpiry.doubleValue;
-                if (expired && ![error.userInfo[@"SCPlaybackAccessDenied"] boolValue] && !self.refreshedResource &&
+                if ((expired || [error.userInfo[@"SCPlaybackRefreshRequired"] boolValue]) &&
+                    ![error.userInfo[@"SCPlaybackAccessDenied"] boolValue] && !self.refreshedResource &&
                     self.wantsPlayback &&
                     [self.resourceProvider respondsToSelector:@selector(invalidateTrack:quality:)]) {
                     [self apply:SCResourceExpired];
@@ -886,12 +887,18 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
             return;
         }
         case SCPrepareItem:
-            [self.engine
-                   prepareURL:self.currentResource.audioURL
-                   trialStart:self.currentResource.trialStart.doubleValue
-                durationLimit:self.currentResource.trialEnd.doubleValue - self.currentResource.trialStart.doubleValue
-                    startTime:self.progress
-                      session:self.resourceGeneration];
+            if ([self.engine respondsToSelector:@selector(prepareResource:startTime:session:)]) {
+                [self.engine prepareResource:self.currentResource
+                                   startTime:self.progress
+                                     session:self.resourceGeneration];
+            } else {
+                [self.engine prepareURL:self.currentResource.audioURL
+                             trialStart:self.currentResource.trialStart.doubleValue
+                          durationLimit:self.currentResource.trialEnd.doubleValue -
+                                        self.currentResource.trialStart.doubleValue
+                              startTime:self.progress
+                                session:self.resourceGeneration];
+            }
             if (self.wantsPlayback && !self.systemInterrupted)
                 [self.engine play];
             break;
