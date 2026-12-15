@@ -1,3 +1,6 @@
+#import "SCCollaborationViewController.h"
+#import "SCListeningReportViewController.h"
+#import "SCSocialViewController.h"
 #import "SCRootContainerViewController.h"
 #import "SCLibraryStore.h"
 #import "SCMainTabBarController.h"
@@ -97,9 +100,13 @@ typedef NS_ENUM(NSInteger, SCDrawerState) { SCDrawerClosed, SCDrawerAnimating, S
     [SCAnimation impactLight];
     [self settleOpen:NO
           completion:^{
-              if (destination == SCSidebarProfile || destination == SCSidebarSettings) {
-                  Class page =
-                      destination == SCSidebarProfile ? SCProfileViewController.class : SCSettingsViewController.class;
+              if (destination == SCSidebarProfile || destination == SCSidebarSettings ||
+                  destination == SCSidebarSocial || destination == SCSidebarInvites || destination == SCSidebarReport) {
+                  Class page = destination == SCSidebarInvites   ? SCCollaborationViewController.class
+                               : destination == SCSidebarReport  ? SCListeningReportViewController.class
+                               : destination == SCSidebarSocial  ? SCSocialViewController.class
+                               : destination == SCSidebarProfile ? SCProfileViewController.class
+                                                                 : SCSettingsViewController.class;
                   UINavigationController *nav = (id)self.tabs.selectedViewController;
                   if (![nav.topViewController isKindOfClass:page]) {
                       [nav pushViewController:[page new] animated:YES];

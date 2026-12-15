@@ -47,6 +47,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 @property (nonatomic) NSTimeInterval lastSavedProgress;
 @property (nonatomic) BOOL restoredQueue;
 @property (nonatomic) NSUInteger recordedSessionID;
+@property (nonatomic, assign) NSTimeInterval listeningAnchor;
 @property (nonatomic) NSUInteger persistedQueueVersion;
 @property (nonatomic, copy) NSDictionary *cachedQueueState;
 @property (nonatomic, assign) NSTimeInterval progress;
@@ -222,6 +223,24 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
     }];
 }
 
+- (void)switchQueueToAccount:(NSString *)identifier {
+    [self enqueue:^{
+        SCPlaybackQueueStore *previous = self.queueStore;
+        [previous flushWithCompletion:^{
+        }];
+        self.queueStore = nil;
+        [self apply:SCRequestStop];
+        self.cachedQueueState = nil;
+        self.queueManager = [SCPlaybackQueueManager new];
+        [self synchronizeQueue];
+        self.restoredQueue = NO;
+        [self publish];
+        NSString *name = identifier.length ? [NSString stringWithFormat:@"playback-queue-%@.json", identifier]
+                                           : @"playback-queue.json";
+        [self loadQueueFile:name];
+    }];
+}
+
 - (void)replay {
     [self enqueue:^{
         [self beginTrack:self.index];
@@ -262,6 +281,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 }
 
 - (void)startQueueSelection {
+    [SCLibraryStore.sharedStore finishListening];
     [self synchronizeQueue];
     self.progress = 0;
     self.requestedQuality = SCAudioQualityStandard;
@@ -278,6 +298,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
         if (!isfinite(seconds) || self.mediaDuration <= 0 ||
             !SCPlaybackReduce(self.state, self.wantsPlayback, SCRequestSeek).accepted)
             return;
+        self.listeningAnchor = 0;
         NSUInteger version = ++self.seekVersion;
         NSUInteger attempt = self.resourceGeneration;
         self.seekFailed = NO;
@@ -424,13 +445,17 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
                                                          : SCPlaybackModeSequential;
 }
 
-- (void)configurePersistence {
+- (void)loadQueueFile:(NSString *)name {
     NSURL *directory = [NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory
                                                             inDomains:NSUserDomainMask]
                            .firstObject;
     self.queueStore = [[SCPlaybackQueueStore alloc]
-        initWithURL:[directory URLByAppendingPathComponent:@"Spotify/playback-queue.json"]];
+        initWithURL:[[directory URLByAppendingPathComponent:@"Spotify"] URLByAppendingPathComponent:name]];
     [self restoreFromQueueStore:self.queueStore];
+}
+
+- (void)configurePersistence {
+    [self loadQueueFile:@"playback-queue.json"];
 #if TARGET_OS_IOS
     [NSNotificationCenter.defaultCenter addObserver:self
                                            selector:@selector(saveQueueImmediately)
@@ -459,7 +484,8 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
                     !SCValidIdentifier(row[@"track"][@"identifier"]))
                     return;
             }
-            if (!self || self.queueSnapshot.version != version || ![self.queueManager restoreState:queueState])
+            if (!self || self.queueStore != queueStore || self.queueSnapshot.version != version ||
+                ![self.queueManager restoreState:queueState])
                 return;
             [self synchronizeQueue];
             NSNumber *progress = saved[@"progress"];
@@ -553,7 +579,7 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
     SCTrack *track = [self currentLibraryTrack];
     if (!track)
         return;
-    [SCLibraryStore.sharedStore recordPlayedItem:track];
+    [SCLibraryStore.sharedStore beginListeningToTrack:track];
     if (track.artist.name.length)
         [SCLibraryStore.sharedStore recordPlayedItem:track.artist];
     if (track.album.title.length)
@@ -689,6 +715,13 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
             self.state > SCPlaybackBuffering || !isfinite(time) || !isfinite(duration) || time < 0 || duration < 0)
             return;
         double position = duration > 0 ? MIN(time, duration) : time;
+        if (self.state == SCPlaybackPlaying && self.wantsPlayback && !self.seeking) {
+            NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
+            if (self.listeningAnchor > 0)
+                [SCLibraryStore.sharedStore
+                    accumulateListeningTime:MIN(now - self.listeningAnchor, position - self.progress)];
+            self.listeningAnchor = now;
+        }
         if (self.progress == position && self.mediaDuration == duration)
             return;
         self.progress = position;
@@ -808,6 +841,13 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
 #endif
     if (!result.accepted)
         return;
+    if (event == SCSelectTrack || event == SCRequestStop || result.state == SCPlaybackEnded ||
+        result.state == SCPlaybackFailed)
+        [SCLibraryStore.sharedStore finishListening];
+    if (result.state != SCPlaybackPlaying || !result.wantsPlayback)
+        self.listeningAnchor = 0;
+    else if (before != SCPlaybackPlaying || !self.wantsPlayback)
+        self.listeningAnchor = NSProcessInfo.processInfo.systemUptime;
     self.issue = result.state == SCPlaybackFailed ? [self issueForFailure:event previous:before] : SCPlaybackIssueNone;
     if (result.state == SCPlaybackEnded)
         self.seeking = NO;
@@ -958,12 +998,13 @@ NSNotificationName const SCPlaybackProgressDidChange = @"SCPlaybackProgressDidCh
         _tokens = [NSMutableArray new];
         __weak typeof(self) weakSelf = self;
         for (NSString *name in @[ SCPlaybackDidChangeNotification, SCPlaybackProgressDidChange ]) {
-            id token = [NSNotificationCenter.defaultCenter addObserverForName:name
-                                                                       object:manager
-                                                                        queue:nil
-                                                                   usingBlock:^(NSNotification *note) {
-                                                                       [weakSelf deliver:[note.object snapshot]];
-                                                                   }];
+            id token = [NSNotificationCenter.defaultCenter
+                addObserverForName:name
+                            object:manager
+                             queue:nil
+                        usingBlock:^(NSNotification *note) {
+                            [weakSelf deliver:[(SCPlaybackManager *)note.object snapshot]];
+                        }];
             [_tokens addObject:token];
         }
 #if TARGET_OS_IOS

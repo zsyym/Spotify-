@@ -1,3 +1,4 @@
+#import "SCLibrarySync.h"
 #import "SCTrackOptionsSheetViewController.h"
 #import "SCAlbum.h"
 #import "SCArtworkImageView.h"
@@ -363,20 +364,41 @@ typedef NS_ENUM(NSInteger, SCTrackSheetActionKind) {
     if (!presenter || presenter.presentedViewController) {
         return;
     }
-    NSArray<SCLibraryItemModel *> *playlists = [SCLibraryStore.sharedStore itemsForFilter:@"Playlists"
-                                                                                    query:nil
-                                                                                     sort:@"Recently Added"];
+    NSArray *lists = [SCLibrarySync.shared.playlists
+        filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *item, NSDictionary *bindings) {
+            return [item[@"role"] isEqual:@"editor"] || [item[@"user_id"] isEqual:SCAccountClient.shared.user[@"id"]];
+        }]];
     UIAlertController *sheet =
         [UIAlertController alertControllerWithTitle:@"加入歌单"
-                                            message:(playlists.count ? @"选择一个已收藏的歌单（当前为预览模式）"
-                                                                     : @"资料库中暂无可加入的歌单")preferredStyle
-                                                   :UIAlertControllerStyleActionSheet];
-    for (SCLibraryItemModel *entry in playlists) {
-        [sheet addAction:[UIAlertAction actionWithTitle:entry.item.title
-                                                  style:UIAlertActionStyleDefault
-                                                handler:^(UIAlertAction *action) {
-                                                    [SCLibraryStore.sharedStore setSaved:YES item:track];
-                                                }]];
+                                            message:lists.count ? nil : @"请先登录并在资料库创建歌单。"
+                                     preferredStyle:UIAlertControllerStyleActionSheet];
+    for (NSDictionary *list in lists) {
+        [sheet addAction:[UIAlertAction
+                             actionWithTitle:list[@"title"]
+                                       style:UIAlertActionStyleDefault
+                                     handler:^(UIAlertAction *action) {
+                                         NSDictionary *op = @{
+                                             @"action" : @"add",
+                                             @"playlist_id" : list[@"id"],
+                                             @"version" : list[@"version"],
+                                             @"tracks" : @[ [@"netease:" stringByAppendingString:track.identifier] ]
+                                         };
+                                         [SCLibrarySync.shared
+                                             writePlaylist:op
+                                                completion:^(NSDictionary *result, NSString *error) {
+                                                    UIAlertController *notice = [UIAlertController
+                                                        alertControllerWithTitle:error ? @"未能加入歌单" : @"已加入歌单"
+                                                                         message:error ?: list[@"title"]
+                                                                  preferredStyle:UIAlertControllerStyleAlert];
+                                                    [notice addAction:[UIAlertAction
+                                                                          actionWithTitle:@"好"
+                                                                                    style:UIAlertActionStyleDefault
+                                                                                  handler:nil]];
+                                                    [presenter presentViewController:notice
+                                                                            animated:YES
+                                                                          completion:nil];
+                                                }];
+                                     }]];
     }
     [sheet addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
     sheet.popoverPresentationController.sourceView = presenter.view;

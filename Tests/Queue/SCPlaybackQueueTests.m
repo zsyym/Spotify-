@@ -1,6 +1,7 @@
 #import <XCTest/XCTest.h>
 #import "SCPlaybackQueueManager.h"
 #import "SCPlaybackManager.h"
+#import "SCLibraryStore.h"
 #import "SCPlaybackQueueStore.h"
 #import "SCNetworkClient.h"
 
@@ -469,6 +470,28 @@
     XCTAssertEqual(manager.queueSnapshot, snapshot);
 }
 
+- (void)testListeningCheckpointSurvivesRestartOnce {
+    NSString *suite = NSUUID.UUID.UUIDString;
+    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:suite];
+    SCLibraryStore *store = [[SCLibraryStore alloc] initWithDefaults:defaults];
+    [store selectAccount:@"first"];
+    [store beginListeningToTrack:self.tracks.firstObject];
+    [store accumulateListeningTime:10.5];
+    [store accumulateListeningTime:2];
+    [store checkpointListening];
+    XCTAssertEqual(store.pendingOperations.count, 0u);
+    store = [[SCLibraryStore alloc] initWithDefaults:defaults];
+    [store selectAccount:@"second"];
+    XCTAssertEqual(store.pendingOperations.count, 0u);
+    [store selectAccount:@"first"];
+    NSArray *batch = store.pendingOperations;
+    XCTAssertEqual(batch.count, 1u);
+    XCTAssertEqualObjects(batch.firstObject[@"listened_ms"], @12500);
+    [store selectAccount:@"first"];
+    XCTAssertEqualObjects(store.pendingOperations, batch);
+    [defaults removePersistentDomainForName:suite];
+}
+
 - (void)testManagerFailureStopsWithoutLoop {
     for (NSNumber *code in @[ @(SCResourceUnavailable), @(SCResourceBusinessError) ]) {
         SCQueueTestProvider *provider = [SCQueueTestProvider new];
@@ -512,6 +535,30 @@
         [restored fulfill];
     });
     [self waitForExpectations:@[ restored ] timeout:3];
+    [NSFileManager.defaultManager removeItemAtURL:url error:nil];
+}
+
+- (void)testAccountSwitchDiscardsDelayedRestore {
+    NSURL *url = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString]];
+    SCPlaybackQueueStore *store = [[SCPlaybackQueueStore alloc] initWithURL:url];
+    [store saveState:@{@"queue" : self.queue.persistentState, @"source" : @"previous"}];
+    XCTestExpectation *written = [self expectationWithDescription:@"saved original queue"];
+    [store flushWithCompletion:^{
+        [written fulfill];
+    }];
+    [self waitForExpectations:@[ written ] timeout:3];
+    SCPlaybackManager *manager = [[SCPlaybackManager alloc] initWithResourceProvider:[SCQueueTestProvider new]
+                                                                              engine:[SCQueueTestEngine new]
+                                                                          queueStore:store];
+    [manager switchQueueToAccount:NSUUID.UUID.UUIDString];
+    XCTestExpectation *checked = [self expectationWithDescription:@"previous load finished"];
+    [store loadWithCompletion:^(NSDictionary *state) {
+        XCTAssertNotNil(state[@"queue"]);
+        XCTAssertNil(manager.snapshot.track);
+        XCTAssertEqual(manager.queueSnapshot.orderedItems.count, 0u);
+        [checked fulfill];
+    }];
+    [self waitForExpectations:@[ checked ] timeout:3];
     [NSFileManager.defaultManager removeItemAtURL:url error:nil];
 }
 

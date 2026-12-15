@@ -1,4 +1,6 @@
+#import "SCAccountSecurityViewController.h"
 #import "SCSettingsViewController.h"
+#import "SCAccountClient.h"
 #import "SCSettingsView.h"
 #import "SCSettingsCell.h"
 #import "SCSettingsPreviewState.h"
@@ -109,6 +111,10 @@
         self.navigationController.transitionCoordinator)
         return;
     SCSettingsItem *item = self.sections[path.section][path.row];
+    if (item.kind == SCSettingLogout) {
+        [SCAccountClient.shared logout];
+        return;
+    }
     if (item.kind == SCSettingClearArtwork) {
         if (self.clearingArtwork)
             return;
@@ -131,6 +137,10 @@
         destination = @"Account";
     else if (item.kind != SCSettingLink)
         return;
+    if ([destination isEqual:@"Account security"]) {
+        [self.navigationController pushViewController:[SCAccountSecurityViewController new] animated:YES];
+        return;
+    }
     if ([destination isEqual:@"Edit profile"]) {
         SCEditProfileViewController *edit = [SCEditProfileViewController new];
         edit.modalPresentationStyle = UIModalPresentationFullScreen;

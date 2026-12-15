@@ -2,9 +2,9 @@
 #import "SCRegistrationFormModel.h"
 #import "SCRegisterView.h"
 #import "SCAuthTextFieldView.h"
-#import "SCVerificationCodeInputView.h"
+#import "SCAccountClient.h"
 
-@interface SCRegisterViewController () <UITextFieldDelegate, UIGestureRecognizerDelegate>
+@interface SCRegisterViewController () <UITextFieldDelegate>
 
 @property (nonatomic, strong) SCRegisterView *registerView;
 @property (nonatomic, strong) SCRegistrationFormModel *form;
@@ -34,7 +34,6 @@
     }
     self.navigationItem.leftBarButtonItem.accessibilityLabel = @"Back";
     [self setupActions];
-    [self updateButtonStates];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -45,6 +44,8 @@
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
     [self.view endEditing:YES];
+    self.form.password = @"";
+    self.registerView.passwordField.textField.text = @"";
 }
 
 - (void)dealloc {
@@ -58,120 +59,87 @@
 #pragma mark - Actions
 
 - (void)setupActions {
-    self.registerView.emailField.textField.delegate = self;
-    [self.registerView.emailField.textField addTarget:self
-                                               action:@selector(emailChanged)
-                                     forControlEvents:UIControlEventEditingChanged];
-    [self.registerView.sendCodeButton addTarget:self
-                                         action:@selector(openVerificationPreview)
-                               forControlEvents:UIControlEventTouchUpInside];
-    [self.registerView.codeInputView addTarget:self
-                                        action:@selector(codeChanged)
-                              forControlEvents:UIControlEventEditingChanged];
-    [self.registerView.codeInputView addTarget:self
-                                        action:@selector(revealInput)
-                              forControlEvents:UIControlEventEditingDidBegin];
-    [self.registerView.verifyButton addTarget:self
-                                       action:@selector(verifyPreview)
+    for (SCAuthTextFieldView *field in
+         @[ self.registerView.usernameField, self.registerView.emailField, self.registerView.passwordField ]) {
+        field.textField.delegate = self;
+    }
+    [self.registerView.submitButton addTarget:self
+                                       action:@selector(submit)
                              forControlEvents:UIControlEventTouchUpInside];
-    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self
-                                                                          action:@selector(dismissKeyboard)];
-    tap.delegate = self;
-    tap.cancelsTouchesInView = NO;
-    [self.view addGestureRecognizer:tap];
-    [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(keyboardDidChange:)
-                                                 name:UIKeyboardDidChangeFrameNotification
-                                               object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(keyboardChanged:)
+                                               name:UIKeyboardDidChangeFrameNotification
+                                             object:nil];
 }
 
 - (void)goBack {
-    [self.navigationController popViewControllerAnimated:!UIAccessibilityIsReduceMotionEnabled()];
+    [self.navigationController popViewControllerAnimated:YES];
 }
 
-- (void)dismissKeyboard {
-    [self.view endEditing:YES];
-}
-
-- (void)emailChanged {
-    BOOL changed = ![self.form.email isEqualToString:self.registerView.emailField.textField.text ?: @""];
-    self.form.email = self.registerView.emailField.textField.text ?: @"";
-    if (changed) {
-        [self.registerView.codeInputView clearCode];
-        [self.registerView setVerificationExpanded:NO email:@"" animated:YES];
-    }
-    [self.registerView showEmailError:nil];
-    [self updateButtonStates];
-}
-
-- (void)openVerificationPreview {
-    [self emailChanged];
-    if (![self.form beginVerificationPreview]) {
-        [self.registerView showEmailError:self.form.emailValidationMessage];
-        return;
-    }
-    [self.view endEditing:YES];
-    [self.registerView.codeInputView clearCode];
-    [self.registerView setVerificationExpanded:YES email:self.form.email animated:YES];
-    [self updateButtonStates];
-}
-
-- (void)codeChanged {
-    self.form.verificationCode = self.registerView.codeInputView.code;
-    [self updateButtonStates];
-}
-
-- (void)verifyPreview {
-    [self emailChanged];
-    [self codeChanged];
-    if (!self.form.validCode)
-        return;
-    [self.view endEditing:YES];
-    UIAlertController *alert =
-        [UIAlertController alertControllerWithTitle:@"Verification is not available yet."
-                                            message:@"This is a UI preview. No code has been sent or verified."
-                                     preferredStyle:UIAlertControllerStyleAlert];
-    [alert addAction:[UIAlertAction actionWithTitle:@"Got it" style:UIAlertActionStyleDefault handler:nil]];
-    [self presentViewController:alert animated:YES completion:nil];
-}
-
-- (void)revealInput {
+- (void)keyboardChanged:(NSNotification *)notification {
     [self.registerView revealFocusedInput];
 }
 
-#pragma mark - Delegate Methods
+- (void)submit {
+    if (!self.view.userInteractionEnabled)
+        return;
+    NSCharacterSet *spaces = NSCharacterSet.whitespaceAndNewlineCharacterSet;
+    self.form.username = [self.registerView.usernameField.textField.text stringByTrimmingCharactersInSet:spaces] ?: @"";
+    self.form.email = [self.registerView.emailField.textField.text stringByTrimmingCharactersInSet:spaces] ?: @"";
+    self.form.password = self.registerView.passwordField.textField.text ?: @"";
+    [self.view endEditing:YES];
+    [self.registerView showError:self.form.validationMessage];
+    if (self.form.validationMessage)
+        return;
+    [self.registerView setLoading:YES];
+    self.navigationItem.leftBarButtonItem.enabled = NO;
+    self.navigationController.interactivePopGestureRecognizer.enabled = NO;
+    [SCAccountClient.shared
+        registerUsername:self.form.username
+                   email:self.form.email
+                password:self.form.password
+              completion:^(NSDictionary *result, NSString *error) {
+                  self.navigationItem.leftBarButtonItem.enabled = YES;
+                  self.navigationController.interactivePopGestureRecognizer.enabled = YES;
+                  [self.registerView setLoading:NO];
+                  NSString *code = result[@"recoveryCode"];
+                  if (![code isKindOfClass:NSString.class] || !code.length) {
+                      [self.registerView showError:error ?: @"No recovery code returned. Try logging in."];
+                      return;
+                  }
+                  self.form.password = @"";
+                  self.registerView.passwordField.textField.text = @"";
+                  NSString *message =
+                      [NSString stringWithFormat:@"Save this code privately. It is shown only once.\n\n%@", code];
+                  UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Recovery code"
+                                                                                 message:message
+                                                                          preferredStyle:UIAlertControllerStyleAlert];
+                  [alert addAction:[UIAlertAction actionWithTitle:@"I saved it"
+                                                            style:UIAlertActionStyleDefault
+                                                          handler:^(UIAlertAction *action) {
+                                                              if (error)
+                                                                  [self.registerView showError:error];
+                                                              else
+                                                                  [SCAccountClient.shared enterSession];
+                                                          }]];
+                  [self presentViewController:alert animated:YES completion:nil];
+              }];
+}
 
-- (BOOL)textFieldShouldReturn:(UITextField *)textField {
-    [self openVerificationPreview];
+#pragma mark - Delegate
+
+- (BOOL)textFieldShouldReturn:(UITextField *)field {
+    if (field == self.registerView.usernameField.textField)
+        [self.registerView.emailField.textField becomeFirstResponder];
+    else if (field == self.registerView.emailField.textField)
+        [self.registerView.passwordField.textField becomeFirstResponder];
+    else
+        [self submit];
     return YES;
 }
 
-- (void)textFieldDidBeginEditing:(UITextField *)textField {
-    [self revealInput];
+- (void)textFieldDidBeginEditing:(UITextField *)field {
+    [self.registerView showError:nil];
+    [self.registerView revealFocusedInput];
 }
-
-- (void)textFieldDidEndEditing:(UITextField *)textField {
-    [self emailChanged];
-    [self.registerView showEmailError:self.form.email.length ? self.form.emailValidationMessage : nil];
-    [self updateButtonStates];
-}
-
-- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch {
-    for (UIView *view = touch.view; view; view = view.superview) {
-        if ([view isKindOfClass:UIControl.class])
-            return NO;
-    }
-    return YES;
-}
-
-#pragma mark - Private Methods
-
-- (void)updateButtonStates {
-    [self.registerView setSendCodeEnabled:self.form.validEmail verifyEnabled:self.form.validCode];
-}
-
-- (void)keyboardDidChange:(NSNotification *)notification {
-    [self revealInput];
-}
-
 @end

@@ -74,7 +74,7 @@
                              : (item.kind == SCSettingLink || accountLink ? UITableViewCellAccessoryDisclosureIndicator
                                                                           : UITableViewCellAccessoryNone);
     self.selectionStyle = (item.kind == SCSettingLink || item.kind == SCSettingChoice ||
-                           item.kind == SCSettingClearArtwork || accountLink)
+                           item.kind == SCSettingClearArtwork || item.kind == SCSettingLogout || accountLink)
                               ? UITableViewCellSelectionStyleDefault
                               : UITableViewCellSelectionStyleNone;
 }

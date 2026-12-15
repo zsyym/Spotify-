@@ -4,14 +4,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface SCRegistrationFormModel : NSObject
 
+@property (nonatomic, copy) NSString *username;
 @property (nonatomic, copy) NSString *email;
-@property (nonatomic, copy) NSString *verificationCode;
-@property (nonatomic, assign, readonly) BOOL validEmail;
-@property (nonatomic, assign, readonly) BOOL validCode;
-@property (nonatomic, assign, readonly) BOOL verificationExpanded;
-@property (nonatomic, copy, readonly, nullable) NSString *emailValidationMessage;
-- (BOOL)beginVerificationPreview;
-
+@property (nonatomic, copy) NSString *password;
+@property (nonatomic, copy, readonly, nullable) NSString *validationMessage;
 @end
-
 NS_ASSUME_NONNULL_END

@@ -40,6 +40,7 @@ FOUNDATION_EXPORT NSNotificationName const SCPlaybackProgressDidChange;
 - (void)play;
 - (void)pause;
 - (void)stop;
+- (void)switchQueueToAccount:(nullable NSString *)identifier;
 - (void)retry;
 - (void)replay;
 - (void)togglePlayback;

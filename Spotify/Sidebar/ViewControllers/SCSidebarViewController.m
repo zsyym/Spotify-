@@ -15,8 +15,26 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.titles = @[ @"Guest", @"Add account", @"Listening history", @"What’s new", @"Settings and privacy" ];
-    self.symbols = @[ @"person.crop.circle.fill", @"person.badge.plus", @"clock", @"bell", @"gearshape" ];
+    self.titles = @[
+        @"Guest",
+        @"Add account",
+        @"Listening history",
+        @"What’s new",
+        @"Settings and privacy",
+        @"Friends & listening",
+        @"Playlist invitations",
+        @"Listening report"
+    ];
+    self.symbols = @[
+        @"person.crop.circle.fill",
+        @"person.badge.plus",
+        @"clock",
+        @"bell",
+        @"gearshape",
+        @"person.2.fill",
+        @"envelope",
+        @"chart.bar"
+    ];
     self.tableView.backgroundColor = [SCColor.surface colorWithAlphaComponent:0.94];
     UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterialDark];
     self.tableView.backgroundView = [[UIVisualEffectView alloc] initWithEffect:blur];

@@ -16,6 +16,19 @@ NSNotificationName const SCProfileDidChange = @"SCProfileDidChange";
     return user;
 }
 
+- (void)applyAccount:(NSDictionary *)account {
+    NSString *username = account[@"username"];
+    if (username.length) {
+        NSString *nickname = account[@"nickname"];
+        _nickname = [nickname isKindOfClass:NSString.class] && nickname.length ? nickname.copy : username.copy;
+    } else {
+        _nickname = [NSUserDefaults.standardUserDefaults stringForKey:@"SCLocalProfileName"] ?: @"Guest";
+    }
+    _displayIdentity = username ? [@"@" stringByAppendingString:username] : @"Guest · Local profile";
+    _photo = nil;
+    [NSNotificationCenter.defaultCenter postNotificationName:SCProfileDidChange object:self];
+}
+
 + (NSString *)trimmedName:(NSString *)name {
     return [name stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
 }
@@ -36,7 +49,8 @@ NSNotificationName const SCProfileDidChange = @"SCProfileDidChange";
         return;
     _nickname = [[SCUser trimmedName:name] copy];
     _photo = photo;
-    [NSUserDefaults.standardUserDefaults setObject:_nickname forKey:@"SCLocalProfileName"];
+    if (![_displayIdentity hasPrefix:@"@"])
+        [NSUserDefaults.standardUserDefaults setObject:_nickname forKey:@"SCLocalProfileName"];
     [NSNotificationCenter.defaultCenter postNotificationName:SCProfileDidChange object:self];
 }
 @end

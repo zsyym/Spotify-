@@ -1,5 +1,6 @@
 #import "SCSettingsItem.h"
 #import "SCUser.h"
+#import "SCAccountClient.h"
 
 @implementation SCSettingsItem
 #pragma mark - Public Methods
@@ -68,14 +69,12 @@
         ];
         for (NSArray *row in links)
             add(SCSettingLink, row[0], row[1], row[2]);
-        add(SCSettingUnavailable,
-            @"Log out",
-            @"Available with the account flow in a later phase.",
-            @"rectangle.portrait.and.arrow.right");
+        add(SCSettingLogout, @"Log out", @"Return to the welcome screen.", @"rectangle.portrait.and.arrow.right");
     } else if ([page isEqual:@"Account"]) {
-        add(SCSettingInfo, @"Email", @"No email linked", nil);
+        NSString *email = SCAccountClient.shared.user[@"email"];
+        add(SCSettingInfo, @"Email", [email isKindOfClass:NSString.class] ? email : @"No email linked", nil);
         add(SCSettingLink, @"Edit profile", @"Change your name or photo", @"pencil");
-        add(SCSettingUnavailable, @"Change password", @"Requires an authenticated account.", @"key");
+        add(SCSettingLink, @"Account security", @"Password, recovery and devices", @"key");
     } else if ([page isEqual:@"Playback"]) {
         add(SCSettingSlider, @"Crossfade", @"Blend the end of one track into the next.", nil);
         add(SCSettingSwitch, @"Gapless playback", @"Remove the gap between tracks.", nil);

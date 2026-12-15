@@ -1,6 +1,7 @@
 #import "SCEditProfileViewController.h"
 #import "SCEditProfileView.h"
 #import "SCUser.h"
+#import "SCAccountClient.h"
 #import <PhotosUI/PhotosUI.h>
 #import <ImageIO/ImageIO.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
@@ -9,6 +10,7 @@
 @property (nonatomic, strong) SCEditProfileView *page;
 @property (nonatomic, strong) UIImage *draftPhoto;
 @property (nonatomic, assign) BOOL loading;
+@property (nonatomic, assign) BOOL changedPhoto;
 @property (nonatomic, assign) NSUInteger generation;
 @end
 @implementation SCEditProfileViewController
@@ -47,8 +49,42 @@
 - (void)save {
     if (!self.page.save.enabled)
         return;
-    [SCUser.current saveName:self.page.field.text photo:self.draftPhoto];
-    [self close];
+    NSString *name = [SCUser trimmedName:self.page.field.text];
+    if (!SCAccountClient.shared.user) {
+        [SCUser.current saveName:name photo:self.draftPhoto];
+        [self close];
+        return;
+    }
+    NSData *jpeg = nil;
+    if (self.changedPhoto && self.draftPhoto) {
+        jpeg = UIImageJPEGRepresentation(self.draftPhoto, 0.8);
+        if (!jpeg.length || jpeg.length > 450 * 1024) {
+            self.page.hint.text = @"Choose a smaller photo.";
+            return;
+        }
+    }
+    self.modalInPresentation = YES;
+    self.loading = YES;
+    self.page.field.enabled = self.page.cancel.enabled = NO;
+    [self refresh];
+    self.page.hint.text = @"Saving…";
+    [SCAccountClient.shared
+        saveNickname:name
+              avatar:jpeg
+        changeAvatar:self.changedPhoto
+          completion:^(NSDictionary *result, NSString *error) {
+              self.modalInPresentation = NO;
+              self.loading = NO;
+              self.page.field.enabled = self.page.cancel.enabled = YES;
+              if (result)
+                  [SCUser.current saveName:name
+                                     photo:(!error && self.changedPhoto) ? self.draftPhoto : SCUser.current.photo];
+              if (error) {
+                  [self refresh];
+                  self.page.hint.text = error;
+              } else
+                  [self close];
+          }];
 }
 
 - (void)close {
@@ -93,6 +129,7 @@
         [menu addAction:[UIAlertAction actionWithTitle:@"Restore default avatar"
                                                  style:UIAlertActionStyleDestructive
                                                handler:^(UIAlertAction *a) {
+                                                   self.changedPhoto = YES;
                                                    self.draftPhoto = nil;
                                                    [self refresh];
                                                }]];
@@ -141,8 +178,10 @@
                                       if (!self || self.generation != generation)
                                           return;
                                       self.loading = NO;
-                                      if (photo)
+                                      if (photo) {
+                                          self.changedPhoto = YES;
                                           self.draftPhoto = photo;
+                                      }
                                       [self refresh];
                                       if (!photo)
                                           self.page.hint.text = @"Couldn’t load this photo. Try another image.";
@@ -153,7 +192,6 @@
 #pragma mark - Private Methods
 
 - (BOOL)hasChanges {
-    return ![[SCUser trimmedName:self.page.field.text] isEqual:SCUser.current.nickname] ||
-           self.draftPhoto != SCUser.current.photo;
+    return ![[SCUser trimmedName:self.page.field.text] isEqual:SCUser.current.nickname] || self.changedPhoto;
 }
 @end

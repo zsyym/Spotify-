@@ -12,3 +12,4 @@ SC_API_BASE_URL = http:/$()/$(SC_API_HTTP_HOST):3000/
 // Info.plist build-setting expansion covers values, not dictionary keys.
 INFOPLIST_PREPROCESS = YES
 INFOPLIST_PREPROCESSOR_DEFINITIONS = $(inherited) SC_LOCAL_ATS_HOST=$(SC_API_HTTP_HOST)
+SC_SERVER_BASE_URL = http:/$()/$(SC_API_HTTP_HOST):8080/

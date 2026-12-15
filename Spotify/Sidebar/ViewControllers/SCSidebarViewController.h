@@ -5,7 +5,10 @@ typedef NS_ENUM(NSInteger, SCSidebarDestination) {
     SCSidebarAddAccount,
     SCSidebarHistory,
     SCSidebarNews,
-    SCSidebarSettings
+    SCSidebarSettings,
+    SCSidebarSocial,
+    SCSidebarInvites,
+    SCSidebarReport
 };
 @interface SCSidebarViewController : UITableViewController
 @property (nonatomic, copy) void (^selection)(SCSidebarDestination destination, NSString *title);

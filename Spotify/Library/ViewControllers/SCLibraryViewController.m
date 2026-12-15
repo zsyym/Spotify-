@@ -1,3 +1,5 @@
+#import "SCCloudPlaylistViewController.h"
+#import "SCLibrarySync.h"
 #import "SCLibraryViewController.h"
 #import "SCLibraryItemCell.h"
 #import "SCLibraryOptionsViewController.h"
@@ -60,6 +62,7 @@
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    [SCLibrarySync.shared refresh];
     [self.navigationController setNavigationBarHidden:YES animated:animated];
     [self refresh];
 }
@@ -93,7 +96,7 @@
         BOOL current =
             [(NSObject *)row.item isKindOfClass:SCTrack.class] && [row.item.identifier isEqual:state.track.identifier];
         [cell showItem:row.item
-                detail:[SCMusicNavigation descriptionForItem:row.item]
+                detail:[self isCloud:row.item] ? row.item.subtitle : [SCMusicNavigation descriptionForItem:row.item]
                   grid:self.grid
                current:current
                playing:state.playing];
@@ -146,18 +149,48 @@
 
 - (void)addItem {
     [SCAnimation impactLight];
-    __weak typeof(self) weakSelf = self;
-    [self showOptions:@"Add to your library"
-              options:@[ @"Create playlist", @"Create folder" ]
-             selected:nil
-              handler:^(NSString *option) {
-                  UIAlertController *alert =
-                      [UIAlertController alertControllerWithTitle:option
-                                                          message:@"Creation is not available in this local preview."
-                                                   preferredStyle:UIAlertControllerStyleAlert];
-                  [alert addAction:[UIAlertAction actionWithTitle:@"Close" style:UIAlertActionStyleCancel handler:nil]];
-                  [weakSelf presentViewController:alert animated:YES completion:nil];
-              }];
+    BOOL signedIn = SCAccountClient.shared.user != nil;
+    UIAlertController *alert =
+        [UIAlertController alertControllerWithTitle:@"Create playlist"
+                                            message:signedIn ? nil : @"Log in to create a playlist."
+                                     preferredStyle:UIAlertControllerStyleAlert];
+    if (signedIn) {
+        [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+            field.placeholder = @"Playlist name";
+        }];
+        UITextField *field = alert.textFields.firstObject;
+        [alert addAction:[UIAlertAction
+                             actionWithTitle:@"Create"
+                                       style:UIAlertActionStyleDefault
+                                     handler:^(UIAlertAction *action) {
+                                         NSString *title = [field.text
+                                             stringByTrimmingCharactersInSet:NSCharacterSet
+                                                                                 .whitespaceAndNewlineCharacterSet];
+                                         if (!title.length) {
+                                             [self showError:@"Enter a playlist name."];
+                                             return;
+                                         }
+                                         [SCLibrarySync.shared writePlaylist:@{@"action" : @"create", @"title" : title}
+                                                                  completion:^(NSDictionary *result, NSString *error) {
+                                                                      if (error)
+                                                                          [self showError:error];
+                                                                      else {
+                                                                          self.filter = @"Playlists";
+                                                                          [self closeSearch];
+                                                                      }
+                                                                  }];
+                                     }]];
+    }
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)showError:(NSString *)error {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Playlist"
+                                                                   message:error
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
 #pragma mark - Delegate / DataSource
@@ -190,7 +223,7 @@
 - (UICollectionViewCell *)collectionView:(UICollectionView *)view cellForItemAtIndexPath:(NSIndexPath *)path {
     SCLibraryItemCell *cell = [view dequeueReusableCellWithReuseIdentifier:@"item" forIndexPath:path];
     SCLibraryItemModel *row = self.items[path.item];
-    NSString *detail = [SCMusicNavigation descriptionForItem:row.item];
+    NSString *detail = [self isCloud:row.item] ? row.item.subtitle : [SCMusicNavigation descriptionForItem:row.item];
     if (row.downloaded) {
         detail = [detail stringByAppendingString:@" · Local"];
     }
@@ -200,23 +233,63 @@
     [cell showItem:row.item detail:detail grid:self.grid current:current playing:state.playing];
     __weak typeof(self) weakSelf = self;
     cell.moreAction = ^(id<SCMusicItem> selected) {
-        [SCMusicNavigation showOptionsFor:selected from:weakSelf];
+        if ([weakSelf isCloud:selected])
+            [weakSelf openCloud:selected];
+        else
+            [SCMusicNavigation showOptionsFor:selected from:weakSelf];
     };
     return cell;
 }
 
 - (void)collectionView:(UICollectionView *)view didSelectItemAtIndexPath:(NSIndexPath *)path {
     [self.page.field resignFirstResponder];
-    [SCMusicNavigation openItem:self.items[path.item].item from:self];
+    id<SCMusicItem> item = self.items[path.item].item;
+    if ([self isCloud:item])
+        [self openCloud:item];
+    else
+        [SCMusicNavigation openItem:item from:self];
 }
 
 #pragma mark - Private Methods
 
+- (BOOL)isCloud:(id<SCMusicItem>)item {
+    return [item.identifier hasPrefix:@"server:"];
+}
+
+- (void)openCloud:(id<SCMusicItem>)item {
+    SCCloudPlaylistViewController *detail =
+        [[SCCloudPlaylistViewController alloc] initWithIdentifier:[item.identifier substringFromIndex:7]
+                                                            title:item.title];
+    [self.navigationController pushViewController:detail animated:YES];
+}
+
 - (void)refresh {
     self.items = [SCLibraryStore.sharedStore itemsForFilter:self.filter query:self.page.field.text sort:self.sort];
+    if (!self.filter.length || [self.filter isEqual:@"Playlists"]) {
+        NSMutableArray *rows = [NSMutableArray new];
+        for (NSDictionary *list in SCLibrarySync.shared.playlists.reverseObjectEnumerator) {
+            SCPlaylist *playlist = [SCPlaylist new];
+            playlist.identifier = [@"server:" stringByAppendingString:list[@"id"]];
+            playlist.title = list[@"title"];
+            playlist.subtitle =
+                [list[@"user_id"] isEqual:SCAccountClient.shared.user[@"id"]] ? @"Your playlist" : @"Shared playlist";
+            if (self.page.field.text.length &&
+                ![playlist.title localizedCaseInsensitiveContainsString:self.page.field.text])
+                continue;
+            SCLibraryItemModel *row = [SCLibraryItemModel new];
+            row.item = playlist;
+            [rows addObject:row];
+        }
+        [rows addObjectsFromArray:self.items];
+        if ([self.sort isEqual:@"Alphabetical"])
+            [rows sortUsingComparator:^NSComparisonResult(SCLibraryItemModel *a, SCLibraryItemModel *b) {
+                return [a.item.title localizedCaseInsensitiveCompare:b.item.title];
+            }];
+        self.items = rows;
+    }
     [self.page selectFilter:self.filter];
     UIButtonConfiguration *sortConfig = self.page.sortButton.configuration;
-    sortConfig.title = self.sort;
+    sortConfig.title = SCLibrarySync.shared.syncError ? @"Sync pending" : self.sort;
     self.page.sortButton.configuration = sortConfig;
     if (self.items.count) {
         [self.page.stateView clear];

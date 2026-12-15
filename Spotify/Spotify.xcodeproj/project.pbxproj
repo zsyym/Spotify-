@@ -12,6 +12,12 @@
 		049F6232D612452488D276A0 /* SCPlaybackQueueViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 59169422C5874F6C84853867 /* SCPlaybackQueueViewController.m */; };
 		072798300864F46955987449 /* SCRegisterView.m in Sources */ = {isa = PBXBuildFile; fileRef = FFC0FC70F03226F60CE45010 /* SCRegisterView.m */; };
 		0818E83679C6513971DE664D /* SCSidebarViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = B508F26C909E4234AB56028E /* SCSidebarViewController.m */; };
+		BEA500000000000000000000 /* SCSocialTableController.m in Sources */ = {isa = PBXBuildFile; fileRef = BEA500000000000000000001 /* SCSocialTableController.m */; };
+		BEA500000000000000000010 /* SCSocialViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = BEA500000000000000000011 /* SCSocialViewController.m */; };
+		95DEA9CE084EB596EC566A69 /* SCListeningReportViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 9A8949AC2A5B563E928D8AE3 /* SCListeningReportViewController.m */; };
+		133B7DB6871297886D03E028 /* SCCollaborationViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 9A23A411EC44C3EC362BB8DC /* SCCollaborationViewController.m */; };
+		BEA500000000000000000020 /* SCConversationViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = BEA500000000000000000021 /* SCConversationViewController.m */; };
+		BEA500000000000000000030 /* SCRoomViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = BEA500000000000000000031 /* SCRoomViewController.m */; };
 		083E922E3B154F97410FDD98 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 87CC410583FA1EE40F7BFB71 /* Main.storyboard */; };
 		0ADFAAA8C0C83B64F7A0DC79 /* SCLibraryItemModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 5DA8CBE6378D355496AD9DB6 /* SCLibraryItemModel.m */; };
 		0E117D7826A4A5F5B48801A1 /* SCPlayerControlsView.m in Sources */ = {isa = PBXBuildFile; fileRef = 9F27D8286F4ABC21BABC0523 /* SCPlayerControlsView.m */; };
@@ -81,6 +87,7 @@
 		9F67B57E5A9979158D347123 /* SCLibraryItemCell.m in Sources */ = {isa = PBXBuildFile; fileRef = E9E4B454B251336F9381928D /* SCLibraryItemCell.m */; };
 		A031B07B88F74B749C87DB2D /* SCCatalogDetailView.m in Sources */ = {isa = PBXBuildFile; fileRef = 40376BC9628A4F8AA9AB904E /* SCCatalogDetailView.m */; };
 		A05E9191F40744A59AA9C68A /* SCSettingsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 58413F89E89F4E57BBCCA479 /* SCSettingsViewController.m */; };
+		4F18734F684CFF6777286778 /* SCAccountSecurityViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 3956374577C10174C974F02C /* SCAccountSecurityViewController.m */; };
 		A34683B0E6AFCEDD8CBFBAA5 /* SCArtistDetailModel.m in Sources */ = {isa = PBXBuildFile; fileRef = AC5D8481439E32AD90843DC6 /* SCArtistDetailModel.m */; };
 		A5C11435A00D451E85C838CE /* SCCatalogDetailViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 9B4E9A5FD13048A9A5943BF0 /* SCCatalogDetailViewController.m */; };
 		A725625E44D89D640632975D /* SCFeaturePlaceholderView.m in Sources */ = {isa = PBXBuildFile; fileRef = B7BAE70D52E250F2BBD460E6 /* SCFeaturePlaceholderView.m */; };
@@ -88,6 +95,7 @@
 		A94C60371404EDF41D47D0BB /* SCArtistHeaderView.m in Sources */ = {isa = PBXBuildFile; fileRef = D984A52292399F30A2C8EEBC /* SCArtistHeaderView.m */; };
 		AA34E430CB53463BA332C012 /* SCNumberedTrackCell.m in Sources */ = {isa = PBXBuildFile; fileRef = ED67B515F92743E7986732A1 /* SCNumberedTrackCell.m */; };
 		ADB0F2270F1048D9FE02A948 /* SCAuthTextFieldView.m in Sources */ = {isa = PBXBuildFile; fileRef = 0CDBDE80E731D4D550E454C5 /* SCAuthTextFieldView.m */; };
+		AF1500000000000000000001 /* SCCloudPlaylistViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = AF1500000000000000000002 /* SCCloudPlaylistViewController.m */; };
 		B27DB1DB43794CEAAFC4E243 /* LookinServer-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = AC5CA4F7BECC47448E48511D /* LookinServer-LICENSE.txt */; };
 		B2D09DDC670F7382EFD8A259 /* SCPlaylist.m in Sources */ = {isa = PBXBuildFile; fileRef = 657CFD958C4091E8167310B0 /* SCPlaylist.m */; };
 		B6146B80884D4D62A3A18BD6 /* SCReleaseControlsCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 593C9173B0B4498A9E2FF099 /* SCReleaseControlsCell.m */; };
@@ -200,6 +208,7 @@
 		551C25057D5F50A187CA2571 /* SCAlbum.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCAlbum.m; sourceTree = "<group>"; };
 		57150AD51ABA14CEEE109441 /* SCUser.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCUser.h; sourceTree = "<group>"; };
 		58413F89E89F4E57BBCCA479 /* SCSettingsViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCSettingsViewController.m; sourceTree = "<group>"; };
+		3956374577C10174C974F02C /* SCAccountSecurityViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCAccountSecurityViewController.m; sourceTree = "<group>"; };
 		59169422C5874F6C84853867 /* SCPlaybackQueueViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCPlaybackQueueViewController.m; sourceTree = "<group>"; };
 		593C9173B0B4498A9E2FF099 /* SCReleaseControlsCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCReleaseControlsCell.m; sourceTree = "<group>"; };
 		5DA8CBE6378D355496AD9DB6 /* SCLibraryItemModel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCLibraryItemModel.m; sourceTree = "<group>"; };
@@ -265,12 +274,20 @@
 		AC5D8481439E32AD90843DC6 /* SCArtistDetailModel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCArtistDetailModel.m; sourceTree = "<group>"; };
 		AC7500000000000000000001 /* Config/Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		AC7500000000000000000002 /* Config/Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Release.xcconfig; sourceTree = SOURCE_ROOT; };
+		AF1500000000000000000002 /* SCCloudPlaylistViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCCloudPlaylistViewController.m; sourceTree = "<group>"; };
+		AF1500000000000000000003 /* SCCloudPlaylistViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCCloudPlaylistViewController.h; sourceTree = "<group>"; };
 		B07888E40951FF47D4439249 /* SCTrack.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCTrack.h; sourceTree = "<group>"; };
 		B1AFE6144FD1A87496E0111A /* SCLoginView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCLoginView.h; sourceTree = "<group>"; };
 		B1B67DA26C3B4887B9241CAD /* SCMusicNavigation.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCMusicNavigation.m; sourceTree = "<group>"; };
 		B3B90FB8A9A64105B15F7772 /* SCMusicBrowserView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCMusicBrowserView.m; sourceTree = "<group>"; };
 		B42FB5F5C12A497CAFE4FCDF /* SCLRCParser.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCLRCParser.h; sourceTree = "<group>"; };
 		B508F26C909E4234AB56028E /* SCSidebarViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCSidebarViewController.m; sourceTree = "<group>"; };
+		BEA500000000000000000001 /* SCSocialTableController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCSocialTableController.m; sourceTree = "<group>"; };
+		BEA500000000000000000011 /* SCSocialViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCSocialViewController.m; sourceTree = "<group>"; };
+		9A8949AC2A5B563E928D8AE3 /* SCListeningReportViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCListeningReportViewController.m; sourceTree = "<group>"; };
+		9A23A411EC44C3EC362BB8DC /* SCCollaborationViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCCollaborationViewController.m; sourceTree = "<group>"; };
+		BEA500000000000000000021 /* SCConversationViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCConversationViewController.m; sourceTree = "<group>"; };
+		BEA500000000000000000031 /* SCRoomViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCRoomViewController.m; sourceTree = "<group>"; };
 		B59121D761E22B36CEE2E151 /* SCArtist.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCArtist.h; sourceTree = "<group>"; };
 		B5BD3AE3AF823A025EFE3839 /* SCMusicStyle.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCMusicStyle.h; sourceTree = "<group>"; };
 		B6606B1540BB0591790A116A /* SCLoginViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCLoginViewController.m; sourceTree = "<group>"; };
@@ -288,6 +305,12 @@
 		C2E428EA4D0307E663F5E88E /* SCFeaturePlaceholderView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCFeaturePlaceholderView.h; sourceTree = "<group>"; };
 		C345D5DB28CE0C3920FD5AD2 /* SCAlbumDetailModel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCAlbumDetailModel.m; sourceTree = "<group>"; };
 		C59CDB0FED33B09A618C75F7 /* SCSidebarViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = SCSidebarViewController.h; sourceTree = "<group>"; };
+		BEA500000000000000000002 /* SCSocialTableController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = SCSocialTableController.h; sourceTree = "<group>"; };
+		BEA500000000000000000012 /* SCSocialViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = SCSocialViewController.h; sourceTree = "<group>"; };
+		D5863A248A026F837CB180BD /* SCListeningReportViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = SCListeningReportViewController.h; sourceTree = "<group>"; };
+		CD56B00FB65A75ED287A3356 /* SCCollaborationViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = SCCollaborationViewController.h; sourceTree = "<group>"; };
+		BEA500000000000000000022 /* SCConversationViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = SCConversationViewController.h; sourceTree = "<group>"; };
+		BEA500000000000000000032 /* SCRoomViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = SCRoomViewController.h; sourceTree = "<group>"; };
 		C5FEA6942B97BD5132EE1DB7 /* SCRegisterView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCRegisterView.h; sourceTree = "<group>"; };
 		C73EDC151E00CD153B9AC7DC /* SCRegisterViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCRegisterViewController.h; sourceTree = "<group>"; };
 		C7967E2348D9C89F5D17F981 /* Pods-Spotify.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Spotify.release.xcconfig"; path = "Target Support Files/Pods-Spotify/Pods-Spotify.release.xcconfig"; sourceTree = "<group>"; };
@@ -318,6 +341,7 @@
 		D6F022B0E7D2C99708CEC87C /* SCPlaylistCardView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCPlaylistCardView.m; sourceTree = "<group>"; };
 		D984A52292399F30A2C8EEBC /* SCArtistHeaderView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCArtistHeaderView.m; sourceTree = "<group>"; };
 		DA1FB063474E448F9871172F /* SCSettingsViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCSettingsViewController.h; sourceTree = "<group>"; };
+		8EA920FD9B08B3A1E0836305 /* SCAccountSecurityViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCAccountSecurityViewController.h; sourceTree = "<group>"; };
 		DB637DBF38534DB69551493F /* SCSearchDataProvider.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCSearchDataProvider.m; sourceTree = "<group>"; };
 		DD3C664A3C36C07CB359E6E2 /* SCPlaybackSnapshot.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCPlaybackSnapshot.m; sourceTree = "<group>"; };
 		DD90CE96FF9143A6BA780F6D /* SCAVPlayerAudioEngine.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCAVPlayerAudioEngine.h; sourceTree = "<group>"; };
@@ -841,7 +865,9 @@
 			isa = PBXGroup;
 			children = (
 				DA1FB063474E448F9871172F /* SCSettingsViewController.h */,
+				8EA920FD9B08B3A1E0836305 /* SCAccountSecurityViewController.h */,
 				58413F89E89F4E57BBCCA479 /* SCSettingsViewController.m */,
+				3956374577C10174C974F02C /* SCAccountSecurityViewController.m */,
 			);
 			path = ViewControllers;
 			sourceTree = "<group>";
@@ -886,8 +912,10 @@
 			isa = PBXGroup;
 			children = (
 				6C91FC34C7747BA6077E836F /* SCLibraryViewController.h */,
+				AF1500000000000000000003 /* SCCloudPlaylistViewController.h */,
 				E0C90D09E64E4204B7A577F1 /* SCLibraryOptionsViewController.h */,
 				332CB6A90DA207E680132708 /* SCLibraryViewController.m */,
+				AF1500000000000000000002 /* SCCloudPlaylistViewController.m */,
 				4683FE066FEF491EAE20E0FF /* SCLibraryOptionsViewController.m */,
 			);
 			path = ViewControllers;
@@ -1008,7 +1036,19 @@
 				A0C1982FAE068F82E706F6E6 /* SCRootContainerViewController.h */,
 				6FC2719EB2DFFF033B354A9A /* SCRootContainerViewController.m */,
 				C59CDB0FED33B09A618C75F7 /* SCSidebarViewController.h */,
+				BEA500000000000000000002 /* SCSocialTableController.h */,
+				BEA500000000000000000012 /* SCSocialViewController.h */,
+				D5863A248A026F837CB180BD /* SCListeningReportViewController.h */,
+				CD56B00FB65A75ED287A3356 /* SCCollaborationViewController.h */,
+				BEA500000000000000000022 /* SCConversationViewController.h */,
+				BEA500000000000000000032 /* SCRoomViewController.h */,
 				B508F26C909E4234AB56028E /* SCSidebarViewController.m */,
+				BEA500000000000000000001 /* SCSocialTableController.m */,
+				BEA500000000000000000011 /* SCSocialViewController.m */,
+				9A8949AC2A5B563E928D8AE3 /* SCListeningReportViewController.m */,
+				9A23A411EC44C3EC362BB8DC /* SCCollaborationViewController.m */,
+				BEA500000000000000000021 /* SCConversationViewController.m */,
+				BEA500000000000000000031 /* SCRoomViewController.m */,
 			);
 			path = ViewControllers;
 			sourceTree = "<group>";
@@ -1322,6 +1362,7 @@
 				3704150693764FD6B624B911 /* SCSettingsView.m in Sources */,
 				65322F67F4AB4A86BB47025C /* SCSettingsCell.m in Sources */,
 				A05E9191F40744A59AA9C68A /* SCSettingsViewController.m in Sources */,
+				4F18734F684CFF6777286778 /* SCAccountSecurityViewController.m in Sources */,
 				5ED55A24174543F6BE405687 /* SCSettingsPreviewState.m in Sources */,
 				2A8C6ACA8F7245FB9AA1DD99 /* SCSettingsItem.m in Sources */,
 				7B46430D5F094CD59E77F02C /* SCProfileView.m in Sources */,
@@ -1332,6 +1373,12 @@
 				7386C24656C6457A83B0B0DB /* SCEditProfileViewController.m in Sources */,
 				1A56DC33FB80C86314A05907 /* SCRootContainerViewController.m in Sources */,
 				0818E83679C6513971DE664D /* SCSidebarViewController.m in Sources */,
+				BEA500000000000000000000 /* SCSocialTableController.m in Sources */,
+				BEA500000000000000000010 /* SCSocialViewController.m in Sources */,
+				95DEA9CE084EB596EC566A69 /* SCListeningReportViewController.m in Sources */,
+				133B7DB6871297886D03E028 /* SCCollaborationViewController.m in Sources */,
+				BEA500000000000000000020 /* SCConversationViewController.m in Sources */,
+				BEA500000000000000000030 /* SCRoomViewController.m in Sources */,
 				80D488C3922EE845E9F7785E /* SCSidebarItemCell.m in Sources */,
 				A5C11435A00D451E85C838CE /* SCCatalogDetailViewController.m in Sources */,
 				779A6B6F0517443F80C75086 /* SCMusicNavigation.m in Sources */,
@@ -1356,6 +1403,7 @@
 				0ADFAAA8C0C83B64F7A0DC79 /* SCLibraryItemModel.m in Sources */,
 				8BF3CEFFE8574D3BA3624A28 /* SCLibraryStore.m in Sources */,
 				4E2D4C6CA13A122B18F9636C /* SCLibraryViewController.m in Sources */,
+				AF1500000000000000000001 /* SCCloudPlaylistViewController.m in Sources */,
 				9913561E1BD348F99BCAA7C1 /* SCLibraryOptionsViewController.m in Sources */,
 				9F67B57E5A9979158D347123 /* SCLibraryItemCell.m in Sources */,
 				CFB1A666D1C337AACE2612BB /* SCLibraryView.m in Sources */,
