@@ -48,7 +48,7 @@
     _textField.font = SCAuthFont(16, UIFontWeightRegular, UIFontTextStyleBody);
     _textField.adjustsFontForContentSizeCategory = YES;
     _textField.attributedPlaceholder =
-        [[NSAttributedString alloc] initWithString:self.passwordEntry ? @"Enter your password" : @"Email or username"
+        [[NSAttributedString alloc] initWithString:self.passwordEntry ? @"Enter your password" : self.fieldTitle
                                         attributes:@{NSForegroundColorAttributeName : SCAuthColor(0xB3B3B3)}];
     _textField.accessibilityLabel = self.fieldTitle;
     _textField.autocapitalizationType = UITextAutocapitalizationTypeNone;
