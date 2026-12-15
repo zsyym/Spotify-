@@ -1,0 +1,85 @@
+{
+  "code": 200,
+  "result": [
+    {
+      "id": 3465201773,
+      "name": "心动一半",
+      "picUrl": "http://p1.music.126.net/UlJ-JVVBZAgTICKFaQMnXw==/109951174340876814.jpg",
+      "song": {
+        "id": 3465201773,
+        "name": "心动一半",
+        "duration": 233374,
+        "artists": [
+          {
+            "name": "Gareth.T",
+            "id": 32944030,
+            "briefDesc": "",
+            "picUrl": "",
+            "img1v1Url": "http://p4.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+            "albumSize": 0,
+            "musicSize": 0
+          }
+        ],
+        "album": {
+          "name": "心动一半",
+          "id": 411784791,
+          "type": "Single",
+          "size": 1,
+          "picUrl": "http://p3.music.126.net/UlJ-JVVBZAgTICKFaQMnXw==/109951174340876814.jpg",
+          "publishTime": 1795708800000,
+          "description": "",
+          "briefDesc": "",
+          "artist": {
+            "name": "",
+            "id": 0,
+            "briefDesc": "",
+            "picUrl": "",
+            "img1v1Url": "http://p3.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+            "albumSize": 0,
+            "musicSize": 0
+          }
+        }
+      }
+    },
+    {
+      "id": 3460493895,
+      "name": "冬天又来临",
+      "picUrl": "http://p1.music.126.net/TnaPKtQVBg_kT3OOpxtH0Q==/109951174269909108.jpg",
+      "song": {
+        "id": 3460493895,
+        "name": "冬天又来临",
+        "duration": 169384,
+        "artists": [
+          {
+            "name": "罗言",
+            "id": 33863232,
+            "briefDesc": "",
+            "picUrl": "",
+            "img1v1Url": "http://p3.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+            "albumSize": 0,
+            "musicSize": 0
+          }
+        ],
+        "album": {
+          "name": "冬天又来临",
+          "id": 409417667,
+          "type": "Single",
+          "size": 1,
+          "picUrl": "http://p3.music.126.net/TnaPKtQVBg_kT3OOpxtH0Q==/109951174269909108.jpg",
+          "publishTime": 1794758400000,
+          "description": "",
+          "briefDesc": "",
+          "artist": {
+            "name": "",
+            "id": 0,
+            "briefDesc": "",
+            "picUrl": "",
+            "img1v1Url": "http://p4.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+            "albumSize": 0,
+            "musicSize": 0
+          }
+        }
+      }
+    }
+  ]
+}

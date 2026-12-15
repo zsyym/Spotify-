@@ -1,64 +1,118 @@
 #import "SCAlbumHeaderView.h"
+#import "SCArtworkImageView.h"
 #import "SCPlayerStyle.h"
+
 @interface SCAlbumHeaderView ()
-@property (nonatomic, strong) UIImageView *art;
-@property (nonatomic, strong) UIImageView *avatar;
+
+@property (nonatomic, strong) UIView *artworkShadow;
+@property (nonatomic, strong) SCArtworkImageView *art;
+@property (nonatomic, strong) SCArtworkImageView *avatar;
 @property (nonatomic, strong) UILabel *name;
 @property (nonatomic, strong) UILabel *meta;
+@property (nonatomic, assign) CGFloat topInset;
+
 @end
+
 @implementation SCAlbumHeaderView
 
 #pragma mark - Lifecycle
 
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
+        _topInset = 98.0;
         [self setupUI];
         [self setupConstraints];
     }
     return self;
 }
 
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    self.artworkShadow.layer.shadowPath =
+        [UIBezierPath bezierPathWithRoundedRect:self.artworkShadow.bounds cornerRadius:SCCornerRadiusLG].CGPath;
+    [CATransaction commit];
+}
+
+- (void)prepareForReuse {
+    [super prepareForReuse];
+    [self.art cancelArtworkLoad];
+    [self.avatar cancelArtworkLoad];
+}
+
 #pragma mark - Public Methods
 
 - (void)showAlbum:(SCAlbumDetailModel *)model {
-    self.art.image = [UIImage imageNamed:model.album.artworkName];
-    self.avatar.image =
-        model.album.artist.artworkName.length ? [UIImage imageNamed:model.album.artist.artworkName] : nil;
-    self.name.text = model.album.title;
+    SCAlbum *album = model.album;
+    NSString *cacheKey = album.artworkURL.absoluteString ?: (album.artworkName ?: album.identifier);
+    __weak typeof(self) weakSelf = self;
+    [self.art showURL:album.artworkURL
+        placeholderName:album.artworkName
+             completion:^(UIImage *image) {
+                 if (weakSelf.artworkLoaded) {
+                     weakSelf.artworkLoaded(image, cacheKey);
+                 }
+             }];
+    [self.avatar showURL:album.artist.artworkURL placeholderName:album.artist.artworkName];
+    self.name.text = album.title;
     self.meta.text = model.releaseInfo;
-    [self.artistButton setTitle:model.album.artist.name forState:UIControlStateNormal];
-    self.artistButton.enabled = model.album.artist != nil;
+    [self.artistButton setTitle:album.artist.name forState:UIControlStateNormal];
+    self.artistButton.enabled = album.artist != nil;
+}
+
+- (void)updateTopInset:(CGFloat)topInset {
+    CGFloat clamped = MAX(56.0, topInset);
+    if (fabs(clamped - self.topInset) < 0.5) {
+        return;
+    }
+    self.topInset = clamped;
+    [self.artworkShadow mas_updateConstraints:^(MASConstraintMaker *make) {
+        make.top.equalTo(self.contentView).offset(self.topInset + SCSpacingXS);
+    }];
 }
 
 #pragma mark - UI Setup
 
 - (void)setupUI {
-    self.art = [UIImageView new];
+    self.artworkShadow = [UIView new];
+    self.artworkShadow.layer.shadowColor = UIColor.blackColor.CGColor;
+    self.artworkShadow.layer.shadowOpacity = 0.52;
+    self.artworkShadow.layer.shadowRadius = 22;
+    self.artworkShadow.layer.shadowOffset = CGSizeMake(0, 14);
+    [self.artworkShadow setContentCompressionResistancePriority:UILayoutPriorityDefaultLow
+                                                        forAxis:UILayoutConstraintAxisVertical];
+    [self.artworkShadow setContentCompressionResistancePriority:UILayoutPriorityDefaultLow
+                                                        forAxis:UILayoutConstraintAxisHorizontal];
+
+    self.art = [SCArtworkImageView new];
+    self.art.thumbnailSide = 280;
     self.art.contentMode = UIViewContentModeScaleAspectFill;
     self.art.clipsToBounds = YES;
-    [self.art setContentCompressionResistancePriority:UILayoutPriorityDefaultLow
-                                              forAxis:UILayoutConstraintAxisVertical];
-    [self.art setContentCompressionResistancePriority:UILayoutPriorityDefaultLow
-                                              forAxis:UILayoutConstraintAxisHorizontal];
-    self.art.layer.cornerRadius = 8;
-    self.avatar = [UIImageView new];
+    self.art.layer.cornerRadius = SCCornerRadiusLG;
+    self.art.layer.borderWidth = 0.5;
+    self.art.layer.borderColor = SCColor.glassBorder.CGColor;
+    [self.artworkShadow addSubview:self.art];
+
+    self.avatar = [SCArtworkImageView new];
     self.avatar.contentMode = UIViewContentModeScaleAspectFill;
     self.avatar.clipsToBounds = YES;
     self.avatar.layer.cornerRadius = 13;
+    self.avatar.layer.borderWidth = 0.5;
+    self.avatar.layer.borderColor = SCColor.hairline.CGColor;
 
-    self.name = SCMusicLabel(30, UIFontWeightHeavy);
-    self.name.numberOfLines = 1;
-    self.meta = SCMusicLabel(14, UIFontWeightMedium);
+    self.name = [SCTypography labelWithFont:SCTypography.detailTitle color:SCColor.textPrimary lines:2];
+    self.meta = [SCTypography labelWithFont:SCTypography.caption color:SCColor.textSecondary lines:1];
     [self.name setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisVertical];
     [self.meta setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisVertical];
-    self.meta.numberOfLines = 1;
-    self.meta.textColor = SCMusicColor(SCColorSecondaryText);
+
     _artistButton = [UIButton buttonWithType:UIButtonTypeSystem];
-    self.artistButton.tintColor = UIColor.whiteColor;
-    self.artistButton.titleLabel.font = SCMusicFont(16, UIFontWeightBold);
+    self.artistButton.tintColor = SCColor.textPrimary;
+    self.artistButton.titleLabel.font = [SCTypography scaledFontOfSize:15 weight:UIFontWeightSemibold];
     self.artistButton.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeading;
     self.artistButton.titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
-    [self.contentView addSubview:self.art];
+
+    [self.contentView addSubview:self.artworkShadow];
     [self.contentView addSubview:self.name];
     [self.contentView addSubview:self.avatar];
     [self.contentView addSubview:self.artistButton];
@@ -69,14 +123,14 @@
 
 - (void)setupConstraints {
     [self.meta mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.leading.equalTo(self.contentView).offset(20);
-        make.trailing.equalTo(self.contentView).offset(-20);
-        make.bottom.equalTo(self.contentView).offset(-4);
+        make.leading.equalTo(self.contentView).offset(SCSpacingLG);
+        make.trailing.equalTo(self.contentView).offset(-SCSpacingLG);
+        make.bottom.equalTo(self.contentView).offset(-SCSpacingXS);
     }];
     [self.artistButton mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.bottom.equalTo(self.meta.mas_top);
-        make.height.mas_equalTo(42);
-        make.leading.equalTo(self.avatar.mas_trailing).offset(8);
+        make.bottom.equalTo(self.meta.mas_top).offset(-2);
+        make.height.mas_equalTo(36);
+        make.leading.equalTo(self.avatar.mas_trailing).offset(SCSpacingXS);
         make.trailing.equalTo(self.meta);
     }];
     [self.avatar mas_makeConstraints:^(MASConstraintMaker *make) {
@@ -86,14 +140,17 @@
     }];
     [self.name mas_makeConstraints:^(MASConstraintMaker *make) {
         make.leading.trailing.equalTo(self.meta);
-        make.bottom.equalTo(self.artistButton.mas_top);
+        make.bottom.equalTo(self.artistButton.mas_top).offset(-4);
+    }];
+    [self.artworkShadow mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.top.equalTo(self.contentView).offset(self.topInset + SCSpacingXS);
+        make.centerX.equalTo(self.contentView);
+        make.bottom.equalTo(self.name.mas_top).offset(-SCSpacingLG);
+        make.width.equalTo(self.artworkShadow.mas_height);
+        make.width.lessThanOrEqualTo(self.contentView.mas_width).offset(-48);
     }];
     [self.art mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.top.equalTo(self.contentView).offset(10);
-        make.centerX.equalTo(self.contentView);
-        make.bottom.equalTo(self.name.mas_top).offset(-18);
-        make.width.equalTo(self.art.mas_height);
-        make.width.lessThanOrEqualTo(self.contentView.mas_width).offset(-32);
+        make.edges.equalTo(self.artworkShadow);
     }];
 }
 

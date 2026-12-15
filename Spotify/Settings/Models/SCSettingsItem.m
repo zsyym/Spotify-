@@ -1,5 +1,6 @@
 #import "SCSettingsItem.h"
 #import "SCUser.h"
+#import "SCAccountClient.h"
 
 @implementation SCSettingsItem
 #pragma mark - Public Methods
@@ -18,7 +19,7 @@
 
 + (NSString *)noteForPage:(NSString *)page {
     if ([page isEqual:@"Playback"] || [page isEqual:@"Audio Quality"])
-        return @"Preview controls • Audio playback is simulated.";
+        return @"Playback preferences for this session.";
     if ([page isEqual:@"Privacy"])
         return @"Session preview • These choices stay on this device for this run.";
     if ([page isEqual:@"Notifications"])
@@ -68,14 +69,12 @@
         ];
         for (NSArray *row in links)
             add(SCSettingLink, row[0], row[1], row[2]);
-        add(SCSettingUnavailable,
-            @"Log out",
-            @"Available with the account flow in a later phase.",
-            @"rectangle.portrait.and.arrow.right");
+        add(SCSettingLogout, @"Log out", @"Return to the welcome screen.", @"rectangle.portrait.and.arrow.right");
     } else if ([page isEqual:@"Account"]) {
-        add(SCSettingInfo, @"Email", @"No email linked", nil);
+        NSString *email = SCAccountClient.shared.user[@"email"];
+        add(SCSettingInfo, @"Email", [email isKindOfClass:NSString.class] ? email : @"No email linked", nil);
         add(SCSettingLink, @"Edit profile", @"Change your name or photo", @"pencil");
-        add(SCSettingUnavailable, @"Change password", @"Requires an authenticated account.", @"key");
+        add(SCSettingLink, @"Account security", @"Password, recovery and devices", @"key");
     } else if ([page isEqual:@"Playback"]) {
         add(SCSettingSlider, @"Crossfade", @"Blend the end of one track into the next.", nil);
         add(SCSettingSwitch, @"Gapless playback", @"Remove the gap between tracks.", nil);
@@ -101,7 +100,7 @@
         add(SCSettingInfo, @"Language", @"English", nil);
     } else if ([page isEqual:@"Storage"]) {
         add(SCSettingUsage, @"Storage usage", nil, nil);
-        add(SCSettingUnavailable, @"Clear cache", @"No music cache to clear.", nil);
+        add(SCSettingClearArtwork, @"Clear cache", @"Remove cached artwork, lyrics and audio from this device.", nil);
     } else if ([page isEqual:@"About"]) {
         NSBundle *bundle = NSBundle.mainBundle;
         add(SCSettingInfo,
@@ -119,7 +118,7 @@
             nil);
         add(SCSettingLink, @"Open-source licenses", nil, @"doc.text");
     } else if ([page isEqual:@"Open-source licenses"]) {
-        for (NSString *name in @[ @"AFNetworking", @"LookinServer", @"Masonry", @"YYModel" ])
+        for (NSString *name in @[ @"AFNetworking", @"LookinServer", @"Masonry", @"SDWebImage", @"YYModel" ])
             add(SCSettingLink, name, @"License text", @"doc.plaintext");
     } else {
         NSURL *file = [NSBundle.mainBundle URLForResource:[page stringByAppendingString:@"-LICENSE"]

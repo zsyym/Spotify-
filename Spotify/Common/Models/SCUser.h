@@ -6,6 +6,7 @@ FOUNDATION_EXPORT NSNotificationName const SCProfileDidChange;
 @property (nonatomic, copy, readonly) NSString *nickname;
 @property (nonatomic, strong, readonly) UIImage *photo;
 @property (nonatomic, copy, readonly) NSString *displayIdentity;
+- (void)applyAccount:(NSDictionary *)account;
 + (NSString *)trimmedName:(NSString *)name;
 + (BOOL)isValidName:(NSString *)name;
 - (void)saveName:(NSString *)name photo:(UIImage *)photo;

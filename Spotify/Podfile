@@ -5,6 +5,7 @@ target 'Spotify' do
   pod 'LookinServer', :configurations => ['Debug']
   pod 'YYModel'
   pod 'AFNetworking'
+  pod 'SDWebImage', '~> 5.0'
   pod 'Masonry'
 
 end

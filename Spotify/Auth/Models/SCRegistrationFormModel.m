@@ -1,45 +1,18 @@
 #import "SCRegistrationFormModel.h"
-
-@interface SCRegistrationFormModel ()
-
-@property (nonatomic, copy, nullable) NSString *verificationEmail;
-
-@end
-
 @implementation SCRegistrationFormModel
-
-#pragma mark - Lifecycle
-
-- (instancetype)init {
-    if ((self = [super init])) {
-        _email = @"";
-        _verificationCode = @"";
-    }
-    return self;
-}
-
-#pragma mark - Public Methods
-
-- (void)setEmail:(NSString *)email {
-    if ([_email isEqualToString:email])
-        return;
-    _email = [email copy];
-    self.verificationCode = @"";
-    self.verificationEmail = nil;
-}
-
-- (BOOL)beginVerificationPreview {
-    if (!self.validEmail)
-        return NO;
-    self.verificationEmail = self.email;
-    self.verificationCode = @"";
-    return YES;
-}
 
 #pragma mark - Getters
 
-- (BOOL)validEmail {
-    return self.emailValidationMessage == nil;
+- (NSString *)validationMessage {
+    if (!self.username.length)
+        return @"Enter a username.";
+    if (![[NSPredicate predicateWithFormat:@"SELF MATCHES %@", @"[a-zA-Z0-9_.-]{3,24}"]
+            evaluateWithObject:self.username])
+        return @"Use 3–24 letters (A–Z), numbers, dots, underscores or hyphens.";
+    NSUInteger length = [self.password lengthOfBytesUsingEncoding:NSUTF32LittleEndianStringEncoding] / 4;
+    if (length < 6 || length > 128)
+        return @"Use a password with 6–128 characters.";
+    return self.email.length ? self.emailValidationMessage : nil;
 }
 
 - (NSString *)emailValidationMessage {
@@ -74,15 +47,4 @@
         return @"Check the ending of your email address.";
     return nil;
 }
-
-- (BOOL)validCode {
-    NSCharacterSet *digits = [NSCharacterSet characterSetWithCharactersInString:@"0123456789"];
-    return self.verificationExpanded && self.verificationCode.length == 6 &&
-           [self.verificationCode rangeOfCharacterFromSet:digits.invertedSet].location == NSNotFound;
-}
-
-- (BOOL)verificationExpanded {
-    return self.verificationEmail != nil && [self.verificationEmail isEqualToString:self.email];
-}
-
 @end

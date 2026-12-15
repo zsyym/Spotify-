@@ -1,13 +1,21 @@
+#import "SCAccountSecurityViewController.h"
 #import "SCSettingsViewController.h"
+#import "SCAccountClient.h"
 #import "SCSettingsView.h"
 #import "SCSettingsCell.h"
 #import "SCSettingsPreviewState.h"
 #import "SCStorageUsageView.h"
+#import "SCArtworkCache.h"
+#import "SCLyricsProvider.h"
+#import "SCAudioCache.h"
+#import "SCGradient.h"
 #import "SCEditProfileViewController.h"
 #import "SCMusicStyle.h"
 
 @interface SCSettingsViewController () <UITableViewDataSource, UITableViewDelegate>
 @property (nonatomic, strong) SCSettingsView *page;
+@property (nonatomic, weak) SCStorageUsageView *storageUsage;
+@property (nonatomic, assign) BOOL clearingCache;
 @property (nonatomic, copy) NSArray<NSArray<SCSettingsItem *> *> *sections;
 @end
 @implementation SCSettingsViewController
@@ -77,6 +85,7 @@
             cell.backgroundColor = SCMusicColor(SCColorSurface);
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
             SCStorageUsageView *usage = [SCStorageUsageView new];
+            self.storageUsage = usage;
             [cell.contentView addSubview:usage];
             [usage mas_makeConstraints:^(MASConstraintMaker *make) {
                 make.edges.equalTo(cell.contentView);
@@ -104,6 +113,35 @@
         self.navigationController.transitionCoordinator)
         return;
     SCSettingsItem *item = self.sections[path.section][path.row];
+    if (item.kind == SCSettingLogout) {
+        [SCAccountClient.shared logout];
+        return;
+    }
+    if (item.kind == SCSettingClearArtwork) {
+        if (self.clearingCache)
+            return;
+        self.clearingCache = YES;
+        __weak typeof(self) weakSelf = self;
+        [SCGradient clearColorCache];
+        dispatch_group_t clearing = dispatch_group_create();
+        dispatch_group_enter(clearing);
+        [SCLyricsProvider.sharedProvider clearCacheWithCompletion:^(BOOL success) {
+            dispatch_group_leave(clearing);
+        }];
+        dispatch_group_enter(clearing);
+        [SCAudioCache.sharedStore clearWithCompletion:^{
+            dispatch_group_leave(clearing);
+        }];
+        dispatch_group_enter(clearing);
+        [SCArtworkCache clearWithCompletion:^{
+            dispatch_group_leave(clearing);
+        }];
+        dispatch_group_notify(clearing, dispatch_get_main_queue(), ^{
+            weakSelf.clearingCache = NO;
+            [weakSelf.storageUsage measure];
+        });
+        return;
+    }
     if (item.kind == SCSettingChoice) {
         [SCSettingsPreviewState.shared setValue:item.name forSetting:self.title];
         [table reloadData];
@@ -114,6 +152,10 @@
         destination = @"Account";
     else if (item.kind != SCSettingLink)
         return;
+    if ([destination isEqual:@"Account security"]) {
+        [self.navigationController pushViewController:[SCAccountSecurityViewController new] animated:YES];
+        return;
+    }
     if ([destination isEqual:@"Edit profile"]) {
         SCEditProfileViewController *edit = [SCEditProfileViewController new];
         edit.modalPresentationStyle = UIModalPresentationFullScreen;

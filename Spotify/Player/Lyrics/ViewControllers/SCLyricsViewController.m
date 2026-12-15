@@ -1,16 +1,17 @@
 #import "SCLyricsViewController.h"
+#import "SCLyricsCoordinator.h"
 #import "SCLyricsView.h"
-#import "SCLyricsTimeline.h"
-#import "SCLyricsProvider.h"
-#import "SCPlaybackManager.h"
+#import "SCMusicStyle.h"
 
 @interface SCLyricsViewController ()
 @property (nonatomic, strong) SCLyricsView *page;
-@property (nonatomic, strong) SCLyricsModel *lyrics;
+@property (nonatomic, strong) SCLyricsCoordinator *coordinator;
+@property (nonatomic, strong) SCLyricsModel *displayedDocument;
 @property (nonatomic, copy) NSString *trackID;
-@property (nonatomic, assign) NSUInteger generation;
+@property (nonatomic, assign) BOOL wasLoading;
 @end
 @implementation SCLyricsViewController
+
 #pragma mark - Lifecycle
 
 - (void)loadView {
@@ -20,41 +21,51 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    SCPlaybackManager *manager = SCPlaybackManager.sharedManager;
-    [self.page.play addTarget:manager action:@selector(togglePlayback) forControlEvents:UIControlEventTouchUpInside];
-    [self.page.progress.slider addTarget:self action:@selector(seek:) forControlEvents:UIControlEventValueChanged];
+    self.coordinator = [[SCLyricsCoordinator alloc] initWithManager:SCPlaybackManager.sharedManager
+                                                           provider:SCLyricsProvider.sharedProvider];
+    [self.page.play addTarget:self action:@selector(togglePlayback) forControlEvents:UIControlEventTouchUpInside];
     [self.page.back addTarget:self action:@selector(close) forControlEvents:UIControlEventTouchUpInside];
     [self.page.share addTarget:self action:@selector(share) forControlEvents:UIControlEventTouchUpInside];
-    self.page.seekLine = ^(NSTimeInterval time) {
-        [manager seekTo:time];
+    __weak typeof(self) weakSelf = self;
+    self.page.seekLine = ^BOOL(NSTimeInterval time) {
+        int64_t milliseconds;
+        return SCLyricsMilliseconds(time, &milliseconds) && [weakSelf.coordinator seekToLineTimeMs:milliseconds];
     };
-    [NSNotificationCenter.defaultCenter addObserver:self
-                                           selector:@selector(updated:)
-                                               name:SCPlaybackDidChangeNotification
-                                             object:manager];
-    [NSNotificationCenter.defaultCenter addObserver:self
-                                           selector:@selector(advanced:)
-                                               name:SCPlaybackProgressDidChange
-                                             object:manager];
-    [self updated:nil];
+    self.page.retry = ^{
+        [weakSelf.coordinator retry];
+    };
+    self.coordinator.changed = ^(SCLyricsCoordinator *coordinator) {
+        [weakSelf renderLyrics];
+    };
 }
 
-- (void)dealloc {
-    [NSNotificationCenter.defaultCenter removeObserver:self];
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    [self.coordinator start];
+}
+
+- (void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];
+    [self.coordinator stop];
+    [self.page suspendFollowing];
+}
+
+- (UIStatusBarStyle)preferredStatusBarStyle {
+    return UIStatusBarStyleLightContent;
 }
 
 #pragma mark - Actions
 
-- (void)close {
-    [self dismissViewControllerAnimated:!UIAccessibilityIsReduceMotionEnabled() completion:nil];
+- (void)togglePlayback {
+    [SCPlaybackManager.sharedManager togglePlayback];
 }
 
-- (void)seek:(UISlider *)slider {
-    [SCPlaybackManager.sharedManager seekTo:slider.value];
+- (void)close {
+    [self dismissViewControllerAnimated:![SCAnimation reduceMotionEnabled] completion:nil];
 }
 
 - (void)share {
-    SCTrack *track = SCPlaybackManager.sharedManager.snapshot.track;
+    SCPlaybackTrack *track = SCPlaybackManager.sharedManager.snapshot.track;
     if (!track || self.presentedViewController)
         return;
     UIActivityViewController *share = [[UIActivityViewController alloc]
@@ -65,40 +76,23 @@
     [self presentViewController:share animated:YES completion:nil];
 }
 
-- (void)updated:(NSNotification *)notification {
-    SCPlaybackSnapshot *state = SCPlaybackManager.sharedManager.snapshot;
-    [self.page renderPlayback:state];
-    if (![self.trackID isEqual:state.track.identifier]) {
-        self.trackID = state.track.identifier;
-        self.lyrics = nil;
-        NSUInteger token = ++self.generation;
-        [self.page beginTrack:state.track];
-        if (!state.track)
-            return;
-        __weak typeof(self) weakSelf = self;
-        [SCLyricsProvider loadTrack:state.track
-                         completion:^(SCLyricsModel *model) {
-                             typeof(self) self = weakSelf;
-                             if (!self || self.generation != token)
-                                 return;
-                             self.lyrics = model;
-                             [self.page display:model];
-                             [self syncIndex];
-                         }];
-    } else
-        [self syncIndex];
-}
-
-- (void)advanced:(NSNotification *)notification {
-    [self.page.progress render:SCPlaybackManager.sharedManager.snapshot];
-    [self syncIndex];
-}
-
 #pragma mark - Private Methods
 
-- (void)syncIndex {
-    if (self.lyrics.kind == SCLyricsTimed)
-        [self.page highlight:[SCLyricsTimeline indexInLines:self.lyrics.lines
-                                                     atTime:SCPlaybackManager.sharedManager.snapshot.progress]];
+- (void)renderLyrics {
+    SCPlaybackSnapshot *state = SCPlaybackManager.sharedManager.snapshot;
+    if (![self.trackID isEqual:state.track.identifier] || (self.coordinator.loading && !self.wasLoading)) {
+        self.trackID = state.track.identifier;
+        [self.page beginTrack:state.track];
+        self.displayedDocument = nil;
+    }
+    if (self.displayedDocument != self.coordinator.document) {
+        self.displayedDocument = self.coordinator.document;
+        [self.page display:self.displayedDocument];
+    }
+    self.wasLoading = self.coordinator.loading;
+    [self.page renderPlayback:state];
+    [self.page highlight:self.coordinator.currentIndex progress:1];
+    [self.page updateTimeMs:self.coordinator.currentTimeMs];
 }
+
 @end

@@ -1,0 +1,16 @@
+{
+  "code": 200,
+  "result": {
+    "allMatch": [
+      {
+        "keyword": "Beyond"
+      },
+      {
+        "keyword": "Beyond 海阔天空"
+      },
+      {
+        "keyword": "Beyond 真的爱你"
+      }
+    ]
+  }
+}

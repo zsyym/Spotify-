@@ -1,0 +1,43 @@
+{
+  "code": 200,
+  "albums": [
+    {
+      "name": "Love Me Later 巡回演唱会LIVE TRACKS",
+      "id": 404764114,
+      "type": "专辑",
+      "size": 10,
+      "picUrl": "https://p3.music.126.net/RT7TwtwTJ8Gw-9qaltqjkw==/109951174134867745.jpg",
+      "publishTime": 1792598400000,
+      "description": "",
+      "briefDesc": "",
+      "artist": {
+        "name": "王以太",
+        "id": 12236125,
+        "briefDesc": "",
+        "picUrl": "https://p4.music.126.net/mf_zWF3REZJQU5Ge38KX_g==/109951166114595166.jpg",
+        "img1v1Url": "https://p4.music.126.net/VnZiScyynLG7atLIZ2YPkw==/18686200114669622.jpg",
+        "albumSize": 27,
+        "musicSize": 224
+      }
+    },
+    {
+      "name": "斩鸭线",
+      "id": 404975764,
+      "type": "专辑",
+      "size": 12,
+      "picUrl": "https://p4.music.126.net/Eafh2qRUgw2IXXOVD4B9LQ==/109951174139932904.jpg",
+      "publishTime": 1792771200000,
+      "description": "",
+      "briefDesc": "",
+      "artist": {
+        "name": "连麻Swimming",
+        "id": 12064019,
+        "briefDesc": "",
+        "picUrl": "https://p4.music.126.net/QgDeFC-ZOKFugn9nmwk-CA==/109951165303641065.jpg",
+        "img1v1Url": "https://p4.music.126.net/VnZiScyynLG7atLIZ2YPkw==/18686200114669622.jpg",
+        "albumSize": 23,
+        "musicSize": 158
+      }
+    }
+  ]
+}

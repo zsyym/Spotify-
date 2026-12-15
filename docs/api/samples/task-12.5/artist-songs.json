@@ -1,0 +1,37 @@
+{
+  "code": 200,
+  "songs": [
+    {
+      "id": 65766,
+      "name": "富士山下",
+      "dt": 258902,
+      "ar": [
+        {
+          "id": 2116,
+          "name": "陈奕迅"
+        }
+      ],
+      "al": {
+        "id": 6451,
+        "name": "What's Going On…?",
+        "picUrl": "https://p4.music.126.net/oSMs7RzJFx0TgWCqRC8XjA==/109951171844247587.jpg"
+      }
+    },
+    {
+      "id": 65800,
+      "name": "最佳损友",
+      "dt": 233560,
+      "ar": [
+        {
+          "id": 2116,
+          "name": "陈奕迅"
+        }
+      ],
+      "al": {
+        "id": 6452,
+        "name": "Life Continues…",
+        "picUrl": "https://p3.music.126.net/zfEgv2XkgNi_R9v7tWYLDg==/109951174340186604.jpg"
+      }
+    }
+  ]
+}

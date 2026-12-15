@@ -1,0 +1,44 @@
+{
+  "code": 200,
+  "hotAlbums": [
+    {
+      "briefDesc": "",
+      "publishTime": 1761148800000,
+      "picUrl": "https://p3.music.126.net/IDAl-BxdZpWpNb-_3r_Shg==/109951172160870872.jpg",
+      "description": "",
+      "name": "K歌之王 AIR",
+      "id": 288740361,
+      "type": "Single",
+      "size": 2,
+      "artist": {
+        "briefDesc": "",
+        "musicSize": 1867,
+        "albumSize": 133,
+        "picUrl": "https://p4.music.126.net/5KJI2mq0G0OQHQaAfAJfwg==/109951173289563385.jpg",
+        "img1v1Url": "https://p3.music.126.net/VnZiScyynLG7atLIZ2YPkw==/18686200114669622.jpg",
+        "name": "陈奕迅",
+        "id": 2116
+      }
+    },
+    {
+      "briefDesc": "",
+      "publishTime": 1756051200000,
+      "picUrl": "https://p4.music.126.net/fnIWRjAzY_fm4BibWn9KcA==/109951171779212274.jpg",
+      "description": "",
+      "name": "FEAR and DREAMS",
+      "id": 280573395,
+      "type": "专辑",
+      "size": 31,
+      "artist": {
+        "briefDesc": "",
+        "musicSize": 1867,
+        "albumSize": 133,
+        "picUrl": "https://p4.music.126.net/5KJI2mq0G0OQHQaAfAJfwg==/109951173289563385.jpg",
+        "img1v1Url": "https://p3.music.126.net/VnZiScyynLG7atLIZ2YPkw==/18686200114669622.jpg",
+        "name": "陈奕迅",
+        "id": 2116
+      }
+    }
+  ],
+  "more": true
+}

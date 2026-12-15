@@ -1,0 +1,144 @@
+[
+  {
+    "id": 347230,
+    "requested": "standard",
+    "http": 200,
+    "code": 200,
+    "row": {
+      "id": 347230,
+      "code": 200,
+      "br": 128008,
+      "size": 721023,
+      "type": "mp3",
+      "encodeType": "mp3",
+      "level": "standard",
+      "expi": 1200,
+      "freeTrialInfo": {
+        "fragmentType": -1,
+        "start": 0,
+        "end": 45,
+        "algData": {
+          "fragSource": "default"
+        }
+      },
+      "time": 45035,
+      "fee": 1,
+      "payed": 0,
+      "freeTrialPrivilege": {
+        "resConsumable": true,
+        "userConsumable": false,
+        "listenType": null,
+        "cannotListenReason": null,
+        "playReason": null,
+        "freeLimitTagType": null
+      },
+      "hasURL": true
+    },
+    "probe": [
+      206,
+      "audio/mpeg",
+      "1",
+      "bytes 0-0/721023"
+    ]
+  },
+  {
+    "id": 2665937173,
+    "requested": "standard",
+    "http": 200,
+    "code": 200,
+    "row": {
+      "id": 2665937173,
+      "code": 200,
+      "br": 128000,
+      "size": 2506127,
+      "type": "mp3",
+      "encodeType": "mp3",
+      "level": "standard",
+      "expi": 1200,
+      "freeTrialInfo": null,
+      "time": 156562,
+      "fee": 8,
+      "payed": 0,
+      "freeTrialPrivilege": {
+        "resConsumable": false,
+        "userConsumable": false,
+        "listenType": null,
+        "cannotListenReason": null,
+        "playReason": null,
+        "freeLimitTagType": null
+      },
+      "hasURL": true
+    },
+    "probe": [
+      206,
+      "audio/mpeg",
+      "1",
+      "bytes 0-0/2506127"
+    ]
+  },
+  {
+    "id": 0,
+    "requested": "standard",
+    "http": 200,
+    "code": 200,
+    "row": {
+      "id": 0,
+      "code": 404,
+      "br": 0,
+      "size": 0,
+      "type": null,
+      "encodeType": null,
+      "level": null,
+      "expi": 1200,
+      "freeTrialInfo": null,
+      "time": 0,
+      "fee": 0,
+      "payed": 0,
+      "freeTrialPrivilege": {
+        "resConsumable": false,
+        "userConsumable": false,
+        "listenType": null,
+        "cannotListenReason": null,
+        "playReason": null,
+        "freeLimitTagType": null
+      },
+      "hasURL": false
+    }
+  },
+  {
+    "id": 347230,
+    "requested": "higher",
+    "http": 200,
+    "code": 200,
+    "row": {
+      "id": 347230,
+      "code": 200,
+      "br": 128008,
+      "size": 721023,
+      "type": "mp3",
+      "encodeType": "mp3",
+      "level": "standard",
+      "expi": 1200,
+      "freeTrialInfo": {
+        "fragmentType": -1,
+        "start": 0,
+        "end": 45,
+        "algData": {
+          "fragSource": "default"
+        }
+      },
+      "time": 45035,
+      "fee": 1,
+      "payed": 0,
+      "freeTrialPrivilege": {
+        "resConsumable": true,
+        "userConsumable": false,
+        "listenType": null,
+        "cannotListenReason": null,
+        "playReason": null,
+        "freeLimitTagType": null
+      },
+      "hasURL": true
+    }
+  }
+]

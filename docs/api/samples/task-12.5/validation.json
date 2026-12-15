@@ -1,0 +1,503 @@
+[
+  {
+    "name": "album",
+    "path": "album?id=18905",
+    "http": 200,
+    "code": 200
+  },
+  {
+    "name": "newsong",
+    "path": "personalized/newsong?limit=4",
+    "http": 200,
+    "code": 200,
+    "keys": [
+      "code",
+      "category",
+      "result"
+    ],
+    "seconds": 0.32,
+    "result": {
+      "count": 4,
+      "first_keys": [
+        "id",
+        "type",
+        "name",
+        "copywriter",
+        "picUrl",
+        "canDislike",
+        "trackNumberUpdateTime",
+        "song",
+        "alg"
+      ]
+    }
+  },
+  {
+    "name": "newalbums",
+    "path": "album/newest",
+    "http": 200,
+    "code": 200,
+    "keys": [
+      "code",
+      "albums"
+    ],
+    "seconds": 0.08,
+    "albums": {
+      "count": 12,
+      "first_keys": [
+        "name",
+        "id",
+        "type",
+        "size",
+        "picId",
+        "blurPicUrl",
+        "companyId",
+        "pic",
+        "picUrl",
+        "publishTime",
+        "description",
+        "tags",
+        "company",
+        "briefDesc",
+        "artist",
+        "songs",
+        "alias",
+        "status",
+        "copyrightId",
+        "commentThreadId",
+        "artists",
+        "paid",
+        "onSale",
+        "picId_str"
+      ]
+    }
+  },
+  {
+    "name": "artists",
+    "path": "top/artists?limit=4&offset=0",
+    "http": 200,
+    "code": 200,
+    "keys": [
+      "code",
+      "more",
+      "artists"
+    ],
+    "seconds": 0.08,
+    "artists": {
+      "count": 4,
+      "first_keys": [
+        "name",
+        "id",
+        "picId",
+        "img1v1Id",
+        "briefDesc",
+        "picUrl",
+        "img1v1Url",
+        "albumSize",
+        "alias",
+        "trans",
+        "musicSize",
+        "topicPerson",
+        "showPrivateMsg",
+        "isSubed",
+        "accountId",
+        "picId_str",
+        "img1v1Id_str",
+        "transNames",
+        "followed",
+        "mvSize",
+        "publishTime",
+        "identifyTag",
+        "alg",
+        "fansCount"
+      ]
+    }
+  },
+  {
+    "name": "artist",
+    "path": "artist/detail?id=2116",
+    "http": 200,
+    "code": 200,
+    "keys": [
+      "code",
+      "message",
+      "data"
+    ],
+    "seconds": 0.22,
+    "data": {
+      "keys": [
+        "videoCount",
+        "identify",
+        "artist",
+        "blacklist",
+        "preferShow",
+        "showPriMsg",
+        "secondaryExpertIdentiy"
+      ]
+    }
+  },
+  {
+    "name": "artist-songs",
+    "path": "artist/top/song?id=2116",
+    "http": 200,
+    "code": 200,
+    "keys": [
+      "code",
+      "more",
+      "songs"
+    ],
+    "seconds": 0.19,
+    "songs": {
+      "count": 50,
+      "first_keys": [
+        "name",
+        "mainTitle",
+        "additionalTitle",
+        "id",
+        "pst",
+        "t",
+        "ar",
+        "alia",
+        "pop",
+        "st",
+        "rt",
+        "fee",
+        "v",
+        "crbt",
+        "cf",
+        "al",
+        "dt",
+        "h",
+        "m",
+        "l",
+        "sq",
+        "hr",
+        "a",
+        "cd",
+        "no",
+        "rtUrl",
+        "ftype",
+        "rtUrls",
+        "djId",
+        "copyright",
+        "s_id",
+        "mark",
+        "originCoverType",
+        "originSongSimpleData",
+        "tagPicList",
+        "resourceState",
+        "version",
+        "songJumpInfo",
+        "entertainmentTags",
+        "awardTags",
+        "displayTags",
+        "artistClassics",
+        "markTags",
+        "songFeature",
+        "single",
+        "freePromotion",
+        "noCopyrightRcmd",
+        "mv",
+        "rtype",
+        "rurl",
+        "mst",
+        "cp",
+        "publishTime",
+        "privilege"
+      ]
+    }
+  },
+  {
+    "name": "artist-albums",
+    "path": "artist/album?id=2116&limit=6&offset=0",
+    "http": 200,
+    "code": 200,
+    "keys": [
+      "code",
+      "artist",
+      "hotAlbums",
+      "more",
+      "kindTabs"
+    ],
+    "seconds": 0.3,
+    "hotAlbums": {
+      "count": 6,
+      "first_keys": [
+        "songs",
+        "paid",
+        "onSale",
+        "mark",
+        "awardTags",
+        "displayTags",
+        "artists",
+        "copyrightId",
+        "picId",
+        "artist",
+        "briefDesc",
+        "publishTime",
+        "company",
+        "picUrl",
+        "commentThreadId",
+        "blurPicUrl",
+        "companyId",
+        "pic",
+        "subType",
+        "status",
+        "description",
+        "tags",
+        "alias",
+        "name",
+        "id",
+        "type",
+        "size",
+        "picId_str",
+        "isSub"
+      ]
+    }
+  },
+  {
+    "name": "hot",
+    "path": "search/hot/detail",
+    "http": 200,
+    "code": 200,
+    "keys": [
+      "code",
+      "data",
+      "message"
+    ],
+    "seconds": 0.06,
+    "data": {
+      "count": 20,
+      "first_keys": [
+        "searchWord",
+        "score",
+        "content",
+        "source",
+        "iconType",
+        "iconUrl",
+        "url",
+        "alg"
+      ]
+    }
+  },
+  {
+    "name": "suggest",
+    "path": "search/suggest?keywords=Beyond&type=mobile",
+    "http": 200,
+    "code": 200,
+    "keys": [
+      "result",
+      "code"
+    ],
+    "seconds": 0.09,
+    "result": {
+      "keys": [
+        "allMatch"
+      ]
+    }
+  },
+  {
+    "name": "toplist",
+    "path": "toplist",
+    "http": 200,
+    "code": 200,
+    "keys": [
+      "code",
+      "list",
+      "artistToplist"
+    ],
+    "seconds": 0.2,
+    "list": {
+      "count": 65,
+      "first_keys": [
+        "subscribers",
+        "subscribed",
+        "creator",
+        "artists",
+        "tracks",
+        "updateFrequency",
+        "backgroundCoverId",
+        "backgroundCoverUrl",
+        "titleImage",
+        "coverText",
+        "titleImageUrl",
+        "coverImageUrl",
+        "iconImageUrl",
+        "englishTitle",
+        "opRecommend",
+        "recommendInfo",
+        "socialPlaylistCover",
+        "tsSongCount",
+        "algType",
+        "originalCoverId",
+        "topTrackIds",
+        "promptedMgcInfo",
+        "playlistType",
+        "uiPlaylistType",
+        "highQuality",
+        "specialType",
+        "updateTime",
+        "newImported",
+        "anonimous",
+        "coverImgId",
+        "coverImgUrl",
+        "trackCount",
+        "commentThreadId",
+        "trackUpdateTime",
+        "totalDuration",
+        "playCount",
+        "privacy",
+        "trackNumberUpdateTime",
+        "mix",
+        "adType",
+        "subscribedCount",
+        "cloudTrackCount",
+        "description",
+        "ordered",
+        "status",
+        "createTime",
+        "tags",
+        "userId",
+        "name",
+        "id",
+        "coverImgId_str",
+        "ToplistType"
+      ]
+    }
+  },
+  {
+    "name": "recommendations",
+    "path": "personalized?limit=6",
+    "http": 200,
+    "code": 200,
+    "keys": [
+      "hasTaste",
+      "code",
+      "category",
+      "result"
+    ],
+    "seconds": 0.2,
+    "result": {
+      "count": 6,
+      "first_keys": [
+        "id",
+        "type",
+        "name",
+        "copywriter",
+        "picUrl",
+        "canDislike",
+        "trackNumberUpdateTime",
+        "playCount",
+        "trackCount",
+        "highQuality",
+        "alg"
+      ]
+    }
+  },
+  {
+    "name": "playlist",
+    "path": "playlist/detail?id=24381616",
+    "http": 200,
+    "code": 200,
+    "keys": [
+      "code",
+      "relatedVideos",
+      "playlist",
+      "urls",
+      "privileges",
+      "sharedPrivilege",
+      "resEntrance",
+      "fromUsers",
+      "fromUserCount",
+      "songFromUsers"
+    ],
+    "seconds": 1.31
+  },
+  {
+    "name": "playlist-page",
+    "path": "playlist/track/all?id=24381616&limit=2&offset=0",
+    "http": 200,
+    "code": 200,
+    "keys": [
+      "songs",
+      "privileges",
+      "code"
+    ],
+    "seconds": 1.5,
+    "songs": {
+      "count": 2,
+      "first_keys": [
+        "name",
+        "mainTitle",
+        "additionalTitle",
+        "id",
+        "pst",
+        "t",
+        "ar",
+        "alia",
+        "pop",
+        "st",
+        "rt",
+        "fee",
+        "v",
+        "crbt",
+        "cf",
+        "al",
+        "dt",
+        "h",
+        "m",
+        "l",
+        "sq",
+        "hr",
+        "a",
+        "cd",
+        "no",
+        "rtUrl",
+        "ftype",
+        "rtUrls",
+        "djId",
+        "copyright",
+        "s_id",
+        "mark",
+        "originCoverType",
+        "originSongSimpleData",
+        "tagPicList",
+        "resourceState",
+        "version",
+        "songJumpInfo",
+        "entertainmentTags",
+        "awardTags",
+        "displayTags",
+        "artistClassics",
+        "markTags",
+        "songFeature",
+        "single",
+        "freePromotion",
+        "noCopyrightRcmd",
+        "mv",
+        "rtype",
+        "rurl",
+        "mst",
+        "cp",
+        "publishTime"
+      ]
+    }
+  },
+  {
+    "name": "lyric",
+    "path": "lyric?id=347230",
+    "http": 200,
+    "code": 200,
+    "keys": [
+      "sgc",
+      "sfy",
+      "qfy",
+      "lyricUser",
+      "lrc",
+      "klyric",
+      "tlyric",
+      "romalrc",
+      "code"
+    ],
+    "seconds": 0.13
+  }
+]

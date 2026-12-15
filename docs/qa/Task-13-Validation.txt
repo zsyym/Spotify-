@@ -1,0 +1,154 @@
+Task 13 validation - 2026-12-06 Asia/Shanghai
+Base: da5421b
+20 synchronization + 35 RealData + 52 Queue + 3 Lyrics = 110 unique XCTest.
+Harness checks are not counted as XCTest. No performance percentage/coverage invented.
+
+=== /tmp/task13-sync-tests.log ===
+Test Case '-[SCRealDataTests testHomePopularSongsDeriveRealArtistIdentity]' passed (0.001 seconds).
+Test Case '-[SCRealDataTests testHomeSupersededResponseIgnored]' passed (0.001 seconds).
+Test Case '-[SCRealDataTests testInvalidIdentifiersAndBooleanIDsRejected]' passed (0.000 seconds).
+Test Case '-[SCRealDataTests testInvalidLocalIDsNeverEnterLibrary]' passed (0.001 seconds).
+Test Case '-[SCRealDataTests testLibraryStartsWithoutSeededFavoritesOrHistory]' passed (0.001 seconds).
+Test Case '-[SCRealDataTests testLyricUnavailableDoesNotUseFixture]' passed (0.000 seconds).
+Test Case '-[SCRealDataTests testMalformedStoredRecordDoesNotCrashOrPopulate]' passed (0.001 seconds).
+Test Case '-[SCRealDataTests testMissingPicturesRemainMissing]' passed (0.000 seconds).
+Test Case '-[SCRealDataTests testModernTrackMapping]' passed (0.000 seconds).
+Test Case '-[SCRealDataTests testNewsongLegacyNestedMapping]' passed (0.001 seconds).
+Test Case '-[SCRealDataTests testPlaybackSnapshotFreezesRealAlbumInformation]' passed (0.000 seconds).
+Test Case '-[SCRealDataTests testPopularArtistFailureRetainsOtherSuccessfulSections]' passed (0.001 seconds).
+Test Case '-[SCRealDataTests testRealHotSearchWords]' passed (0.000 seconds).
+Test Case '-[SCRealDataTests testRealSuggestionsAndMobileParameter]' passed (0.000 seconds).
+Test Case '-[SCRealDataTests testSuggestionsEmptyAndMalformedResponses]' passed (0.000 seconds).
+Test Case '-[SCRealDataTests testTransportAndBusinessErrorsPropagate]' passed (0.000 seconds).
+Test Case '-[SCRealDataTests testTypedFavoriteIdentityAvoidsNumericCollision]' passed (0.002 seconds).
+Test Case '-[SCRealDataTests testWrongAlbumIdentityRejected]' passed (0.000 seconds).
+Test Suite 'SCRealDataTests' passed at 2026-12-06 19:29:12.017.
+	 Executed 35 tests, with 0 failures (0 unexpected) in 0.085 (0.090) seconds
+Test Suite 'RealDataTests.xctest' passed at 2026-12-06 19:29:12.017.
+	 Executed 55 tests, with 0 failures (0 unexpected) in 0.103 (0.111) seconds
+Test Suite 'All tests' passed at 2026-12-06 19:29:12.017.
+	 Executed 55 tests, with 0 failures (0 unexpected) in 0.103 (0.121) seconds
+
+=== /tmp/task13-queue.log ===
+Test Case '-[SCPlaybackQueueTests testRepeatAll]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testRepeatOneManualNext]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testRestoreAfterRemovingForwardHistoryAcrossCycle]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testRestoreCorruption]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testRestoreInvalidMapping]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testRestorePreservesMissingOptionalMetadata]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testRestoreRoundTrip]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testSequential]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testSequentialRepeatAllPreviousAtStart]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testShuffleAllPermutationsWithInjectedChoices]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testShuffleCycleExhaustion]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testShufflePermutation]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testShuffleRepeatCycle]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testShuffleRepeatOne]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testShuffleToggleWhilePriorityPlayingKeepsOrdinaryAnchor]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testSingle]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testSnapshotImmutable]' passed (0.000 seconds).
+Test Case '-[SCPlaybackQueueTests testStagedPausedNavigationDoesNotAutoplay]' passed (0.000 seconds).
+Test Suite 'SCPlaybackQueueTests' passed at 2026-12-06 19:29:15.439.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 1.335 (1.347) seconds
+Test Suite 'QueueTests.xctest' passed at 2026-12-06 19:29:15.439.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 1.335 (1.347) seconds
+Test Suite 'All tests' passed at 2026-12-06 19:29:15.439.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 1.335 (1.350) seconds
+
+=== /tmp/task13-lyrics.log ===
+Test Case '-[SCLyricsTests testFallbacks]' passed (0.011 seconds).
+Test Case '-[SCLyricsTests testParsingAndTranslation]' passed (0.001 seconds).
+Test Case '-[SCLyricsTests testRandomAccess]' passed (0.002 seconds).
+Test Suite 'SCLyricsTests' passed at 2026-12-06 18:58:24.587.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.014 (0.016) seconds
+Test Suite 'SCLyricsTests.xctest' passed at 2026-12-06 18:58:24.588.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.014 (0.016) seconds
+Test Suite 'All tests' passed at 2026-12-06 18:58:24.588.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.014 (0.047) seconds
+
+=== /tmp/task13-music.log ===
+Search mapping checks passed.
+Playback transition table (21 cases) passed.
+Playback state, immutability, reentrancy and seek checks passed.
+Playback resource checks passed.
+Home provider checks passed.
+Recommended playlist mapping checks passed.
+
+=== /tmp/task13-mutation.log ===
+Test Case '-[SCPlaybackSynchronizationTests testBufferOnlyHasBufferDifference]' started.
+/Users/macbookair/Desktop/Spotify/Tests/Presentation/SCPlaybackSynchronizationTests.m:73: error: -[SCPlaybackSynchronizationTests testBufferOnlyHasBufferDifference] : ((SCPlaybackChangesBetween(old,self.manager.snapshot)) equal to (SCPlaybackChangeBuffer)) failed: ("0") is not equal to ("64")
+Test Case '-[SCPlaybackSynchronizationTests testBufferOnlyHasBufferDifference]' failed (0.114 seconds).
+Test Suite 'SCPlaybackSynchronizationTests' failed at 2026-12-06 18:56:12.150.
+Test Suite 'RealDataTests.xctest' failed at 2026-12-06 18:56:12.208.
+Test Suite 'All tests' failed at 2026-12-06 18:56:12.208.
+
+=== /tmp/task13-presentation-ui.log ===
+Progress preview, session cancellation and unknown-duration checks passed.
+Transition animator finish/cancel and cleanup checks passed (8 combinations).
+Player deallocation and manager identity checks passed.
+Single mini-player across tabs check passed.
+
+=== /tmp/task13-queue-ui.log ===
+Queue UIKit data-source, deletion, reorder and empty-state checks passed.
+
+=== /tmp/task13-artwork.log ===
+2026-12-06 19:06:18.914 check[30125:22508817] Artwork cold checks passed
+2026-12-06 19:06:19.383 check[30130:22508852] Artwork warm checks passed
+
+=== /tmp/task13-audio-network.log ===
+Media clock advanced to 0.25s, duration 30.00s
+AVPlayer checks passed.
+
+=== /tmp/task13-live-ui.log ===
+Search controlled stale-response/cancellation/pagination checks passed.
+Live popular songs passed; count=6
+Home live pull-to-refresh passed
+Home live sections passed; playlist=14060779676 album=404764114 artist=3684
+Playlist live metadata/page passed; loaded=30
+Album live detail passed; tracks=10
+Artist live metadata/hot tracks/albums passed; tracks=50 albums=20
+Home/playlist/album entry identity and album shuffle checks passed.
+Search live songs passed; first=1357375695
+Live selected song/queue/snapshot/render/media clock passed; progress=0.25
+Actual-play history and local real-item favorite passed
+Live trending and search suggestions passed.
+Live search Albums passed; count=20
+Live search Albums pagination passed.
+Live search Artists passed; count=20
+Live search Artists pagination passed.
+Live search Playlists passed; count=20
+Live search Playlists pagination passed.
+Real-data UIKit and AFNetworking integration checks passed.
+
+=== /tmp/task13-build.log ===
+** BUILD SUCCEEDED **
+
+=== /tmp/task13-device.log ===
+** BUILD SUCCEEDED **
+
+Static checks: clang-format 17 --dry-run --Werror passed for 32 scoped Objective-C files.
+git diff --check passed. Config/Podfile/Podfile.lock unchanged.
+Layout scan: remaining frame writes are Core Animation progress/buffer layers, UIKit transition roots and temporary cover snapshots. No native business constraints or UIView frame layout added.
+No production SCLocalMusicCatalog or NSTimer use found. Existing fixtures remain under Tests.
+
+Actual native simulator checks: mini -> full preserves paused state; repeat-all menu selection reflected by full icon and Queue mode; paused Queue icon; close returns root correctly; playback continues with same track/advancing mini progress across Home/Search/Library; mini pause -> full stays paused; paused seek approximately 29s -> 11s, close mini agrees.
+Fixed during actual checks: mode-label directional attribute conflict; dismiss reparenting presenting root caused black screen; unknown duration falsely filled progress. Final checks used fixed builds.
+Old live harness adapted to actual three-row UITableView delegate, with normal collection layout/cell retrieval. Direct data-source dequeue in a harness is invalid and was removed.
+
+Limitations: actual long downward drag did not produce a confirmable completion in computer-use attempts; do not call short unchanged drag a verified cancellation. UIKit mock-context 8-combination completion/cancel restoration tests are separate. Physical device gesture matrix, interrupted/background transitions, Reduce Motion, old iOS safe-area/keyboard/rotation and Xcode Memory Graph/Instruments remain pending.
+Presentation harness is a simulator test executable loading real classes with a simulated transition context, not a complete app gesture test.
+
+Reproduce:
+bash Tests/Presentation/run-tests.sh
+bash Tests/Queue/run-tests.sh
+bash Tests/Music/run-tests.sh
+bash Tests/Lyrics/run-tests.sh
+bash Tests/Audio/run-tests.sh --network
+xcodebuild -workspace Spotify/Spotify.xcworkspace -scheme Spotify -configuration Debug -sdk iphonesimulator -destination "generic/platform=iOS Simulator" -derivedDataPath /tmp/spotify-task13-build CODE_SIGNING_ALLOWED=NO build
+xcodebuild -workspace Spotify/Spotify.xcworkspace -scheme Spotify -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath /tmp/spotify-task13-device CODE_SIGNING_ALLOWED=NO build
+bash Tests/Presentation/run-ui-checks.sh /tmp/spotify-task13-build
+bash Tests/Queue/run-ui-checks.sh /tmp/spotify-task13-build
+bash Tests/Artwork/run-tests.sh /tmp/spotify-task13-build
+bash Tests/RealData/run-ui-checks.sh /tmp/spotify-task13-build
+
+No git commit/push. No Task14/15 implementation.

@@ -8,7 +8,8 @@
     if ((self = [super init])) {
         _identifier = @"";
         _title = @"";
-        _releaseType = @"Album";
+        _releaseType = @"";
+        _albumDescription = @"";
         _subtitle = @"";
         _artworkName = @"";
         _tracks = @[];

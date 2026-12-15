@@ -8,6 +8,8 @@ typedef NS_ENUM(NSUInteger, SCSettingKind) {
     SCSettingInfo,
     SCSettingProfile,
     SCSettingUsage,
+    SCSettingClearArtwork,
+    SCSettingLogout,
     SCSettingUnavailable
 };
 @interface SCSettingsItem : NSObject

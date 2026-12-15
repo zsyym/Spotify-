@@ -1,0 +1,26 @@
+{
+  "code": 200,
+  "artists": [
+    {
+      "name": "林俊杰",
+      "id": 3684,
+      "briefDesc": "",
+      "picUrl": "http://p3.music.126.net/78q0jUUJ0h08GxAs2G-tCA==/109951168529051968.jpg",
+      "img1v1Url": "http://p3.music.126.net/r6W-zCnV-aduVn_PLZYuYg==/109951168529049969.jpg",
+      "albumSize": 75,
+      "musicSize": 605,
+      "publishTime": null
+    },
+    {
+      "name": "薛之谦",
+      "id": 5781,
+      "briefDesc": "",
+      "picUrl": "http://p3.music.126.net/Z2x6knGRr7eRrZeOlgCngA==/109951172414270313.jpg",
+      "img1v1Url": "http://p3.music.126.net/PLrMsE0bTG2p1lL6QfKC9g==/109951172414278510.jpg",
+      "albumSize": 26,
+      "musicSize": 313,
+      "publishTime": null
+    }
+  ],
+  "more": true
+}

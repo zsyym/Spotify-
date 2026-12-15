@@ -1,3 +1,5 @@
+#import "SCAccountSecurityViewController.h"
+#import "SCAccountClient.h"
 #import "SCLoginViewController.h"
 #import "SCLoginView.h"
 #import "SCAuthTextFieldView.h"
@@ -41,7 +43,7 @@
     }
     [self.loginView.loginButton addTarget:self action:@selector(submit) forControlEvents:UIControlEventTouchUpInside];
     [self.loginView.forgotButton addTarget:self
-                                    action:@selector(showUnavailable:)
+                                    action:@selector(recoverPassword:)
                           forControlEvents:UIControlEventTouchUpInside];
     [self.loginView.signUpButton addTarget:self
                                     action:@selector(openRegistration)
@@ -71,7 +73,6 @@
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
     [self.view endEditing:YES];
-    // Do not retain credentials after leaving this UI-only form.
     self.form.password = @"";
     self.loginView.passwordField.textField.text = @"";
     [self formChanged];
@@ -116,6 +117,8 @@
 }
 
 - (void)submit {
+    if (!self.view.userInteractionEnabled)
+        return;
     [self formChanged];
     if (!self.form.canSubmit) {
         BOOL accountMissing =
@@ -126,9 +129,27 @@
         return;
     }
     [self.view endEditing:YES];
-    // No request is made, so do not simulate a loading delay or successful authentication.
-    [self.loginView showMessage:@"You’re viewing a UI preview. Login is not connected; no credentials have been sent."
-                          error:NO];
+    [self setSubmitting:YES];
+    NSString *account =
+        [self.form.account stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    [SCAccountClient.shared login:account
+                         password:self.form.password
+                       completion:^(NSDictionary *result, NSString *error) {
+                           [self setSubmitting:NO];
+                           if (error)
+                               [self.loginView showMessage:error error:YES];
+                           else
+                               [SCAccountClient.shared enterSession];
+                       }];
+}
+
+- (void)setSubmitting:(BOOL)submitting {
+    self.navigationItem.leftBarButtonItem.enabled = !submitting;
+    self.navigationController.interactivePopGestureRecognizer.enabled = !submitting;
+    self.view.userInteractionEnabled = !submitting;
+    [self.loginView setLoading:submitting];
+    if (!submitting)
+        [self formChanged];
 }
 
 - (void)openRegistration {
@@ -136,15 +157,8 @@
                                          animated:!UIAccessibilityIsReduceMotionEnabled()];
 }
 
-- (void)showUnavailable:(UIButton *)sender {
-    NSString *title =
-        sender == self.loginView.forgotButton ? @"Password reset is coming later" : @"Sign up is coming later";
-    UIAlertController *alert = [UIAlertController
-        alertControllerWithTitle:title
-                         message:@"功能开发中。This screen is a personal UI study, not an official Spotify service."
-                  preferredStyle:UIAlertControllerStyleAlert];
-    [alert addAction:[UIAlertAction actionWithTitle:@"Got it" style:UIAlertActionStyleDefault handler:nil]];
-    [self presentViewController:alert animated:YES completion:nil];
+- (void)recoverPassword:(UIButton *)sender {
+    [SCAccountSecurityViewController recoverFrom:self account:self.loginView.accountField.textField.text];
 }
 
 #pragma mark - Delegate Methods

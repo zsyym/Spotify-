@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
-#import "SCLocalMusicCatalog.h"
+#import "SCAlbum.h"
+#import "SCPlaylist.h"
 @interface SCMusicNavigation : NSObject
 + (void)openItem:(id<SCMusicItem>)item from:(UIViewController *)controller;
 + (void)showOptionsFor:(id<SCMusicItem>)item from:(UIViewController *)controller;

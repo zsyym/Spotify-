@@ -16,8 +16,16 @@
 
 - (NSString *)trackSummary {
     if (self.playlist.remote) {
-        return self.playlist.trackCount ? [NSString stringWithFormat:@"%@ songs · %lu loaded", self.playlist.trackCount,
-            (unsigned long)self.tracks.count] : [NSString stringWithFormat:@"%lu songs loaded",(unsigned long)self.tracks.count];
+        NSString *summary = self.playlist.trackCount
+                                ? [NSString stringWithFormat:@"%@ songs · %lu loaded",
+                                                             self.playlist.trackCount,
+                                                             (unsigned long)self.tracks.count]
+                                : [NSString stringWithFormat:@"%lu songs loaded", (unsigned long)self.tracks.count];
+        if (self.playlist.playCount)
+            summary = [summary stringByAppendingFormat:@" · %@ plays", self.playlist.playCount];
+        if (self.playlist.subscribedCount)
+            summary = [summary stringByAppendingFormat:@" · %@ saves", self.playlist.subscribedCount];
+        return summary;
     }
     NSTimeInterval duration = 0;
     for (SCTrack *track in self.playlist.tracks) {

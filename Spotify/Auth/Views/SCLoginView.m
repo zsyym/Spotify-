@@ -69,7 +69,7 @@
     self.logo = SCAuthLogo();
     self.logoRow = [UIView new];
     [self.logoRow addSubview:self.logo];
-    UILabel *title = SCAuthLabel(@"Log in to Spotify", 28, UIFontWeightBold);
+    UILabel *title = SCAuthLabel(@"Log in to SpotifyServer", 28, UIFontWeightBold);
     title.accessibilityTraits = UIAccessibilityTraitHeader;
     _accountField = [[SCAuthTextFieldView alloc] initWithTitle:@"Email or username" password:NO];
     _passwordField = [[SCAuthTextFieldView alloc] initWithTitle:@"Password" password:YES];

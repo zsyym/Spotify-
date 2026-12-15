@@ -8,6 +8,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, readonly) NSString *subtitle;
 @property (nonatomic, copy, readonly) NSString *artworkName;
 
+@optional
+@property (nonatomic, copy, readonly, nullable) NSURL *artworkURL;
+
 @end
 
 NS_ASSUME_NONNULL_END

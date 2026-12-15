@@ -1,0 +1,23 @@
+{
+  "code": 200,
+  "list": [
+    {
+      "coverImgUrl": "https://p4.music.126.net/rIi7Qzy2i2Y_1QD7cd0MYA==/109951170048506929.jpg",
+      "trackCount": 100,
+      "playCount": 6535343104,
+      "subscribedCount": 4228895,
+      "description": "云音乐中每天热度上升最快的100首单曲，每日更新。",
+      "name": "飙升榜",
+      "id": 19723756
+    },
+    {
+      "coverImgUrl": "https://p3.music.126.net/5guhqPBTcIrrhLBotgaT6w==/109951170048511751.jpg",
+      "trackCount": 100,
+      "playCount": 3230657792,
+      "subscribedCount": 2813273,
+      "description": "云音乐新歌榜：云音乐用户一周内收听所有新歌（一月内最新发行） 官方TOP排行榜，每天更新。",
+      "name": "新歌榜",
+      "id": 3779629
+    }
+  ]
+}
